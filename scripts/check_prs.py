@@ -175,8 +175,7 @@ def findings(
                     found.append(
                         f"{label} is ready for review but {len(later)} commit(s) since its "
                         f"report change more than Markdown -- {'; '.join(later)} -- so the "
-                        "pass has not seen the head: return it to draft until the report is "
-                        "committed after them"
+                        f"pass has not seen the head: return it to draft; {reviews.STALE_REMEDY}"
                     )
         base = pr.get("baseRefName")
         if base and base != TRUNK:

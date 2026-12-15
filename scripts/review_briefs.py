@@ -4,9 +4,9 @@ A brief written by hand is where a reviewer gets pointed at prose its definition
 at a report path in another worktree — two friction notes on 2026-09-14 alone. What a brief
 may carry is fixed here: the branch and PR, the worktree and its head, the PR's base (read
 with gh; `--base` when gh cannot answer), one paragraph on what the branch is, the diff
-measured, what the caller reports (the plan's estimate and test budget; the first report's
-path, for a second pass -- a verification claim in it is the branch's own account, since one
-such claim was false and would have cost a finding), the report path the overlay's rule
+measured, what the caller reports (the plan's estimate and test budget -- a
+verification claim in it is the branch's own account, since one such claim was false and would
+have cost a finding), the report path the overlay's rule
 derives, and the remedy order. The angles and the report's shape are the definition's; a
 session that wants to say more says it in the "what" paragraph, which describes the diff, not
 the reviewer.
@@ -80,7 +80,8 @@ be stale."""
 WHERE_SINCE = """\
 Where: the worktree `{worktree}`, on that branch at `{sha}`. This is a second pass: review \
 `git diff {since}...HEAD` alone, the fixes made since the head the first pass read — including \
-whether one undid another; what the first report settled is not re-derived."""
+whether one undid a finding of the first report, `{first}`; what that settled is not \
+re-derived."""
 
 
 def head_sha(worktree: str) -> str:
@@ -168,7 +169,8 @@ def brief(
     pass's brief, over the commits after the head the first one read.
     """
     if since:
-        where = WHERE_SINCE.format(worktree=worktree, sha=sha, since=since)
+        first = f"{reviews.report_dir(branch)}/{reviews.FIRST_REPORT}"
+        where = WHERE_SINCE.format(worktree=worktree, sha=sha, since=since, first=first)
         measured = census(worktree, base, since)
     else:
         where = WHERE_DIFF.format(worktree=worktree, sha=sha, base=base)

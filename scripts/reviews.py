@@ -22,10 +22,19 @@ import git_cmd
 #: The one agent the pre-review pass runs (root `CLAUDE.md`); its definition, in
 #: `.claude/agents/`, owns the report's shape.
 REVIEWER = "pr-review"
+#: What a first report is renamed to before a second pass writes its own.
+FIRST_REPORT = f"{REVIEWER}-first-pass.md"
 #: The line a report opens with, naming the commit the reviewer read.
 REVIEWED_AT = re.compile(r"^Reviewed at `?([0-9a-f]{7,40})`?\.?\s*$")
 #: The definition's cap on a report, in lines.
 REPORT_CAP = 80
+#: What clears a stale pass, as `hook_stop.py` and `check_prs.py` both tell it. The second way
+#: is for a lint fix or a merge, which earn no pass: the edited report is what moves the
+#: baseline `pass_state` reads.
+STALE_REMEDY = (
+    "where they added logic, run a second pass over them (`review_briefs.py --since`); where "
+    "they did not, name them in the report with why they earn no pass, and commit it"
+)
 
 #: CommonMark: the hashes are followed by at least one space, so `#119 was merged early` is
 #: an issue reference in prose, not a level-1 heading that would end the section early.
@@ -131,11 +140,10 @@ def is_reviewer_report(name: str) -> bool:
 
     The directory also holds the implementation agents' plans -- `impl-director.md` and the
     specialists' -- which carry no verdict and name no commit, so neither the cap nor the
-    `Reviewed at` line is theirs. A first pass's report keeps the name under a suffix
-    (`.claude/agents.local.md`), so the match is on the prefix.
+    `Reviewed at` line is theirs. Nor is the reviewer's report on a plan, `pr-review-plan.md`,
+    which read no code: the match is on the exact names.
     """
-    stem = Path(name).stem
-    return stem == REVIEWER or stem.startswith(f"{REVIEWER}-")
+    return Path(name).name in (f"{REVIEWER}.md", FIRST_REPORT)
 
 
 def report_path(branch: str) -> str:
@@ -197,7 +205,7 @@ def pass_state(root: Path, branch: str, head: str, base_ref: str | None) -> tupl
     """Where `branch`'s review pass stands against its commits, and the commits at issue.
 
     The report (`report_path`) is committed with the fold or after it
-    (`.claude/agents.local.md`, "Review reports and modes"), so the newest commit touching it is
+    (`.claude/agents.local.md`, "Review reports"), so the newest commit touching it is
     where the pass stands and the fold rides with it; a later commit that changes more than
     Markdown is work the pass never saw -- a merge from `main` included, since resolving a
     conflict is authorship (PR #225, 2026-09-17). The walk is first-parent: what a merge brought

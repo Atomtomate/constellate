@@ -85,10 +85,8 @@ def pass_reason(root: Path, gh: str | None = None) -> str | None:
     if state == "stale":
         return (
             f"The review pass on `{name}` is behind the branch: {len(commits)} commit(s) since "
-            f"its report change more than Markdown -- {'; '.join(commits)}. The report is "
-            "committed after the fold, not before it; where a fix added logic, a second pass "
-            "reads it (`python scripts/review_briefs.py ... --since <head the first read>`), and "
-            "the PR stays a draft until it has."
+            f"its report change more than Markdown -- {'; '.join(commits)}. The PR stays a "
+            f"draft meanwhile: {reviews.STALE_REMEDY}."
         )
     if state != "none":
         return None

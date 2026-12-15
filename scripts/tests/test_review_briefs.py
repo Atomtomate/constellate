@@ -63,6 +63,7 @@ class BriefTest(unittest.TestCase):
         text = _brief(since="abc1234")
         self.assertIn("`git diff abc1234...HEAD`", text)
         self.assertNotIn("origin/main...HEAD", text)
+        self.assertIn("`docs/reviews/x/pr-review-first-pass.md`", text)
 
 
 class MainTest(unittest.TestCase):

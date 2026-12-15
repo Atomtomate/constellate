@@ -115,6 +115,7 @@ class ReportsInFlightTest(unittest.TestCase):
             root = Path(tmp)
             directory = self._branch(root)
             (directory / "impl-director.md").write_text("# plan\n", encoding="utf-8")
+            (directory / "pr-review-plan.md").write_text("# on a plan\n", encoding="utf-8")
             self.assertFalse(reviews.reports_in_flight(root, "claude/x"))
             (directory / "pr-review-first-pass.md").write_text("r\n", encoding="utf-8")
             self.assertTrue(reviews.reports_in_flight(root, "claude/x"))
@@ -170,6 +171,17 @@ class PassReasonTest(unittest.TestCase):
                 why = hook_stop.pass_reason(root)
             self.assertIn("behind the branch", why)
             self.assertIn("a fix nobody reviewed", why)
+
+    def test_a_report_that_names_the_later_commit_clears_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._branch(root)
+            report = "docs/reviews/x/pr-review.md"
+            _commit(root, report, "Reviewed at abc1234\n", "report")
+            _commit(root, "web/b.ts", "y\n", "a lint fix")
+            _commit(root, report, "Reviewed at abc1234\nNo pass owed: a lint fix\n", "report")
+            with mock.patch.object(hook_stop, "open_pr", return_value=None):
+                self.assertIsNone(hook_stop.pass_reason(root))
 
     def test_a_merge_from_main_that_brings_code_is_stale(self):
         with tempfile.TemporaryDirectory() as tmp:

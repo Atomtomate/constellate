@@ -27,6 +27,14 @@ that finds one empty reports it, as its definition says, rather than inventing t
 
 `scripts/mode.py` reads the key for both hooks; anything but `unattended` is attended.
 
+| Size | When | Plan | Who builds |
+|------|------|------|-----------|
+| small | the fleet manual's **tiny** bar | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
+| large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
+
+A briefed lane answers to the coordinator, so in any mode it files an owner-only question as an
+issue with a leaning. One session carries one PR from its brief to ready, and ends.
+
 ## File ownership (the implementation specialists)
 
 The map was decided by ADR-0002, and this is its only living copy. The line between database and
@@ -129,25 +137,16 @@ note's own `**Retro:**` line — and so does a session that acts on a note at th
 direction. `python scripts/record_index.py [handoffs|friction|all] [--open]` prints the
 index on demand.
 
-## Review reports and modes
+## Review reports
 
 `pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the
 caller puts the plan's size estimate and test-time budget in `--known`. Its one report is
 `docs/reviews/<branch>/pr-review.md`, `<branch>` being the branch name with a leading
 `claude/` dropped, committed after the fold or with it, never before; the implementation
 agents' plans sit beside it as `<agent>.md`, files in backticks and never links. A first report
-is renamed `pr-review-first-pass.md` before an earned second pass runs.
-
-"Open the PR" in a brief is `gh pr create --draft`; a stacked PR whose own gates are met gets
-`gh pr edit <n> --add-label reviewable` until its base has merged.
-
-| Mode | When | Plan | Who builds |
-|------|------|------|-----------|
-| small | the fleet manual's **tiny** bar: one layer, a file or two, no contract, schema or ADR | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
-| large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
-
-In a briefed lane, a question only the owner can answer is filed as an issue with a leaning
-(the root's merge rule). One session carries one PR from its brief to ready, and ends.
+is renamed `pr-review-first-pass.md` before an earned second pass runs. The script briefs a
+diff only: for a plan, the prompt names the plan's file, and the report is `pr-review-plan.md`.
+"Open the PR" in a brief is `gh pr create --draft`.
 
 **The retro's ledger.** `python scripts/failure_ledger.py` prints, since the last retro
 handoff, the half of `retro.md`'s "Read first" list that this repo's files and git hold. A
