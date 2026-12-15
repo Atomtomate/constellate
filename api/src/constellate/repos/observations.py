@@ -1,7 +1,4 @@
-"""Observations: the drop-by-key check, the insert and the re-sourcing delete.
-
-Every function flushes and none commits.
-"""
+"""Observations: the drop-by-key check, the insert and the re-sourcing delete."""
 
 import datetime as dt
 import uuid
@@ -78,5 +75,4 @@ def delete_event_observations(
             Observation.event_id == event_id, Observation.source_id.in_(list(source_ids))
         )
     )
-    s.flush()
     return result.rowcount

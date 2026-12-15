@@ -1,7 +1,7 @@
 """Sources, their cursors and their runs (``docs/02-domain-model.md`` §1, §2).
 
-Every function flushes and none commits: the caller commits where the unit of work completes,
-so a cursor moves in the same transaction as the observations it covers.
+The caller commits where the unit of work completes, so a cursor moves in the same
+transaction as the observations it covers.
 """
 
 import datetime as dt

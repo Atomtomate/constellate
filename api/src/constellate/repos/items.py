@@ -1,8 +1,7 @@
 """Items, creators and the refs that name them (``docs/02-domain-model.md`` §1, §3).
 
-Every function flushes and none commits. Nothing here compares names: the same-title test of
-the name fallback is ``domain.matching.name_key``'s, and a caller picks among the candidates
-this module returns.
+Nothing here compares names: the same-title test of the name fallback is
+``domain.matching.name_key``'s, and a caller picks among the candidates this module returns.
 """
 
 import uuid
@@ -135,5 +134,4 @@ def prune_item(s: Session, item_id: uuid.UUID) -> bool:
     s.execute(delete(Item).where(Item.id == item_id))
     still_credited = exists().where(ItemCreator.creator_id == Creator.id)
     s.execute(delete(Creator).where(Creator.id.in_(credited), ~still_credited))
-    s.flush()
     return True

@@ -9,7 +9,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from constellate.models.base import Base, Owned, OwnerScoped
-from constellate.models.types import Json, UtcDateTime, in_list
+from constellate.models.types import Json, UtcDateTime, Vocabulary, in_list
 
 
 class RunOutcome(StrEnum):
@@ -50,7 +50,7 @@ class IngestRun(Owned, OwnerScoped, Base):
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("source.id", ondelete="RESTRICT"))
     started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
     finished_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
-    outcome: Mapped[str | None]
+    outcome: Mapped[RunOutcome | None] = mapped_column(Vocabulary(RunOutcome))
     file_sha256: Mapped[str | None]
     counts: Mapped[dict[str, Any] | None] = mapped_column(Json)
     error: Mapped[str | None]

@@ -13,7 +13,7 @@ from constellate.domain.vocab import DurationBasis
 from constellate.models.base import Base, Owned, OwnerScoped
 from constellate.models.ingest import Source
 from constellate.models.item import Item, ItemRef
-from constellate.models.types import Json, UtcDateTime, in_list
+from constellate.models.types import Json, UtcDateTime, Vocabulary, in_list
 
 # A measured duration is exactly a stored one: the row cannot say "measured" with no
 # milliseconds, nor milliseconds under another basis. Both tables hold it.
@@ -41,7 +41,7 @@ class Event(Owned, OwnerScoped, Base):
     service: Mapped[str]
     started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
     duration_ms: Mapped[int | None]
-    duration_basis: Mapped[str]
+    duration_basis: Mapped[DurationBasis] = mapped_column(Vocabulary(DurationBasis))
 
     item: Mapped[Item | None] = relationship(lazy="raise")
     observations: Mapped[list["Observation"]] = relationship(
@@ -92,7 +92,7 @@ class Observation(Owned, OwnerScoped, Base):
     started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
     ended_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
     duration_ms: Mapped[int | None]
-    duration_basis: Mapped[str]
+    duration_basis: Mapped[DurationBasis] = mapped_column(Vocabulary(DurationBasis))
     raw: Mapped[dict[str, Any]] = mapped_column(Json)
 
     event: Mapped[Event] = relationship(lazy="raise", back_populates="observations")

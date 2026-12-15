@@ -8,13 +8,15 @@ aware-minus-naive ``TypeError`` would show only under the other engine.
 import datetime as dt
 from enum import StrEnum
 
-from sqlalchemy import JSON, DateTime
+from sqlalchemy import JSON, DateTime, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
 #: JSON on SQLite, ``jsonb`` on Postgres: one declaration, so a column reads the same on both.
-Json = JSON().with_variant(JSONB(), "postgresql")
+#: ``none_as_null`` makes Python None a SQL NULL and not the JSON value ``null``, so NOT NULL
+#: refuses it.
+Json = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 
 
 class UtcDateTime(TypeDecorator[dt.datetime]):
@@ -40,6 +42,31 @@ class UtcDateTime(TypeDecorator[dt.datetime]):
         if value.tzinfo is None:
             return value.replace(tzinfo=dt.UTC)
         return value.astimezone(dt.UTC)
+
+
+class Vocabulary[V: StrEnum](TypeDecorator[V]):
+    """A ``String`` column that reads back as a member of its vocabulary.
+
+    The domain's rules compare members by identity, which a plain ``str`` from a loaded row
+    would fail. Binding passes a string through unchanged, so one outside the vocabulary
+    still reaches the database and the ``in_list`` CHECK is what refuses it.
+    """
+
+    impl = String
+    cache_ok = True
+
+    def __init__(self, members: type[V]) -> None:
+        """Bind the type to the vocabulary it reads back as."""
+        super().__init__()
+        self.members = members
+
+    def process_bind_param(self, value: V | str | None, dialect: Dialect) -> str | None:
+        """Pass the value on as a plain string, leaving the CHECK to judge it."""
+        return None if value is None else str(value)
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> V | None:
+        """Return the vocabulary's member for the stored string."""
+        return None if value is None else self.members(value)
 
 
 def in_list(column: str, members: type[StrEnum]) -> str:

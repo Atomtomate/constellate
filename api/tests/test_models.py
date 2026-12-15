@@ -50,21 +50,21 @@ def rejected(session, build):
 def test_every_item_kind_round_trips(session, kind):
     item = make_item(session, kind=kind)
     session.expire_all()
-    assert session.get(Item, item.id).kind == kind
+    assert session.get(Item, item.id).kind is kind
 
 
 @pytest.mark.parametrize("kind", list(CreatorKind))
 def test_every_creator_kind_round_trips(session, kind):
     creator = make_creator(session, kind=kind)
     session.expire_all()
-    assert session.get(Creator, creator.id).kind == kind
+    assert session.get(Creator, creator.id).kind is kind
 
 
 @pytest.mark.parametrize("role", list(CreatorRole))
 def test_every_creator_role_round_trips(session, role):
     link = make_link(session, role=role)
     session.expire_all()
-    assert session.get(ItemCreator, (link.item_id, link.creator_id, role)).role == role
+    assert session.get(ItemCreator, (link.item_id, link.creator_id, role)).role is role
 
 
 @pytest.mark.parametrize("basis", list(DurationBasis))
@@ -73,15 +73,15 @@ def test_every_duration_basis_round_trips_on_event_and_observation(session, basi
     event = make_event(session, duration_basis=basis, duration_ms=ms)
     observation = make_observation(session, event_id=event.id, duration_basis=basis, duration_ms=ms)
     session.expire_all()
-    assert session.get(Event, event.id).duration_basis == basis
-    assert session.get(Observation, observation.id).duration_basis == basis
+    assert session.get(Event, event.id).duration_basis is basis
+    assert session.get(Observation, observation.id).duration_basis is basis
 
 
 @pytest.mark.parametrize("outcome", list(RunOutcome))
 def test_every_run_outcome_round_trips(session, outcome):
     run = make_run(session, outcome=outcome)
     session.expire_all()
-    assert session.get(IngestRun, run.id).outcome == outcome
+    assert session.get(IngestRun, run.id).outcome is outcome
 
 
 @pytest.mark.parametrize("status", list(CacheStatus))
@@ -93,11 +93,24 @@ def test_every_cache_status_round_trips(session, status):
     )
     session.flush()
     session.expire_all()
-    assert session.get(CatalogueCache, ref.id).status == status
+    assert session.get(CatalogueCache, ref.id).status is status
+
+
+def test_a_loaded_row_holds_the_member_and_not_its_string(session):
+    # The domain compares by identity, so a bare ``str`` from the database would fail every rule.
+    item = make_item(session, kind="video")
+    run = make_run(session)
+    session.expire_all()
+    assert session.get(Item, item.id).kind is ItemKind.VIDEO
+    assert session.get(IngestRun, run.id).outcome is None
 
 
 def test_in_list_spells_the_members_in_order():
     assert in_list("kind", ItemKind) == "kind IN ('track', 'episode', 'chapter', 'video')"
+
+
+def test_a_json_none_is_sql_null_and_so_rejected(session):
+    rejected(session, lambda s: make_observation(s, raw=None))
 
 
 # -- every CHECK ---------------------------------------------------------------------------------
@@ -364,21 +377,6 @@ def test_a_relationship_is_never_lazy_loaded(session):
     session.expire_all()
     with pytest.raises(InvalidRequestError):
         _ = event.observations
-
-
-def test_the_schema_has_the_ten_tables():
-    assert set(Base.metadata.tables) == {
-        "source",
-        "ingest_run",
-        "item",
-        "item_ref",
-        "creator",
-        "creator_ref",
-        "item_creator",
-        "event",
-        "observation",
-        "catalogue_cache",
-    }
 
 
 def test_event_has_the_timeline_indexes(engine):

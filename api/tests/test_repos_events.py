@@ -93,6 +93,22 @@ def test_events_in_span_takes_an_observation_starting_or_ending_inside(session):
     assert [e.id for e in found] == [by_end.id, by_start.id]
 
 
+def test_events_in_span_includes_both_bounds(session):
+    lo, hi = T0, T0 + 30 * MIN
+    starts_at_hi = make_event(session, started_at=hi)
+    make_observation(session, event_id=starts_at_hi.id, started_at=hi)
+    ends_at_lo = make_event(session, started_at=lo - 20 * MIN)
+    make_observation(session, event_id=ends_at_lo.id, started_at=lo - 20 * MIN, ended_at=lo)
+    starts_at_lo = make_event(session, started_at=lo)
+    make_observation(session, event_id=starts_at_lo.id, started_at=lo)
+    ends_at_hi = make_event(session, started_at=hi - 20 * MIN)
+    make_observation(session, event_id=ends_at_hi.id, started_at=hi - 20 * MIN, ended_at=hi)
+
+    found = events.events_in_span(session, service="spotify", lo=lo, hi=hi)
+    expected = (starts_at_hi, ends_at_lo, starts_at_lo, ends_at_hi)
+    assert {e.id for e in found} == {e.id for e in expected}
+
+
 def test_events_in_span_is_per_service(session):
     other = make_event(session, service="youtube")
     make_observation(session, event_id=other.id, started_at=T0)

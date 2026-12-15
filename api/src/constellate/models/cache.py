@@ -9,7 +9,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from constellate.models.base import Base
-from constellate.models.types import Json, UtcDateTime, in_list
+from constellate.models.types import Json, UtcDateTime, Vocabulary, in_list
 
 
 class CacheStatus(StrEnum):
@@ -37,6 +37,6 @@ class CatalogueCache(Base):
     )
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("source.id", ondelete="RESTRICT"))
     fetched_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
-    status: Mapped[str]
+    status: Mapped[CacheStatus] = mapped_column(Vocabulary(CacheStatus))
     length_ms: Mapped[int | None]
     payload: Mapped[dict[str, Any] | None] = mapped_column(Json)

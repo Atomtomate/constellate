@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from constellate.domain.draft import MAX_NAME_CHARS
 from constellate.domain.vocab import CreatorKind, CreatorRole
 from constellate.models.base import Base, Owned
-from constellate.models.types import in_list
+from constellate.models.types import Vocabulary, in_list
 
 
 class Creator(Owned, Base):
@@ -18,7 +18,7 @@ class Creator(Owned, Base):
     __table_args__ = (CheckConstraint(in_list("kind", CreatorKind), name="kind"),)
 
     service: Mapped[str]
-    kind: Mapped[str]
+    kind: Mapped[CreatorKind] = mapped_column(Vocabulary(CreatorKind))
     name: Mapped[str] = mapped_column(String(MAX_NAME_CHARS))
 
 
@@ -51,7 +51,7 @@ class ItemCreator(Base):
     creator_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("creator.id", ondelete="CASCADE"), primary_key=True
     )
-    role: Mapped[str] = mapped_column(primary_key=True)
+    role: Mapped[CreatorRole] = mapped_column(Vocabulary(CreatorRole), primary_key=True)
     position: Mapped[int] = mapped_column(default=0)
 
     creator: Mapped[Creator] = relationship(lazy="raise")

@@ -1,7 +1,4 @@
-"""Events, and the span read that ``domain/``'s matching is fed from (``docs/02`` §2).
-
-Every function flushes and none commits.
-"""
+"""Events, and the span read that ``domain/``'s matching is fed from (``docs/02`` §2)."""
 
 import datetime as dt
 import uuid

@@ -1,7 +1,4 @@
-"""The catalogue cache, read under its freshness rule (``docs/02-domain-model.md`` §4).
-
-Every function flushes and none commits.
-"""
+"""The catalogue cache, read under its freshness rule (``docs/02-domain-model.md`` §4)."""
 
 import datetime as dt
 import uuid
