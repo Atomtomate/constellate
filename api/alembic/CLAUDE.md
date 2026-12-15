@@ -11,10 +11,8 @@ does with the rows that do not fit. Refuse and name them; do not invent data to 
 migration that stops with a list a person can act on is worth more than one that guesses and
 succeeds.
 
-The chain is two revisions: `0001_scaffold`, empty, anchoring it at a known id, and
-`0002_core_log`, the ten tables of `docs/02-domain-model.md` section 7 as the models define
-them (2026-11-04). Mistakes are free until the first deploy, and the
-habits formed now are the ones that will be in place after it.
+`0001_scaffold` is the empty anchor; `alembic history` is the chain. Mistakes are free until the
+first deploy, and the habits formed now are the ones that will be in place after it.
 
 ## Writing one
 
@@ -35,19 +33,24 @@ alembic revision --autogenerate -m "what it does"   # from api/, with Postgres r
   `test_all_revisions_are_covered_or_no_rows` fails on a revision in neither, and runs on
   SQLite too, reading the chain without a database.
 - Forward-only. Never edit a revision that has been applied anywhere but your own machine.
-- The CI checks below need a live database and no hook runs them, so run the three `alembic`
-  commands by hand against the development Postgres before pushing a migration.
+- The hook checks a revision on SQLite only (next section), so run the three `alembic` commands
+  by hand against the development Postgres before pushing a migration.
 
-## What CI checks
+## What is checked, and where
 
-`.github/workflows/api.yml`, against a Postgres service: `alembic upgrade head`, `downgrade
+**On every push, and in CI, on SQLite**: `api/tests/test_migrations.py` upgrades an empty
+database to head and back to base, compares the result with the models, and compares every
+`CHECK` with the model's. Autogenerate does not compare a `CHECK`, so that last test is the only
+thing that sees one retyped: spell it in the revision exactly as `models/types.py`'s `in_list`
+renders it.
+
+**In CI alone, on Postgres** (`.github/workflows/api.yml`): `alembic upgrade head`, `downgrade
 base`, `upgrade head` — every revision's downgrade exercised, not only its upgrade, so one that
 cannot be reverted fails here and not on the day it has to be — and then `alembic revision
 --autogenerate` has to produce an **empty** diff against the models. A non-empty one means
 someone changed a model without writing the migration, and the two drift further with every
-commit until a deploy fails. Both stay CI's alone (`scripts/gates.py` names them on the hook's
-result line) because the drift check writes a revision into `versions/` to read it back, which
-is not a thing to leave in a working tree when a run dies between the write and the delete.
+commit until a deploy fails. Both need a live Postgres, which is why no hook runs them
+(`scripts/gates.py` names them on its result line).
 
 ## Not covered here
 

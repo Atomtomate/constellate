@@ -555,16 +555,13 @@ the event.
 
 ## 7. The core tables
 
-The schema is code, not a sketch, since 2026-11-04 (Lane 1 of the M1 plan; issue #17 retired the
-sketch that argued for it here). Each table's columns, keys, checks and indexes live in
-`api/src/constellate/models/`, one module per cluster: `ingest.py` (source, ingest run),
-`item.py`, `creator.py`, `event.py` (event, observation), `cache.py`; the migration that created
-them is `api/alembic/versions/0002_core_log.py`. What a table is for and what each column means is
-section 1's; the model class's docstring says what the table guarantees and why. The vocabularies a
-CHECK admits are `api/src/constellate/domain/vocab.py`'s members, and a test pushes every member
-through the store and back so the two cannot drift. The decisions the sketch never showed stand in
-the models: UUIDv7 keys the application mints, `owner_id` on the owner's own rows (section 8),
-`event.service`.
+The schema is code since 2026-11-04 (issue #17 retired the sketch that argued for it here): each
+table's columns, keys, checks and indexes are `api/src/constellate/models/`, created by the
+migration chain in `api/alembic/versions/`. What a table is for and what its fields mean is
+section 1's; the model class's docstring says what the table guarantees and why. The vocabularies
+the log's own columns admit (duration basis, item kind, creator kind, creator role) are
+`api/src/constellate/domain/vocab.py`'s; a run's outcome and a cache row's status are enums beside
+their tables in `models/`. Every `CHECK` is built from its enum.
 
 ## 8. What stays open, and what is expensive to reverse
 

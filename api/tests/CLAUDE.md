@@ -29,10 +29,10 @@ as they stand at import; the late import there is load-bearing, and so is the au
 `_pg_database` fixture, since `test_db_engine.py` reaches that engine directly and requests no
 fixture of its own.
 
-**What is CI's alone**: the Postgres pass, and the Alembic round trip and drift check
-(`alembic/CLAUDE.md`). `0002_core_log` creates tables and touches no rows, so it sits in
-`NO_ROWS`; the first Postgres-only migration case comes with the first migration that moves
-data, and the coverage registry test there runs everywhere.
+**What is CI's alone**: everything on Postgres, which is this suite's second pass and the Alembic
+round trip and drift check. `test_migrations.py` runs its SQLite half everywhere; what each half
+sees is `alembic/CLAUDE.md`'s. The first Postgres-only migration case comes with the first
+migration that moves data.
 
 ## Fixtures
 
