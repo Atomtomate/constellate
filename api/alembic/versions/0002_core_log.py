@@ -76,7 +76,8 @@ def upgrade() -> None:
         sa.Column("counts", _json(), nullable=True),
         sa.Column("error", sa.String(), nullable=True),
         sa.CheckConstraint(
-            "outcome IS NULL OR outcome IN ('ok', 'failed')", name=op.f("ck_ingest_run_outcome")
+            "outcome IS NULL OR outcome IN ('ok', 'partial', 'failed')",
+            name=op.f("ck_ingest_run_outcome"),
         ),
         sa.ForeignKeyConstraint(
             ["source_id"],

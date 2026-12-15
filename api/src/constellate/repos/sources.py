@@ -80,7 +80,7 @@ def find_ok_run_by_hash(s: Session, source_id: uuid.UUID, file_sha256: str) -> I
     """Return the latest run of this source that imported this file and ended ok, if any.
 
     Asked before the file is parsed, so a file offered twice is recognised by its hash. A failed
-    run does not count: the same file must be read again once the parser is fixed.
+    or partial run does not count: the same file must be read again once the parser is fixed.
     """
     return s.scalar(
         select(IngestRun)

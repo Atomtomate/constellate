@@ -13,9 +13,14 @@ from constellate.models.types import Json, UtcDateTime, Vocabulary, in_list
 
 
 class RunOutcome(StrEnum):
-    """How an ingest run ended; a run still going has none."""
+    """How an ingest run ended; a run still going has none.
+
+    ``partial`` committed its batches but rejected a record, so it is not ok and the same file is
+    read again (``docs/02-domain-model.md`` §1).
+    """
 
     OK = "ok"
+    PARTIAL = "partial"
     FAILED = "failed"
 
 

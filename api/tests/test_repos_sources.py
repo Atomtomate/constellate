@@ -47,6 +47,19 @@ def test_finish_run_records_outcome_counts_and_error(session):
     )
 
 
+def test_finish_run_keeps_the_rejected_count_of_a_partial_run(session):
+    run = make_run(session)
+    counts = {"new": 3, "duplicate": 0, "matched": 1, "rejected": 2}
+    sources.finish_run(session, run, finished_at=T0, outcome=RunOutcome.PARTIAL, counts=counts)
+    session.expire_all()
+    assert run.counts["rejected"] == 2
+
+
+def test_find_ok_run_by_hash_ignores_a_partial_run(session):
+    run = make_run(session, file_sha256="ab", outcome=RunOutcome.PARTIAL)
+    assert sources.find_ok_run_by_hash(session, run.source_id, "ab") is None
+
+
 def test_find_ok_run_by_hash_ignores_failed_runs_and_other_files(session):
     source = make_source(session)
     make_run(session, source_id=source.id, file_sha256="ab", outcome="failed")
