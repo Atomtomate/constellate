@@ -44,3 +44,5 @@ Fix: cut that sentence from item 3; about two lines from a file every session lo
 - `scripts/check_prs.py:10` says branch protection "is not configured"; the root says `main` is protected since 2026-11-03. Stale before this branch.
 
 **What carried it:** running `pass_state` and `reports_in_flight` on a scratch repository, which turned findings 1 and 2 from a reading of the rules into reproduced states.
+
+**After the pass:** `4c8bcaf` applies the root and `docs/CLAUDE.md` text this report read in the PR body, with finding 7's cut (the coordinator, for the owner's fleet request of 2026-12-15). Instruction prose, no logic: it earns no pass.
