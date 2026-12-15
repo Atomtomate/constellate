@@ -75,7 +75,7 @@ class ReportsInFlightTest(unittest.TestCase):
             root = Path(tmp)
             directory = self._branch(root)
             self.assertFalse(reviews.reports_in_flight(root, "claude/x"))
-            (directory / "pr-tech-review.md").write_text("Reviewed at abc1234\n", encoding="utf-8")
+            (directory / "pr-review.md").write_text("Reviewed at abc1234\n", encoding="utf-8")
             self.assertTrue(reviews.reports_in_flight(root, "claude/x"))
 
     def test_an_implementation_plan_alone_is_not_a_pass_in_flight(self):
@@ -84,7 +84,7 @@ class ReportsInFlightTest(unittest.TestCase):
             directory = self._branch(root)
             (directory / "impl-director.md").write_text("# plan\n", encoding="utf-8")
             self.assertFalse(reviews.reports_in_flight(root, "claude/x"))
-            (directory / "pr-parsimony-review-first-wave.md").write_text("r\n", encoding="utf-8")
+            (directory / "pr-review-first-pass.md").write_text("r\n", encoding="utf-8")
             self.assertTrue(reviews.reports_in_flight(root, "claude/x"))
 
 
@@ -107,7 +107,7 @@ class ReportsInFlightTest(unittest.TestCase):
             root = Path(tmp)
             directory = self._branch(root)
             self.assertFalse(reviews.reports_in_flight(root, "claude/x"))
-            (directory / "pr-tech-review.md").write_text("Reviewed at abc1234\n", encoding="utf-8")
+            (directory / "pr-review.md").write_text("Reviewed at abc1234\n", encoding="utf-8")
             self.assertTrue(reviews.reports_in_flight(root, "claude/x"))
 
     def test_an_implementation_plan_alone_is_not_a_pass_in_flight(self):
@@ -116,7 +116,7 @@ class ReportsInFlightTest(unittest.TestCase):
             directory = self._branch(root)
             (directory / "impl-director.md").write_text("# plan\n", encoding="utf-8")
             self.assertFalse(reviews.reports_in_flight(root, "claude/x"))
-            (directory / "pr-parsimony-review-first-wave.md").write_text("r\n", encoding="utf-8")
+            (directory / "pr-review-first-pass.md").write_text("r\n", encoding="utf-8")
             self.assertTrue(reviews.reports_in_flight(root, "claude/x"))
 
 
@@ -161,8 +161,7 @@ class PassReasonTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._branch(root)
-            for agent in ("pr-tech-review",):
-                _commit(root, f"docs/reviews/x/{agent}.md", "Reviewed at abc1234\n", "reports")
+            _commit(root, "docs/reviews/x/pr-review.md", "Reviewed at abc1234\n", "report")
             with mock.patch.object(hook_stop, "open_pr", return_value=None):
                 self.assertIsNone(hook_stop.pass_reason(root))
                 _commit(root, "docs/07-roadmap.md", "- done\n", "the record")
@@ -176,7 +175,7 @@ class PassReasonTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._branch(root)
-            _commit(root, "docs/reviews/x/pr-tech-review.md", "Reviewed at abc1234\n", "reports")
+            _commit(root, "docs/reviews/x/pr-review.md", "Reviewed at abc1234\n", "reports")
             _git(root, "checkout", "-q", "main")
             _commit(root, "web/c.ts", "z\n", "someone else's lane")
             _git(root, "checkout", "-q", "claude/x")

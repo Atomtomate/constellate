@@ -82,7 +82,7 @@ def pr_base(gh: str | None, repo: str, number: str) -> str | None:
     """The branch one PR is based on, or None if gh will not say.
 
     `review_briefs.py` diffs a branch against its base, and a stacked PR's base is not the
-    trunk: a brief that assumed it pointed four reviewers at the base PR's work
+    trunk: a brief that assumed it pointed the reviewers at the base PR's work
     (`docs/friction/2026-09-15-review-brief-hardcodes-origin-main.md`). Tolerant for the
     same reason as `pr_state`: offline, the caller can be told the base instead.
     """

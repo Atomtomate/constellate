@@ -70,8 +70,9 @@ VERDICT_LINE = re.compile(
     r"^\*\*Verdict:?\s+(.+?)\*\*|^\*\*Verdict:?\*\*\s*(\S.*?)\s*$", re.IGNORECASE
 )
 VERDICT_HEADINGS = ("verdict", "overall", "state of the change")
-#: A finding's heading is `reviews.FINDING` -- the cap counts findings by the same pattern.
-FINDING = reviews.FINDING
+#: A finding's heading, in the shapes the reports use: `### 1. ...`, `## 2. ...`, and the one
+#: that numbers its findings `### F1 — ...`.
+FINDING = re.compile(r"^#{2,4}\s+([A-Z]?\d+)(?:\.|\s+[—–-])\s+(.*?)\s*$")
 #: What kind of line a merged PR added, by path and then by content -- the census the
 #: 2026-09-17 retro read by hand (49 lines of code under 900 of prose on one PR; 56% prose
 #: over 29). Crude on purpose: a docstring opened outside the hunk reads as code.
@@ -378,7 +379,7 @@ def main() -> int:
     gone = [path for path in added if not (root / path).is_file()]
     handoffs = _entries(present, "docs/handoffs")
     friction = _entries(present, "docs/friction")
-    # The four reviewers' reports only: the directory also holds the implementation agents'
+    # The reviewer's reports only: the directory also holds the implementation agents'
     # plans, which have no verdict and no findings and printed here as reports without one.
     reports = [
         p for p in present if p.startswith("docs/reviews/") and reviews.is_reviewer_report(p)
@@ -426,10 +427,9 @@ def main() -> int:
     for path in reports:
         text = (root / path).read_text(encoding="utf-8")
         verdict, findings = report_summary(text)
-        cap, lines, _ = reviews.report_cap(text)
         sha = reviews.reviewed_at(text)
-        measure = f"reviewed at {sha}, cap {cap}" if sha else "names no commit, uncapped"
-        print(f"  {path}  ({lines} lines, {len(findings)} finding(s), {measure})")
+        measure = f"reviewed at {sha}" if sha else "names no commit"
+        print(f"  {path}  ({len(text.splitlines())} lines, {len(findings)} finding(s), {measure})")
         print(f"    Verdict: {verdict or '(none stated)'}")
         for finding in findings:
             print(f"    {finding}")

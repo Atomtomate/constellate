@@ -88,25 +88,28 @@ class CheckQuestionIdsTest(unittest.TestCase):
         self.assertEqual(self.ids("### Q-A — a", "", "### Q-B — b"), [])
 
 class CheckCapsTest(unittest.TestCase):
-    """A report is capped only when it names the commit it read; a handoff by its date."""
+    """A report names the commit it read and keeps to its cap; a handoff is capped by its date."""
 
-    def test_a_report_naming_its_commit_is_held_to_the_cap_and_an_older_one_is_not(self):
+    def test_a_report_names_its_commit_and_keeps_to_the_cap(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _scaffold(root)
-            padding = "line\n" * 60
-            _write(root / "docs" / "reviews" / "x" / "pr-tech-review.md", "# old shape\n" + padding)
+            report = root / "docs" / "reviews" / "x" / "pr-review.md"
+            padding = "line\n" * (reviews.REPORT_CAP - 1)
+            _write(report, "Reviewed at `abc1234`.\n" + padding)
             self.assertEqual(check_docs.check_caps(root), [])
-            capped = "Reviewed at abc1234\n**Verdict:** one.\n\n### 1. a\n" + padding
-            _write(root / "docs" / "reviews" / "x" / "pr-direction-review.md", capped)
+            _write(report, "Reviewed at `abc1234`.\nline\n" + padding)
             findings = check_docs.check_caps(root)
             self.assertEqual(len(findings), 1)
-            self.assertIn("pr-direction-review.md", findings[0])
-            self.assertIn(f"the cap is {reviews.REPORT_CAP_BASE + reviews.REPORT_CAP_PER_FINDING}", findings[0])
+            self.assertIn(f"the cap is {reviews.REPORT_CAP}", findings[0])
+            _write(report, "# no commit named\n")
+            findings = check_docs.check_caps(root)
+            self.assertEqual(len(findings), 1)
+            self.assertIn("opens `Reviewed at <sha>`", findings[0])
 
     def test_an_implementation_plan_is_not_held_to_the_reviewers_cap(self):
         """`docs/reviews/` holds the implementation agents' plans too, and a plan has no
-        verdict and no findings -- the cap would bind every one of them at its base."""
+        verdict and no findings."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _scaffold(root)
