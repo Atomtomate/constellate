@@ -23,9 +23,20 @@ _IDENTITY = {
 }
 
 
+#: A throwaway repository must not start the filesystem monitor the machine's gitconfig may
+#: enable: the detached daemon outlives the test, holds its temp directory and its pipes, and
+#: has hung the suite under the pre-push hook (issue #36). Environment config beats every file.
+_NO_FSMONITOR = {
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "core.fsmonitor",
+    "GIT_CONFIG_VALUE_0": "false",
+}
+
+
 def git_env(**overrides: str) -> dict[str, str]:
-    """`os.environ` with every `GIT_*` name dropped, then a test identity, then `overrides`."""
+    """`os.environ` without `GIT_*`, then a test identity, no fsmonitor, then `overrides`."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(_IDENTITY)
+    env.update(_NO_FSMONITOR)
     env.update(overrides)
     return env
