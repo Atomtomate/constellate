@@ -52,7 +52,7 @@ class BlockedReason(unittest.TestCase):
     """The `Blocked:` line a finished draft states, which nothing else can derive."""
 
     def test_reads_the_first_statement_in_the_body(self):
-        body = "## Review pass\n\nAll four ran.\n\nBlocked: no CI while Actions is stopped\n"
+        body = "## Review pass\n\nActed on: 1.\n\nBlocked: no CI while Actions is stopped\n"
         self.assertEqual(pr_body.blocked_reason(body), "no CI while Actions is stopped")
 
     def test_a_body_that_says_nothing_blocks_nothing(self):

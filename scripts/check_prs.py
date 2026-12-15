@@ -1,8 +1,8 @@
 """Is every open PR in the state its readiness claims?
 
 The rule is the root ``CLAUDE.md``'s working agreement (since 2026-09-14, after PR #119 merged
-before its four-reviewer pass had run): a PR opens as a draft and is marked ready only when it
-is ready to merge -- the pass run and folded, its reports committed -- and a PR that stacks on
+before its review pass had run): a PR opens as a draft and is marked ready only when it
+is ready to merge -- the pass run and folded, its report committed -- and a PR that stacks on
 another stays a draft until its base has merged. Ready is the one signal the owner merges on,
 and nothing on GitHub enforces it -- branch protection, available since the repository went
 public on 2026-10-05, is not configured -- so this script is the check, run at the closing
@@ -13,10 +13,9 @@ stacked PR in the fleet repo is still re-pointed by hand, as the rule says.
 For every open PR that is **not** a draft:
 
 - its body must carry a "Review pass" section that is neither empty nor a placeholder ("to be
-  filled", "pending"), and its diff must carry the four reviewers' reports under
-  ``docs/reviews/<branch>/`` -- the ledger the overlay names as the pass's record, and evidence
-  a sentence cannot fake. The rule's one exception is a record-only PR whose section says the
-  pass was not run and why ("Not run: ..."); that statement stands in for the reports;
+  filled", "pending"), and its diff must carry the reviewer's report (``reviews.report_path``)
+  -- evidence a sentence cannot fake. The rule's one exception is a record-only PR whose
+  section says the pass was not run and why ("Not run: ..."); that statement stands in for the report;
 - its base must be ``main``, and no "merge after" in its body may name a PR still open. A bare
   ``#N`` is this repository's, answered from the list already loaded; ``owner/repo#N`` is
   another repository's, and under ``--fetch`` gh is asked about it directly -- the fleet split
@@ -118,7 +117,7 @@ def notices(prs: list[dict], states: dict[str, str | None] | None = None) -> lis
         if reason := reviews.not_run_reason(pr):
             printed.append(
                 f"{label} is ready on the pass-not-run exemption: {report.clip(reason)} — no "
-                "reports required, and the merge is yours"
+                "report required, and the merge is yours"
             )
         elsewhere = pr_body.merge_after(pr.get("body") or "")[1]
         unasked = [ref for ref in elsewhere if ref not in (states or {})]
@@ -146,7 +145,7 @@ def findings(
     dependency in another repository can only be judged by what gh said about it, and one
     nobody asked about is `notices`' to raise rather than this function's to guess at.
     ``outrun_by`` is `outrun` with the root bound, or None from a snapshot, where git has no
-    head to read; it runs only for a ready PR whose reports are all there.
+    head to read; it runs only for a ready PR whose report is there.
     """
     open_numbers = {pr["number"] for pr in prs}
     found = []
@@ -165,19 +164,18 @@ def findings(
                 f"{section.splitlines()[0][:60]!r}"
             )
         elif not reviews.not_run_reason(pr):
-            missing = reviews.missing_reports(pr)
-            if missing:
+            if not reviews.has_report(pr):
                 found.append(
-                    f"{label} is ready for review but its diff commits no report under "
-                    f"docs/reviews/<branch>/ for: {', '.join(missing)}"
+                    f"{label} is ready for review but its diff commits no report at "
+                    f"{reviews.report_path(pr['headRefName'])}"
                 )
             elif outrun_by is not None:
                 later = outrun_by(pr)
                 if later:
                     found.append(
                         f"{label} is ready for review but {len(later)} commit(s) since its "
-                        f"reports change more than Markdown -- {'; '.join(later)} -- so the "
-                        "pass has not seen the head: return it to draft until a second wave has"
+                        f"report change more than Markdown -- {'; '.join(later)} -- so the "
+                        f"pass has not seen the head: return it to draft; {reviews.STALE_REMEDY}"
                     )
         base = pr.get("baseRefName")
         if base and base != TRUNK:

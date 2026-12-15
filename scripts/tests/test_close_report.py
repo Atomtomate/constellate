@@ -32,9 +32,9 @@ class _Capture(io.StringIO):
 
 
 def pr(number: int, *, draft: bool = True, branch: str = "claude/lane", body: str = "",
-       base: str = "main", reports: int = 0) -> dict:
-    """A PR as `gh` reports one, with `reports` of the four reviewers' reports in its diff."""
-    paths = reviews.report_paths(branch)[:reports]
+       base: str = "main", report: bool = False) -> dict:
+    """A PR as `gh` reports one, with the review report in its diff or not."""
+    paths = [reviews.report_path(branch)] if report else []
     return {
         "number": number, "title": f"PR {number}", "headRefName": branch, "baseRefName": base,
         "isDraft": draft, "body": body, "files": [{"path": path} for path in paths],
@@ -52,8 +52,8 @@ class WaitsOn(unittest.TestCase):
     def test_a_ready_pr_is_the_owners_move(self):
         self.assertEqual(waits_on(pr(1, draft=False)), "ready — yours to merge")
 
-    def test_a_draft_with_every_report_waits_on_the_owner(self):
-        phrase = waits_on(pr(1, reports=4))
+    def test_a_draft_with_its_report_waits_on_the_owner(self):
+        phrase = waits_on(pr(1, report=True))
         self.assertEqual(phrase, "waiting on you: pass folded, still a draft")
         self.assertTrue(phrase.startswith(close_report.OWNERS_MOVE))
 
@@ -61,38 +61,38 @@ class WaitsOn(unittest.TestCase):
         body = "## Review pass\n\nNot run: a record-only PR.\n"
         self.assertEqual(waits_on(pr(1, body=body)), "waiting on you: pass folded, still a draft")
 
-    def test_three_reports_of_four_is_a_pass_still_owed(self):
-        self.assertEqual(waits_on(pr(1, reports=3)), "pass owed")
+    def test_no_report_is_a_pass_still_owed(self):
+        self.assertEqual(waits_on(pr(1)), "pass owed")
 
     def test_a_stated_block_outranks_the_pass(self):
-        blocked = pr(1, reports=4, body="**Blocked:** no CI while Actions is stopped (#282)")
+        blocked = pr(1, report=True, body="**Blocked:** no CI while Actions is stopped (#282)")
         self.assertEqual(waits_on(blocked), "blocked: no CI while Actions is stopped (#282)")
 
     def test_a_dependency_on_an_open_pr_is_what_it_waits_for(self):
-        self.assertEqual(waits_on(pr(2, reports=4, body="merge after #1"), {1, 2}),
+        self.assertEqual(waits_on(pr(2, report=True, body="merge after #1"), {1, 2}),
                          "waits for #1 to merge")
 
     def test_a_dependency_already_merged_is_not_reported(self):
-        self.assertEqual(waits_on(pr(2, reports=4, body="merge after #1")),
+        self.assertEqual(waits_on(pr(2, report=True, body="merge after #1")),
                          "waiting on you: pass folded, still a draft")
 
     def test_a_cross_repo_dependency_gh_says_is_open_is_named(self):
-        fleet = pr(2, reports=4, body="merge after **Atomtomate/agents#11**")
+        fleet = pr(2, report=True, body="merge after **Atomtomate/agents#11**")
         self.assertEqual(waits_on(fleet, resolved={"Atomtomate/agents#11": "OPEN"}),
                          "waits for Atomtomate/agents#11 to merge")
 
     def test_a_cross_repo_dependency_that_merged_stops_being_reported(self):
-        fleet = pr(2, reports=4, body="merge after Atomtomate/agents#11")
+        fleet = pr(2, report=True, body="merge after Atomtomate/agents#11")
         self.assertEqual(waits_on(fleet, resolved={"Atomtomate/agents#11": "MERGED"}),
                          "waiting on you: pass folded, still a draft")
 
     def test_a_cross_repo_dependency_nobody_could_ask_about_says_so(self):
-        fleet = pr(2, reports=4, body="merge after Atomtomate/agents#11")
+        fleet = pr(2, report=True, body="merge after Atomtomate/agents#11")
         self.assertEqual(waits_on(fleet, resolved={"Atomtomate/agents#11": None}),
                          "waits for Atomtomate/agents#11, unconfirmed")
 
     def test_a_stacked_base_is_what_it_waits_for(self):
-        self.assertEqual(waits_on(pr(2, reports=4, base="claude/other")),
+        self.assertEqual(waits_on(pr(2, report=True, base="claude/other")),
                          "waits for its base `claude/other` to merge")
 
 
@@ -109,14 +109,14 @@ class Block(unittest.TestCase):
         self.assertEqual(lines[0].index("draft"), lines[1].index("draft"))
 
     def test_the_count_line_counts_only_the_owners_move(self):
-        lines = close_report.block([pr(1, reports=4), pr(2, branch="claude/b")])
+        lines = close_report.block([pr(1, report=True), pr(2, branch="claude/b")])
         self.assertEqual(lines[-1], "  2 open, 1 waiting on you")
 
     def test_nothing_open_says_so(self):
         self.assertEqual(close_report.block([]), ["  (no open PRs)"])
 
     def test_a_long_reason_is_clipped_to_the_width(self):
-        long = pr(1, reports=4, body="Blocked: " + "x" * 200)
+        long = pr(1, report=True, body="Blocked: " + "x" * 200)
         line = close_report.block([long], width=60)[0]
         self.assertLessEqual(len(line), 60)
         self.assertTrue(line.endswith("…"))
@@ -128,7 +128,7 @@ class Main(unittest.TestCase):
     def test_prints_the_block_from_a_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prs.json"
-            path.write_text(json.dumps([pr(280, reports=4, branch="claude/ci-billing")]),
+            path.write_text(json.dumps([pr(280, report=True, branch="claude/ci-billing")]),
                             encoding="utf-8")
             out = _Capture()
             argv = sys.argv

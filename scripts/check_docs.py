@@ -382,31 +382,27 @@ def check_investigations_parked(root: Path) -> list[str]:
 def check_caps(root: Path) -> list[str]:
     """A report over its cap, or a handoff over its own: the record's one guard on volume.
 
-    A report's cap binds when it opens `Reviewed at <sha>`, the line the brief asks for since
-    2026-09-17; a report git first added from `reviews.REPORT_CAP_FROM` without that line is
-    a finding of its own, so the cap is not the report's to opt out of, and the reports before
-    it are read and not measured. Both apply to the four reviewers' reports only
-    (`reviews.is_reviewer_report`): the implementation agents' plans share the directory and
-    have neither a verdict nor findings to measure. A handoff's binds by its filename date from
+    A report opens `Reviewed at <sha>` and keeps to `reviews.REPORT_CAP`; both apply to the
+    reviewer's report only (`reviews.is_reviewer_report`), not to the implementation agents'
+    plans beside it. A handoff's binds by its filename date from
     `record.HANDOFF_CAP_FROM`. The session cuts a report over
     the cap to its verdict, its findings and the headings that are not "None" -- what goes is
     padding by the definition's own terms, not testimony.
     """
     findings: list[str] = []
-    added = reviews.reports_added(root)
     for path in sorted((root / "docs" / "reviews").rglob("*.md")):
         if not reviews.is_reviewer_report(path.name):
-            continue  # An implementation plan shares the directory; the cap is not its shape.
-        cap, lines, count = reviews.report_cap(path.read_text(encoding="utf-8"))
-        name = path.relative_to(root).as_posix()
-        if cap is None and added is not None and added.get(name, "9999") >= reviews.REPORT_CAP_FROM:
+            continue
+        text = path.read_text(encoding="utf-8")
+        lines = len(text.splitlines())
+        if reviews.reviewed_at(text) is None:
             findings.append(
-                f"{rel(root, path)}: a report added from {reviews.REPORT_CAP_FROM} opens "
-                "`Reviewed at <sha>`, the head its brief named, and this one does not"
+                f"{rel(root, path)}: a report opens `Reviewed at <sha>`, the head its brief "
+                "named, and this one does not"
             )
-        if cap is not None and lines > cap:
+        if lines > reviews.REPORT_CAP:
             findings.append(
-                f"{rel(root, path)}: {lines} lines for {count} finding(s); the cap is {cap} -- "
+                f"{rel(root, path)}: {lines} lines; the cap is {reviews.REPORT_CAP} -- "
                 "a report is its verdict, its findings and the headings that are not None"
             )
     for path in record.digest_entries(root / "docs" / "digests"):

@@ -190,7 +190,7 @@ class OpenPrRecordFilesTest(unittest.TestCase):
             root = Path(tmp)
             _scaffold(root)
             record = (
-                "docs/reviews/x/pr-tech-review.md",
+                "docs/reviews/x/pr-review.md",
                 "docs/handoffs/2026-09-01-x.md",
                 "docs/friction/2026-09-01-x.md",
             )
