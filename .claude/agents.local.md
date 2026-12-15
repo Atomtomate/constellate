@@ -82,7 +82,7 @@ and its installer — which is edited from the session, nor the record: `docs/`,
 - The per-layer rules in detail: `api/src/constellate/CLAUDE.md` — what belongs in which
   layer, the `SourceAdapter` seam, the entry points, the one sanctioned SQL, who configures
   logging.
-- The layering check `pr-architecture-review` runs: `python scripts/check_layering.py` from the
+- The layering check `pr-review` runs: `python scripts/check_layering.py` from the
   repository root, on a bare interpreter. It derives which modules outside the layers are
   leaves from what reaches them, sanctions the readiness probe's `select 1` by file and
   statement, and holds `sources/` to `docs/03`'s rule — its tests under `scripts/tests/` carry
@@ -94,7 +94,7 @@ and its installer — which is edited from the session, nor the record: `docs/`,
 ## Project docs and record
 
 Where the written direction lives, for the agents that read it — chiefly `impl-director`
-and `pr-direction-review`:
+and `pr-review`:
 
 - Vision and scope, with the out-of-scope table:
   [`docs/00-vision-and-scope.md`](../docs/00-vision-and-scope.md).
@@ -129,39 +129,34 @@ note's own `**Retro:**` line — and so does a session that acts on a note at th
 direction. `python scripts/record_index.py [handoffs|friction|all] [--open]` prints the
 index on demand.
 
-## Review reports
+## Review reports and modes
 
-PR readiness is the root [`CLAUDE.md`](../CLAUDE.md#working-agreement)'s rule; here it
-means `gh pr create --draft` when a brief says "open the PR", and `gh pr ready <n>` from
-the session once the pass below is folded and its reports are committed — or, while the
-PR's base has not merged, `gh pr edit <n> --add-label reviewable`, and `gh pr ready <n>`
-once it has.
+`pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the
+caller puts the plan's size estimate and test-time budget in `--known`. Its one report is
+`docs/reviews/<branch>/pr-review.md`, `<branch>` being the branch name with a leading
+`claude/` dropped, committed after the fold or with it, never before; the implementation
+agents' plans sit beside it as `<agent>.md`, files in backticks and never links. A first report
+is renamed `pr-review-first-pass.md` before an earned second pass runs.
 
-A reviewer's brief is `python scripts/review_briefs.py`'s output, never freehand; what a
-brief may carry — the head it was written at, the diff measured, the report's shape and
-cap — is that script's to fix, and `scripts/README.md`'s row for it is the fuller
-statement. An agent told to write its report to a file (fleet `CLAUDE.md`, "Every agent has
-its own context" — which owns the rule that the path is the agent's own working tree, and
-that the caller carries the file onto a branch checked out elsewhere) writes it to
-`docs/reviews/<branch>/<agent>.md`, `<branch>` being the branch name with a leading
-`claude/` dropped, the spelling `scripts/reviews.py` derives. Plain Markdown naming files
-in backticks, never as links, since `scripts/check_docs.py` walks `docs/` and a relative
-link that does not resolve fails CI; its first line and its cap are the brief's, and
-`check_docs.py` holds it to them. The reports are committed after the fold or with it,
-never before; a commit after them that changes more than Markdown is work the pass never
-saw, and the PR is a draft until a second wave has seen it. A second wave over a change the
-first never saw is briefed `--since` the head the first read; the earlier report is renamed
-`<agent>-<ordinal>-wave.md` before the next runs, because `failure_ledger.py` reads the
-tree and not the history.
+"Open the PR" in a brief is `gh pr create --draft`; a stacked PR whose own gates are met gets
+`gh pr edit <n> --add-label reviewable` until its base has merged.
+
+| Mode | When | Plan | Who builds |
+|------|------|------|-----------|
+| small | the fleet manual's **tiny** bar: one layer, a file or two, no contract, schema or ADR | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
+| large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
+
+In a briefed lane, a question only the owner can answer is filed as an issue with a leaning
+(the root's merge rule). One session carries one PR from its brief to ready, and ends.
 
 **The retro's ledger.** `python scripts/failure_ledger.py` prints, since the last retro
 handoff, the half of `retro.md`'s "Read first" list that this repo's files and git hold. A
 retro's predictions are a numbered list under a heading named exactly `Predictions`, and a
 review report's verdict line and `### N.` headings are what the script reads from it.
 
-## Domain invariants the reviewers enforce
+## Domain invariants the reviewer enforces
 
-A reviewer holds a change to the root [`CLAUDE.md`](../CLAUDE.md#standing-constraints)'s
+`pr-review` holds a change to the root [`CLAUDE.md`](../CLAUDE.md#standing-constraints)'s
 standing constraints, to [`docs/00-vision-and-scope.md`](../docs/00-vision-and-scope.md)'s
 scope and non-goals, and to the checklist below. The checklist is a derived copy, condensed
 from the documents each line names; they own the rules, and a change to one updates its line
@@ -190,6 +185,10 @@ here in the same PR.
   cache's refresh-or-delete window, the Web API's deletion as a set, Last.fm's cap and its
   deletion on termination, and the backups' short life. That section owns the numbers, and a
   change is checked against it.
+
+## Anti-patterns of this project
+
+None yet; `pr-review` proposes and the `retro` folds, in the fleet ledger's shape.
 
 ## The boards
 
