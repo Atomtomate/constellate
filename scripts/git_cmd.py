@@ -40,13 +40,17 @@ def run(*args: str, **kwargs) -> subprocess.CompletedProcess:
     """Spawn git with the inherited `GIT_*` names dropped; `kwargs` are `subprocess.run`'s.
 
     `capture_output` defaults on, since nothing here wants git writing to the caller's stdout.
+    The filesystem monitor is turned off for the call: where the machine's gitconfig enables it,
+    every repository a script asks about starts a detached daemon that inherits the capture
+    pipes, and a throwaway repository's daemon has hung the pre-push gate for ten minutes
+    (issue #36).
     `env` is not a caller's to set -- passing one is a `TypeError` rather than a quiet reopening
     of the hole this exists to close.
     """
     if "env" in kwargs:
         raise TypeError("git_cmd.run sets env itself; a caller that overrides it can be lied to")
     kwargs.setdefault("capture_output", True)
-    return subprocess.run(["git", *args], env=_env(), **kwargs)
+    return subprocess.run(["git", "-c", "core.fsmonitor=false", *args], env=_env(), **kwargs)
 
 
 def lines(root: Path, *args: str) -> list[str]:

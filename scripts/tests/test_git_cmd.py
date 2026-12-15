@@ -64,6 +64,17 @@ class GitCmdEnvTest(unittest.TestCase):
             git_cmd.run("add", "-A", cwd=self.repo, check=True)
         self.assertEqual(victim.read_bytes(), before, "the write reached the wrong index")
 
+    def test_no_git_a_script_or_a_test_spawns_starts_the_filesystem_monitor(self):
+        """Whatever the machine's gitconfig says: a daemon in a temp repository hung the gate."""
+        from gitenv import git_env
+
+        asked = ("config", "--get", "core.fsmonitor")
+        self.assertEqual(git_cmd.first(self.repo, *asked), "false")
+        under_test_env = subprocess.run(
+            ["git", *asked], cwd=self.repo, env=git_env(), capture_output=True, text=True
+        )
+        self.assertEqual(under_test_env.stdout.strip(), "false")
+
     def test_a_caller_may_not_pass_its_own_env(self):
         with self.assertRaises(TypeError):
             git_cmd.run("status", cwd=self.repo, env={"GIT_DIR": "/elsewhere"})
