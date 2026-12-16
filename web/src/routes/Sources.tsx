@@ -27,8 +27,9 @@ function listCounts(counts: Record<string, number>): string {
 }
 
 /**
- * One run. An import is a run per file, so no single one says what the import did, and a file
- * that failed is marked here: the card's own mark follows the last run only.
+ * One run. An import leaves a run per new file, or a single one when it held no new file, so one
+ * run may not say what the import did, and a file that failed is marked here: the card's own mark
+ * follows the last run only.
  */
 function RunRow({ run, timezone }: { run: Run; timezone: string }) {
   const counted = listCounts(run.counts);

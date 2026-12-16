@@ -2,7 +2,7 @@
 
 > **Exploratory plan.** Ordering is the useful part; nothing here has an estimate yet.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-16*
 
 Ordered by dependency, not by date. Written on the day the repository was created and
 reordered the same day, when the owner named the tracker as the first priority; the calendar
@@ -47,17 +47,22 @@ The owner's first priority: what was listened to and watched, when, and for how 
   and duration: the extended streaming-history export as the backfill and the record;
   Last.fm's scrobbles as the live tail, with no Spotify app; the Web API playback poller as an
   optional source on top, for measured listened time. The log never depends on the poller.
+  *(2026-12-16: the export importer is built, PR #46, and proven on invented fixtures only; the
+  owner's real export is pending, #15. Last.fm and the poller are not built, #12 and #13.)*
 - YouTube watch history into the store, each watch with video, channel, start time and
   duration: Takeout as the backfill; the Data Portability API for daily capture, or scheduled
   Takeout if its spike fails; lengths from the Data API's `videos.list`, held as a cache.
+  *(2026-12-16: the Takeout importer is built, PR #51, and proven on invented fixtures only; the
+  owner's real Takeout is pending, #16. Daily capture waits on its spike, #11; lengths are not
+  fetched yet.)*
 - A timeline of both, and totals by day, week and month, and by artist, channel, track and
-  video.
+  video — **done** *(2026-12-16, PRs #43 and #47; seen with invented plays only)*.
 - The whole log exported, in a plain format, at any time (00's success criterion): the copy kept
   for years, because a database backup holds cache rows and live plays past what the services'
   terms allow and is kept at most five days (`02-domain-model.md` §4). Added 2026-11-04, from the
   M1 plan's Lane 9, which builds it: the criterion is 00's own, so no owner decision was needed —
   **done** *(2026-12-16, PR #48)*.
-- Private, single user; the owner signs in.
+- Private, single user; the owner signs in — **done** *(2026-12-16, PRs #41 and #44)*.
 
 **Not in M1**, at the owner's word of 2026-11-03 (`02-domain-model.md` §8; issue #29): the YouTube
 Music split and private-session filtering, which ship after it as columns promoted from `raw`.
