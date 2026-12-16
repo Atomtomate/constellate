@@ -23,6 +23,10 @@ from constellate.domain.play import Play
 from constellate.domain.streams import Stream
 from constellate.domain.vocab import CreatorRole, EntityId
 
+# A scrobble names its track by title and artist only, so its ref is a name, not an identity.
+# Adapters build their refs in this namespace, with ``name_key``.
+NAME_REF_NAMESPACE = "lastfm:track"
+
 
 def name_key(text: str) -> str:
     """Return the comparison form of a title or a name: NFKC, case-folded, stripped.

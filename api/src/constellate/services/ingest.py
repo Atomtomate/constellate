@@ -1,9 +1,9 @@
 """The one write path of the log: persist what an adapter yields (ADR-0003).
 
 Every importer and the poller call ``ingest``; nothing else writes an event or an observation.
-The order of one batch is the ADR's, and ``docs/02-domain-model.md`` §1 and §2 are the detail:
-what a run is, what a draft is, and how a name ref, a re-sourced play and a catalogue fact are
-treated.
+The order of one batch is the ADR's, and ``docs/02-domain-model.md`` is the detail: §1 what a
+run is, §2 what a draft is, §3 how a name ref finds its item, §4 how a re-sourced play and a
+catalogue fact are treated.
 """
 
 import uuid
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from constellate.config import settings
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent
 from constellate.domain.matching import (
+    NAME_REF_NAMESPACE,
     MatchWindows,
     Slot,
     credited_creator,
@@ -44,8 +45,6 @@ from constellate.repos import sources as source_repo
 from constellate.services.sources import SourceAdapter
 
 WINDOWS = MatchWindows()
-# A scrobble names its track by title and artist only, so its ref is a name, not an identity.
-NAME_REF_NAMESPACE = "lastfm:track"
 # An error's text is kept to this much of the run row.
 MAX_ERROR_CHARS = 300
 
@@ -155,11 +154,12 @@ def _store_batch(
         [Slot(tuple(map(_play_of, e.observations))) for e in candidates], plays, WINDOWS
     )
 
-    touched: list[uuid.UUID] = []
+    touched: set[uuid.UUID] = set()
     orphans: set[uuid.UUID] = set()
     for draft, ref, index in zip(drafts, refs, paired, strict=True):
         event = candidates[index] if index is not None else None
         stream = stream_of(draft.source)
+        name_refs: list[ItemRef] = []
         if event is not None and stream in LIVE_STREAMS and _holds_export(event):
             counts["refused"] += 1
             if ref is not None:
@@ -178,10 +178,9 @@ def _store_batch(
             counts["new"] += 1
         else:
             if stream is Stream.SPOTIFY_EXPORT:
-                counts["resourced"] += _resource(s, event, orphans)
-            if event.item_id is not None:
-                orphans.add(event.item_id)
-            touched.append(event.id)
+                removed, name_refs = _resource(s, event, orphans)
+                counts["resourced"] += removed
+            touched.add(event.id)
             counts["matched"] += 1
         observations.add_observation(
             s,
@@ -199,6 +198,7 @@ def _store_batch(
         )
         if ref is not None:
             _store_catalogue(s, source, ref, draft)
+            touched.update(_move_name_refs(s, adapter.service, draft, ref, name_refs))
 
     for event_id in touched:
         _resolve_event(s, event_id)
@@ -240,15 +240,30 @@ def _holds_export(event: Event) -> bool:
     return any(stream_of(o.source.key) is Stream.SPOTIFY_EXPORT for o in event.observations)
 
 
-def _resource(s: Session, event: Event, orphans: set[uuid.UUID]) -> int:
-    """Delete an event's live observations, noting the items they leave behind; count them."""
+def _resource(s: Session, event: Event, orphans: set[uuid.UUID]) -> tuple[int, list[ItemRef]]:
+    """Delete an event's live observations; return the count and the name refs they named."""
     live = [o for o in event.observations if stream_of(o.source.key) in LIVE_STREAMS]
-    orphans.update(o.item_ref.item_id for o in live if o.item_ref is not None)
-    if not live:
-        return 0
-    return observations.delete_event_observations(
+    refs = {o.item_ref.id: o.item_ref for o in live if o.item_ref is not None}
+    orphans.update(r.item_id for r in refs.values())
+    removed = observations.delete_event_observations(
         s, event.id, source_ids={o.source_id for o in live}
     )
+    return removed, [r for r in refs.values() if r.namespace == NAME_REF_NAMESPACE]
+
+
+def _move_name_refs(
+    s: Session, service: str, draft: DraftEvent, ref: ItemRef, name_refs: list[ItemRef]
+) -> set[uuid.UUID]:
+    """Point re-sourced scrobbles' name refs at the export's item; return events to re-resolve.
+
+    Only when that item is the one name match (``docs/02`` §3), asked once the export's own
+    observation is stored; so a track's plays do not depend on which stream came first.
+    """
+    moving = [r for r in name_refs if r.item_id != ref.item_id]
+    target = _item_by_name(s, service, draft) if moving else None
+    if target is None or target.id != ref.item_id:
+        return set()
+    return {e for r in moving for e in items.repoint_ref(s, r, target.id)}
 
 
 def _resolve_event(s: Session, event_id: uuid.UUID) -> None:
@@ -291,18 +306,15 @@ def _resolve_item(s: Session, service: str, draft: DraftEvent) -> ItemRef | None
         item = items.create_item(
             s, service=service, kind=hint.kind, title=hint.title, detail=dict(hint.detail)
         )
-        for c in hint.creators:
-            creator = _creator(s, service, c)
-            items.link_creator(
-                s, item_id=item.id, creator_id=creator.id, role=c.role, position=c.position
-            )
+        items.replace_credits(s, item.id, _credits(s, service, hint.creators))
     return items.add_ref(s, item.id, named.namespace, named.value)
 
 
 def _item_by_name(s: Session, service: str, draft: DraftEvent) -> Item | None:
-    """Return the one item a new name ref belongs to: same album artist, same title; else None.
+    """Return the one item a name ref belongs to: same album artist, same title; else None.
 
-    More than one match is no match: a name never merges two items (``docs/02`` §3).
+    Only items an export names count, so the poller's plays never change which item a scrobble
+    gets. More than one match is no match: a name never merges two items (``docs/02`` §3).
     """
     hint = draft.item_hint
     name = credited_creator((c.role, c.position, c.name) for c in hint.creators)
@@ -315,29 +327,38 @@ def _item_by_name(s: Session, service: str, draft: DraftEvent) -> Item | None:
     same = [
         item
         for item in items.items_of_creator(
-            s, creator.id, service=service, kind=hint.kind, role=CreatorRole.ALBUM_ARTIST
+            s,
+            creator.id,
+            service=service,
+            kind=hint.kind,
+            role=CreatorRole.ALBUM_ARTIST,
+            source_keys=sources_of({Stream.SPOTIFY_EXPORT}),
         )
         if name_key(item.title) == name_key(hint.title)
     ]
     return same[0] if len(same) == 1 else None
 
 
+def _credits(
+    s: Session, service: str, creators: tuple[CreatorHint, ...]
+) -> list[tuple[uuid.UUID, CreatorRole, int]]:
+    return [(_creator(s, service, c).id, c.role, c.position) for c in creators]
+
+
 def _adopt_export_name(s: Session, service: str, item_id: uuid.UUID, draft: DraftEvent) -> None:
     """Let the export's title, detail and credits replace a stand-in's (``docs/02`` §1).
 
-    A credit with no ref is not linked here: nothing says whether the item already has it, and
-    a second creator for one credit is worse than a missing one.
+    The credits replace the item's in each role the export gives, except a role with a credit
+    that has no ref: nothing says whether the item already has it, and a second creator for one
+    credit is worse than a missing one.
     """
     hint = draft.item_hint
     item = items.get_item(s, item_id)
     if item.title != hint.title or item.detail != dict(hint.detail):
         items.update_item(s, item, title=hint.title, detail=dict(hint.detail))
-    for c in hint.creators:
-        if c.ref is not None:
-            creator = _creator(s, service, c)
-            items.link_creator(
-                s, item_id=item.id, creator_id=creator.id, role=c.role, position=c.position
-            )
+    unnamed = {c.role for c in hint.creators if c.ref is None}
+    given = tuple(c for c in hint.creators if c.role not in unnamed)
+    items.replace_credits(s, item.id, _credits(s, service, given))
 
 
 def _store_catalogue(s: Session, source: Source, ref: ItemRef, draft: DraftEvent) -> None:

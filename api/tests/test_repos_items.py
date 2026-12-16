@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
-from constellate.models import Creator, CreatorRef, Item, ItemRef
+from constellate.models import Creator, CreatorRef, Item, ItemCreator, ItemRef, Source
 from constellate.repos import items
 from factories import (
     make_creator,
@@ -11,6 +11,7 @@ from factories import (
     make_link,
     make_observation,
     make_ref,
+    make_source,
 )
 
 
@@ -59,21 +60,26 @@ def test_create_creator_and_add_ref(session):
     assert items.find_creator_by_ref(session, "spotify:artist-name", "ann").name == "Ann"
 
 
-def test_link_creator_is_idempotent_and_keeps_the_first_position(session):
-    item, creator = make_item(session), make_creator(session)
-    first = items.link_creator(
-        session, item_id=item.id, creator_id=creator.id, role=CreatorRole.ARTIST, position=2
-    )
-    again = items.link_creator(
-        session, item_id=item.id, creator_id=creator.id, role=CreatorRole.ARTIST, position=5
-    )
-    assert first is again and again.position == 2
-
-
-def _credit(session, creator, role=CreatorRole.ALBUM_ARTIST, **item_over):
+def _credit(session, creator, role=CreatorRole.ALBUM_ARTIST, source_key="export", **item_over):
     item = make_item(session, **item_over)
     make_link(session, item_id=item.id, creator_id=creator.id, role=role)
+    if source_key:
+        ref = make_ref(session, item_id=item.id)
+        source = session.scalar(select(Source).where(Source.key == source_key)) or make_source(
+            session, key=source_key
+        )
+        make_observation(session, item_ref_id=ref.id, source_id=source.id)
     return item
+
+
+def _found(session, creator, **over):
+    kwargs = dict(
+        service="spotify",
+        kind=ItemKind.TRACK,
+        role=CreatorRole.ALBUM_ARTIST,
+        source_keys=["export"],
+    )
+    return items.items_of_creator(session, creator.id, **{**kwargs, **over})
 
 
 def test_items_of_creator_narrows_by_creator_role_service_and_kind(session):
@@ -83,21 +89,82 @@ def test_items_of_creator_narrows_by_creator_role_service_and_kind(session):
     _credit(session, creator, service="youtube")
     _credit(session, creator, kind=ItemKind.EPISODE)
     _credit(session, make_creator(session))
-
-    found = items.items_of_creator(
-        session, creator.id, service="spotify", kind=ItemKind.TRACK, role=CreatorRole.ALBUM_ARTIST
-    )
-    assert [i.id for i in found] == [wanted.id]
+    assert [i.id for i in _found(session, creator)] == [wanted.id]
 
 
 def test_items_of_creator_does_no_name_comparison(session):
     creator = make_creator(session)
     for title in ("Same", "SAME", "other"):
         _credit(session, creator, title=title)
-    found = items.items_of_creator(
-        session, creator.id, service="spotify", kind=ItemKind.TRACK, role=CreatorRole.ALBUM_ARTIST
+    assert [i.title for i in _found(session, creator)] == ["Same", "SAME", "other"]
+
+
+def test_items_of_creator_leaves_out_an_item_only_another_source_names(session):
+    creator = make_creator(session)
+    named = _credit(session, creator)
+    _credit(session, creator, source_key="poller")
+    _credit(session, creator, source_key=None)
+    assert [i.id for i in _found(session, creator)] == [named.id]
+    assert len(_found(session, creator, source_keys=["export", "poller"])) == 2
+
+
+def _credits_of(session, item, role=None):
+    rows = session.scalars(
+        select(ItemCreator)
+        .where(ItemCreator.item_id == item.id)
+        .execution_options(populate_existing=True)
     )
-    assert [i.title for i in found] == ["Same", "SAME", "other"]
+    return {(c.creator_id, c.role, c.position) for c in rows if role in (None, c.role)}
+
+
+def test_replace_credits_gives_a_new_item_its_credits_once_each_first_position_winning(session):
+    item, ann, bo = make_item(session), make_creator(session), make_creator(session)
+    items.replace_credits(
+        session,
+        item.id,
+        [
+            (ann.id, CreatorRole.ARTIST, 0),
+            (bo.id, CreatorRole.ARTIST, 1),
+            (ann.id, CreatorRole.ARTIST, 5),
+        ],
+    )
+    assert _credits_of(session, item) == {
+        (ann.id, CreatorRole.ARTIST, 0),
+        (bo.id, CreatorRole.ARTIST, 1),
+    }
+
+
+def test_replace_credits_replaces_a_mentioned_role_only_and_prunes_orphaned_creators(session):
+    item, kept, gone, album = (
+        make_item(session),
+        make_creator(session),
+        make_creator(session),
+        make_creator(session),
+    )
+    other = make_creator(session)
+    make_link(session, item_id=item.id, creator_id=kept.id, role=CreatorRole.ARTIST, position=0)
+    make_link(session, item_id=item.id, creator_id=gone.id, role=CreatorRole.ARTIST, position=1)
+    make_link(session, item_id=item.id, creator_id=album.id, role=CreatorRole.ALBUM_ARTIST)
+    make_link(session, creator_id=other.id)
+    gone_id = gone.id
+    items.replace_credits(session, item.id, [(kept.id, CreatorRole.ARTIST, 3)])
+    assert _credits_of(session, item, CreatorRole.ARTIST) == {(kept.id, CreatorRole.ARTIST, 3)}
+    assert len(_credits_of(session, item, CreatorRole.ALBUM_ARTIST)) == 1
+    session.expire_all()
+    assert session.get(Creator, gone_id) is None
+    assert session.get(Creator, other.id) is not None
+
+
+def test_repoint_ref_moves_the_ref_and_returns_each_event_naming_it_once(session):
+    ref, target = make_ref(session), make_item(session)
+    event = make_event(session)
+    other = make_event(session)
+    make_observation(session, item_ref_id=ref.id, event_id=event.id)
+    make_observation(session, item_ref_id=ref.id, event_id=event.id)
+    make_observation(session, item_ref_id=ref.id, event_id=other.id)
+    make_observation(session, item_ref_id=make_ref(session).id)
+    assert sorted(items.repoint_ref(session, ref, target.id)) == sorted([event.id, other.id])
+    assert items.find_ref(session, ref.namespace, ref.value).item_id == target.id
 
 
 def test_prune_item_removes_a_stand_in_with_its_refs_credits_and_creators(session):
@@ -116,7 +183,7 @@ def test_prune_item_removes_a_stand_in_with_its_refs_credits_and_creators(sessio
 
 def test_prune_item_keeps_a_creator_still_credited_elsewhere(session):
     creator = make_creator(session)
-    gone = _credit(session, creator)
+    gone = _credit(session, creator, source_key=None)
     _credit(session, creator)
     creator_id = creator.id
     assert items.prune_item(session, gone.id) is True

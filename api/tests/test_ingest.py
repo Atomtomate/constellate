@@ -15,9 +15,11 @@ from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, It
 from constellate.models import (
     CacheStatus,
     CatalogueCache,
+    Creator,
     Event,
     IngestRun,
     Item,
+    ItemCreator,
     ItemRef,
     Observation,
     RunOutcome,
@@ -28,6 +30,7 @@ from constellate.services.ingest import ingest
 from factories import OWNER, make_source
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+DAY = 86_400
 
 
 def at(seconds: float) -> datetime:
@@ -42,9 +45,11 @@ class FakeAdapter:
         self.service = service
         self.batches = batches
         self.fetched = 0
+        self.cursors = []
 
     def fetch(self, cursor=None):
         self.fetched += 1
+        self.cursors.append(cursor)
         yield from self.batches
 
 
@@ -192,6 +197,88 @@ def test_a_stand_in_is_gone_after_the_export_and_the_next_scrobble_points_at_the
     assert [i.id for i in all_of(session, Item)] == [kept.id]
     named = session.scalar(select(ItemRef).where(ItemRef.namespace == "lastfm:track"))
     assert named.item_id == kept.id
+
+
+@pytest.mark.parametrize("scrobbles_before_the_export", [0, 2])
+def test_a_tracks_plays_share_the_exports_item_whichever_arrived_first(
+    session, scrobbles_before_the_export
+):
+    scrobbles = [scrobble(day, day * DAY + 3) for day in (0, 40, 41)]
+    n = scrobbles_before_the_export
+    for draft in (*scrobbles[:n], export("a", 0), *scrobbles[n:]):
+        ingest(session, adapter_of(draft))
+    (item,) = all_of(session, Item)
+    assert {e.item_id for e in all_of(session, Event)} == {item.id}
+    assert len(all_of(session, Event)) == 3
+
+
+def named_by(session, namespace="lastfm:track"):
+    return session.scalar(select(ItemRef).where(ItemRef.namespace == namespace))
+
+
+def test_a_scrobbles_name_ref_stays_where_two_exported_items_share_the_name(session):
+    ingest(session, adapter_of(scrobble("c", 3), scrobble("d", 9000)))
+    ingest(session, adapter_of(export("b", 5000, uri="t2")))
+    ingest(session, adapter_of(export("a", 0, uri="t1")))
+    exported = {r.item_id for r in all_of(session, ItemRef) if r.namespace == "spotify:track"}
+    assert len(exported) == 2
+    assert named_by(session).item_id not in exported
+
+
+@pytest.mark.parametrize("poller_play_between", [False, True])
+def test_a_scrobble_gets_the_exported_item_whatever_the_poller_has_seen(
+    session, poller_play_between
+):
+    ingest(session, adapter_of(export("a", 0, uri="t1")))
+    if poller_play_between:
+        ingest(session, adapter_of(poller("b", 5000, uri="t2")))
+    ingest(session, adapter_of(scrobble("c", 9000)))
+    exported = named_by(session, "spotify:track")
+    assert named_by(session).item_id == exported.item_id
+
+
+def test_the_exports_credit_replaces_a_pollers_on_the_same_uri(session):
+    featured = CreatorHint(
+        "Band feat. X", CreatorKind.ARTIST, CreatorRole.ALBUM_ARTIST, 0, Ref("artist-name", "x")
+    )
+    stand_in = ItemHint(ItemKind.TRACK, "Song", {"album": "LP"}, (featured,))
+    ingest(session, adapter_of(poller("a", 2, item_hint=stand_in)))
+    ingest(session, adapter_of(export("a", 0)))
+    credits = session.execute(
+        select(ItemCreator.role, Creator.name).join(Creator, ItemCreator.creator_id == Creator.id)
+    ).all()
+    assert credits == [(CreatorRole.ALBUM_ARTIST, "Band")]
+
+
+def test_a_live_draft_does_not_overwrite_the_exports_title(session):
+    ingest(session, adapter_of(export("a", 0)))
+    ingest(session, adapter_of(poller("b", 5000, title="Stand-in")))
+    (item,) = all_of(session, Item)
+    assert item.title == "Song"
+
+
+def test_the_adapter_is_given_the_stored_cursor_and_a_batch_without_one_keeps_it(session):
+    runs = [
+        FakeAdapter("spotify-export", Batch((export(k, i * 1000),), cursor=c))
+        for i, (k, c) in enumerate([("a", {"n": 1}), ("b", None), ("c", None)])
+    ]
+    for adapter in runs:
+        ingest(session, adapter)
+    assert [a.cursors for a in runs] == [[None], [{"n": 1}], [{"n": 1}]]
+    assert session.scalar(select(Source.cursor)) == {"n": 1}
+
+
+def test_a_scrobble_a_pause_before_the_exports_derived_start_is_refused(session):
+    ingest(session, adapter_of(export("a", 0)))
+    summary = ingest(session, adapter_of(scrobble("a", -240)))
+    assert summary.counts["refused"] == 1
+    assert len(all_of(session, Event)) == 1
+
+
+def test_a_lastfm_run_counts_no_unmatched_live_plays(session):
+    ingest(session, adapter_of(poller("a", 1000)))
+    summary = ingest(session, adapter_of(scrobble("a", 0), scrobble("b", 2000)))
+    assert summary.counts["unmatched_live"] == 0
 
 
 def test_a_scrobble_two_exported_items_could_be_gets_an_item_of_its_own(session):
