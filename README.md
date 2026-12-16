@@ -1,8 +1,8 @@
 # Constellate
 
-> **Status: M0.** Nothing is built. This repository holds the plan, the decisions and the
-> agent setup; the first line of product code waits on the data-source research, the
-> domain model and the stack ([08](docs/08-open-questions.md)).
+> On `main` today: importers for Spotify's extended history and YouTube's Takeout, and behind
+> sign-in a timeline, totals and the sources' status; the whole log exports to one file. No real
+> export has been imported yet. The [roadmap](docs/07-roadmap.md) says what is done and what is not.
 
 A log of what the owner listens to on Spotify and watches on YouTube — when, and for how
 long — and, on top of it, an atlas of favourite videos, music and websites and of the
@@ -52,8 +52,8 @@ Start the API from `api/` with `.venv/Scripts/uvicorn constellate.main:app`. In 
 
 A shared fleet of Claude Code agents, mounted at `.claude/agents/` and told about this
 project by `.claude/agents.local.md`
-([ADR-0001](docs/adr/0001-adopt-the-shared-agent-fleet.md)). Every PR gets a four-reviewer
-pass; every task ends with a handoff; the closing step keeps the record and the two GitHub
+([ADR-0001](docs/adr/0001-adopt-the-shared-agent-fleet.md)). Every PR gets one review pass, by
+`pr-review`; every task ends with a handoff; the closing step keeps the record and the two GitHub
 boards in step, and `scripts/` says when they are not. The rules are in
 [`CLAUDE.md`](CLAUDE.md).
 
