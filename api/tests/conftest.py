@@ -1,8 +1,8 @@
 """Test fixtures — see ``api/tests/CLAUDE.md`` for why the suite runs on both backends.
 
 The model-built fixtures (``_pg_database``, ``engine``, ``session_factory``,
-``session``, ``session_override``) live here. The app-dependent fixtures (``client``,
-``anon_client``) follow below them.
+``session``, ``session_override``) live here. The app-dependent fixtures (``anon_client``,
+``client``) follow below them.
 """
 
 import os
@@ -145,13 +145,16 @@ def session_override(session_factory):
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def client(session_override):
-    """A test client wired to the test database.
+#: The token the ``client`` fixture's stored session answers to.
+CLIENT_TOKEN = "test-session-token"
 
-    Uses ``session_override`` so every request shares the test engine's schema. Tests
-    that only hit ``/health`` (no database) still go through this fixture so the full
-    app — middleware, error handlers — is exercised rather than a stripped-down version.
+
+@pytest.fixture
+def anon_client(session_override):
+    """A test client wired to the test database that carries no session cookie.
+
+    Uses ``session_override`` so every request shares the test engine's schema, and goes
+    through the whole app (middleware, error handlers) rather than a stripped-down one.
     """
     from fastapi.testclient import TestClient
 
@@ -162,11 +165,25 @@ def client(session_override):
 
 
 @pytest.fixture
-def anon_client(client):
-    """A client that carries no authentication — the scaffold equivalent of an anonymous user.
+def client(session_override, session_factory):
+    """A signed-in client: a live session is stored directly, not bought with a scrypt call."""
+    import datetime as dt
+    import hashlib
 
-    At scaffold time there is no auth, so this is the same object as ``client``. It will
-    diverge once sign-in arrives (M1): ``client`` will carry the credential M1's sign-in
-    decides, ``anon_client`` will not.
-    """
-    return client
+    from fastapi.testclient import TestClient
+
+    from constellate.main import app
+    from factories import OWNER, make_auth_session
+
+    with session_factory() as s:
+        make_auth_session(
+            s,
+            owner_id=OWNER,
+            token_hash=hashlib.sha256(CLIENT_TOKEN.encode()).hexdigest(),
+            expires_at=dt.datetime.now(dt.UTC) + dt.timedelta(days=1),
+        )
+        s.commit()
+    with TestClient(
+        app, raise_server_exceptions=False, cookies={"constellate_session": CLIENT_TOKEN}
+    ) as c:
+        yield c
