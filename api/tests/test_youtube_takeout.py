@@ -93,6 +93,10 @@ def test_the_history_is_stored_as_its_watches_without_the_ad_and_a_second_run_ad
     status, out, _ = run([HISTORY], capsys)
     assert (status, out) == (0, "watch-history.json: already imported\n")
     assert counts(session_factory) == before
+    (source,) = client.get("/sources").json()["items"]
+    assert len(source["recent_runs"]) == 2
+    assert source["last_run"]["outcome"] == "ok"
+    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 1}
 
 
 def test_what_is_stored_is_the_video_and_channel_ids_and_the_record_as_sent(

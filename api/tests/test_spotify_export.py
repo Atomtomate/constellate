@@ -116,6 +116,10 @@ def test_the_export_is_stored_as_exactly_its_plays_and_a_second_run_adds_nothing
     assert status == 0
     assert out.count("already imported\n") == 2
     assert counts(session_factory) == before
+    (source,) = client.get("/sources").json()["items"]
+    # Newest first: two files offered again, then the two imports.
+    assert [r["counts"]["new"] for r in source["recent_runs"]] == [0, 0, 1, 7]
+    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 1}
 
 
 def test_the_same_plays_cut_into_other_files_are_all_duplicates(session_factory, capsys, tmp_path):

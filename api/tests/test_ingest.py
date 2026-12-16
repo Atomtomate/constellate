@@ -356,16 +356,18 @@ def test_a_rejected_record_makes_the_run_partial_and_the_same_file_is_read_again
     assert (adapter.fetched, again.already_imported, again.counts["duplicate"]) == (2, False, 1)
 
 
-def test_an_ok_file_is_not_read_again(session):
+def test_an_ok_file_is_not_read_again_and_each_re_offer_is_a_run_without_the_hash(session):
     adapter = FakeAdapter("spotify-export", Batch((export("a", 0),)))
-    first = ingest(session, adapter, file_sha256="f" * 64)
-    again = ingest(session, adapter, file_sha256="f" * 64)
+    first, *again = [ingest(session, adapter, file_sha256="f" * 64) for _ in range(3)]
     assert adapter.fetched == 1
-    assert (again.already_imported, again.run_id, again.counts) == (
-        True,
-        first.run_id,
-        first.counts,
-    )
+    assert [(a.already_imported, a.outcome) for a in again] == [(True, RunOutcome.OK)] * 2
+    runs = {run.id: run for run in all_of(session, IngestRun)}
+    assert len(runs) == 3
+    assert [r.id for r in runs.values() if r.file_sha256] == [first.run_id]
+    for summary in again:
+        run = runs[summary.run_id]
+        assert (run.outcome, run.finished_at is None) == (RunOutcome.OK, False)
+        assert run.counts == summary.counts == {"new": 0, "already_imported": 1}
 
 
 def test_an_unset_owner_refuses_before_writing_anything(session, monkeypatch):

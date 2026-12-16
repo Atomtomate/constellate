@@ -200,7 +200,8 @@ reads the same file again once the parser is fixed; a run that rolled back is `f
 elimination)*. Three things come from it: the last successful poll per source, which the stack ADR
 requires to be stored and shown and which counts only `ok` runs; an import that went wrong is
 undone by deleting its observations and re-resolving their events; and a file offered twice is
-recognised by its hash before it is parsed, unless the run that read it was not `ok`.
+recognised by its hash before it is parsed, unless the run that read it was not `ok`. That second
+offer is a run too, `ok` with nothing new, and leaves the hash to the run that imported the file.
 
 ## 2. The ingestion seam
 
