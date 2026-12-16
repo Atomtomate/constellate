@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 from constellate.models import (
+    AuthSession,
     Creator,
     CreatorRef,
     Event,
@@ -30,6 +31,16 @@ def _add(session: Session, row):
     session.add(row)
     session.flush()
     return row
+
+
+def make_auth_session(session: Session, **over) -> AuthSession:
+    """A session expiring a day after ``T0``; the hash is unique per call unless overridden."""
+    values = {
+        "owner_id": OWNER,
+        "token_hash": uuid.uuid4().hex + uuid.uuid4().hex,
+        "expires_at": T0 + dt.timedelta(days=1),
+    }
+    return _add(session, AuthSession(**{**values, **over}))
 
 
 def make_source(session: Session, **over) -> Source:

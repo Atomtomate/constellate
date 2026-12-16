@@ -4,6 +4,7 @@
 every table here means every one is visible to autogenerate.
 """
 
+from constellate.models.auth import AuthSession
 from constellate.models.base import Base, Owned, OwnerScoped
 from constellate.models.cache import CacheStatus, CatalogueCache
 from constellate.models.creator import Creator, CreatorRef, ItemCreator
@@ -12,6 +13,7 @@ from constellate.models.ingest import IngestRun, RunOutcome, Source
 from constellate.models.item import Item, ItemRef
 
 __all__ = [
+    "AuthSession",
     "Base",
     "CacheStatus",
     "CatalogueCache",

@@ -46,8 +46,8 @@ class OwnerScoped:
     """The owner's id, on the tables the owner's own data lives in.
 
     Set when a row is created, from the one configured owner (``docs/02-domain-model.md`` §8),
-    and indexed. Only ``event``, ``observation``, ``ingest_run`` and ``source`` carry it: items,
-    creators and the cache describe the world, and uniqueness stays global.
+    and indexed. Only ``event``, ``observation``, ``ingest_run``, ``source`` and ``auth_session``
+    carry it: items, creators and the cache describe the world, and uniqueness stays global.
     """
 
     owner_id: Mapped[uuid.UUID] = mapped_column(index=True)
