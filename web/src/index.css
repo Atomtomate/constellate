@@ -146,6 +146,22 @@ form button {
   border-width: 2px;
 }
 
+summary {
+  padding-block: 0.7rem;
+}
+
+.runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.run {
+  padding: 0.25rem 0;
+  border-top: 1px solid #ddd;
+  overflow-wrap: anywhere;
+}
+
 .figures {
   display: grid;
   grid-template-columns: max-content 1fr;

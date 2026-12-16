@@ -386,7 +386,7 @@ it("shows a source never run beside one that failed and one that ended partial",
     service,
     last_success_at: null,
     last_run,
-    recent_runs: [],
+    recent_runs: last_run ? [last_run] : [],
   });
   wire.reply = () => ({
     timezone: "UTC",
@@ -414,7 +414,7 @@ it("shows a source never run beside one that failed and one that ended partial",
   });
   open("/sources");
   await shows("quota exceeded");
-  const cards = [...host.querySelectorAll("li")];
+  const cards = [...host.querySelectorAll("li.card")];
   expect(cards).toHaveLength(3);
   expect(cards[0].textContent).toContain("Never run");
   expect(cards[1].textContent).toContain("lastfm");
@@ -423,6 +423,37 @@ it("shows a source never run beside one that failed and one that ended partial",
   expect(cards[1].className).toContain("failing");
   expect(cards[2].textContent).toContain("Partial");
   expect(cards[2].className).toContain("failing");
+});
+
+it("shows every file of an import, a run each, and not the last one's counts alone", async () => {
+  const run = (n: number, over: Partial<Schemas["RunOut"]>): Schemas["RunOut"] => ({
+    id: ID.slice(0, -1) + n,
+    started_at: `2026-10-05T12:0${n}:00Z`,
+    finished_at: `2026-10-05T12:0${n}:05Z`,
+    outcome: "ok",
+    error: null,
+    counts: { new: n * 100, duplicate: 0 },
+    dropped: {},
+    ...over,
+  });
+  const recent_runs = [
+    run(4, { finished_at: null, outcome: null, counts: {} }),
+    run(3, {}),
+    run(2, { outcome: "failed", error: "DataError", counts: {}, dropped: {} }),
+    run(1, { dropped: { podcast: 7 } }),
+  ];
+  const key = "spotify_export";
+  const source = { key, service: "spotify", last_success_at: null, recent_runs };
+  wire.reply = () => ({ timezone: "UTC", items: [{ ...source, last_run: recent_runs[0] }] });
+  open("/sources");
+  await shows("Recent runs");
+  expect(host.querySelector("details")!.open).toBe(true);
+  expect([...host.querySelectorAll(".run")].map((row) => row.textContent)).toEqual([
+    "Running, 5 Oct 2026, 12:04",
+    "OK, 5 Oct 2026, 12:03new: 300",
+    "Failed, 5 Oct 2026, 12:02no recordsDataError",
+    "OK, 5 Oct 2026, 12:01new: 100 (dropped podcast: 7)",
+  ]);
 });
 
 it("marks the current screen in the nav", async () => {

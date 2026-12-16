@@ -1,19 +1,40 @@
+import type { components } from "../api/schema";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSources } from "../hooks/useSources";
 import { serviceName } from "../lib/filters";
 import { formatAge, formatDateTime } from "../lib/format";
 
+type Run = components["schemas"]["RunOut"];
+
 const OUTCOMES = { ok: "OK", partial: "Partial", failed: "Failed" };
 
-function Counts({ title, counts }: { title: string; counts: Record<string, number> }) {
-  const entries = Object.entries(counts);
+/** How a run ended and when it started, in the API's zone. */
+function runLabel(run: Run, timezone: string): string {
+  const outcome = run.outcome ? OUTCOMES[run.outcome] : "Running";
+  return `${outcome}, ${formatDateTime(run.started_at, timezone)}`;
+}
+
+/** The counters above zero: a run has seven, and most of them are zero in most runs. */
+function listCounts(counts: Record<string, number>): string {
+  return Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([name, n]) => `${name}: ${n}`)
+    .join(", ");
+}
+
+/** One run. An import is a run per file, so no single one says what the import did. */
+function RunRow({ run, timezone }: { run: Run; timezone: string }) {
+  const counted = listCounts(run.counts);
+  const dropped = listCounts(run.dropped);
   return (
-    entries.length > 0 && (
-      <>
-        <dt>{title}</dt>
-        <dd>{entries.map(([name, n]) => `${name}: ${n}`).join(", ")}</dd>
-      </>
-    )
+    <li className="run">
+      {runLabel(run, timezone)}
+      <div className="meta">
+        {run.outcome && (counted || "no records")}
+        {dropped && ` (dropped ${dropped})`}
+      </div>
+      {run.error && <div>{run.error}</div>}
+    </li>
   );
 }
 
@@ -50,21 +71,18 @@ export function Sources() {
                     : "never"}
                 </dd>
                 <dt>Last run</dt>
-                <dd>
-                  {run
-                    ? `${run.outcome ? OUTCOMES[run.outcome] : "Running"}, ` +
-                      formatDateTime(run.started_at, timezone)
-                    : "Never run"}
-                </dd>
-                {run && <Counts title="Counted" counts={run.counts} />}
-                {run && <Counts title="Dropped" counts={run.dropped} />}
-                {run?.error && (
-                  <>
-                    <dt>Error</dt>
-                    <dd>{run.error}</dd>
-                  </>
-                )}
+                <dd>{run ? runLabel(run, timezone) : "Never run"}</dd>
               </dl>
+              {source.recent_runs.length > 0 && (
+                <details open>
+                  <summary>Recent runs, newest first</summary>
+                  <ul className="runs">
+                    {source.recent_runs.map((recent) => (
+                      <RunRow key={recent.id} run={recent} timezone={timezone} />
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
           );
         })}
