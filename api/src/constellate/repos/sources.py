@@ -26,6 +26,11 @@ def get_or_create_source(s: Session, *, owner_id: uuid.UUID, key: str, service: 
     return source
 
 
+def get_source(s: Session, key: str) -> Source:
+    """Return the source with this key; it is an error to ask for one that never ran."""
+    return s.scalars(select(Source).where(Source.key == key)).one()
+
+
 def set_cursor(s: Session, source: Source, cursor: dict[str, Any] | None) -> None:
     """Replace a source's cursor wholesale.
 

@@ -117,9 +117,25 @@ def test_the_export_is_stored_as_exactly_its_plays_and_a_second_run_adds_nothing
     assert out.count("already imported\n") == 2
     assert counts(session_factory) == before
     (source,) = client.get("/sources").json()["items"]
-    # Newest first: two files offered again, then the two imports.
-    assert [r["counts"]["new"] for r in source["recent_runs"]] == [0, 0, 1, 7]
-    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 1}
+    # Newest first: the one run for both files offered again, then the two imports.
+    assert [r["counts"]["new"] for r in source["recent_runs"]] == [0, 1, 7]
+    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 2}
+
+
+def test_a_known_file_beside_a_grown_one_does_not_hide_what_the_grown_one_added(
+    client, capsys, tmp_path
+):
+    folder = tmp_path / "export"
+    shutil.copytree(FIXTURES, folder)
+    run(folder, capsys)
+    audio = folder / "Streaming_History_Audio_2026_0.json"
+    records = json.loads(audio.read_text())
+    write(audio, [*records, {**records[0], "ts": "2026-03-20T10:00:00Z"}, "not an object"])
+    _, out, _ = run(folder, capsys)
+    assert out.endswith("Streaming_History_Video_2026.json: already imported\n")
+    (source,) = client.get("/sources").json()["items"]
+    assert len(source["recent_runs"]) == 3
+    assert (source["last_run"]["outcome"], source["last_run"]["counts"]["new"]) == ("partial", 1)
 
 
 def test_the_same_plays_cut_into_other_files_are_all_duplicates(session_factory, capsys, tmp_path):

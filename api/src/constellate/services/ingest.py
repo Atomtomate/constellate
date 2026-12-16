@@ -75,8 +75,8 @@ def ingest(
 
     Commits itself: the run row first, so a failed batch cannot take it with it, then each
     batch with its cursor. A failure is recorded on the run and raised. A file whose hash an
-    ``ok`` run already imported leaves a run that says so, and the adapter is asked for nothing;
-    a ``partial`` or ``failed`` one is read again.
+    ``ok`` run already imported returns that run's summary before the adapter is asked for
+    anything; a ``partial`` or ``failed`` one is read again.
     """
     owner_id = settings.owner_id
     if owner_id is None:
@@ -88,8 +88,10 @@ def ingest(
         raise RuntimeError(
             f"source {adapter.key!r} belongs to another owner than CONSTELLATE_OWNER_ID"
         )
-    if file_sha256 and source_repo.find_ok_run_by_hash(session, source.id, file_sha256):
-        return _record_reoffer(session, source, owner_id)
+    if file_sha256 is not None:
+        done = source_repo.find_ok_run_by_hash(session, source.id, file_sha256)
+        if done is not None:
+            return RunSummary(done.id, RunOutcome.OK, done.counts or {}, True)
     run = source_repo.start_run(
         session, source, owner_id=owner_id, started_at=_now(), file_sha256=file_sha256
     )
@@ -124,18 +126,19 @@ def ingest(
     return RunSummary(run.id, outcome, counts, False)
 
 
-def _record_reoffer(session: Session, source: Source, owner_id: uuid.UUID) -> RunSummary:
-    """Leave an ``ok`` run that read nothing, so the owner can see the import added nothing.
+def record_reoffer(session: Session, *, key: str, files: int) -> None:
+    """Leave one ``ok`` run for an import whose every file was known, so the owner can see it.
 
-    It carries no hash: the hash belongs to the run that imported the file, which is the one a
-    look-up must find.
+    For the whole import, not per file: the Sources screen shows a source's last run, and a known
+    file beside a new one must not hide what the new one did. It carries no hash: that belongs to
+    the run that imported the file, which is the one a look-up must find. Commits.
     """
+    source = source_repo.get_source(session, key)
     now = _now()
-    run = source_repo.start_run(session, source, owner_id=owner_id, started_at=now)
-    counts = {"new": 0, "already_imported": 1}
+    run = source_repo.start_run(session, source, owner_id=source.owner_id, started_at=now)
+    counts = {"new": 0, "already_imported": files}
     source_repo.finish_run(session, run, finished_at=now, outcome=RunOutcome.OK, counts=counts)
     session.commit()
-    return RunSummary(run.id, RunOutcome.OK, counts, True)
 
 
 def _now() -> datetime:

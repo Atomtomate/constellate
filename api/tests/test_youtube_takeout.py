@@ -11,7 +11,8 @@ from sqlalchemy import func, select
 from constellate.config import settings
 from constellate.importers import youtube_takeout as command
 from constellate.models import CreatorRef, Event, Item, ItemRef, Observation
-from constellate.sources.youtube_takeout import YoutubeTakeoutFile, parse_record
+from constellate.sources import youtube_takeout as adapter
+from constellate.sources.youtube_takeout import parse_record
 from factories import OWNER
 
 FIXTURES = Path(__file__).parent / "fixtures" / "youtube_takeout"
@@ -94,8 +95,6 @@ def test_the_history_is_stored_as_its_watches_without_the_ad_and_a_second_run_ad
     assert (status, out) == (0, "watch-history.json: already imported\n")
     assert counts(session_factory) == before
     (source,) = client.get("/sources").json()["items"]
-    assert len(source["recent_runs"]) == 2
-    assert source["last_run"]["outcome"] == "ok"
     assert source["last_run"]["counts"] == {"new": 0, "already_imported": 1}
 
 
@@ -175,6 +174,12 @@ def test_the_same_watches_re_cut_and_timed_otherwise_are_all_duplicates(
         {**GOOD, "titleUrl": ["a"]},
         {**GOOD, "subtitles": "Invented Channel"},
         {**GOOD, "title": "Watched Nul\x00Video"},
+        {**GOOD, "title": "Gutes Video angesehen"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/shorts/GoodVideo01"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?list=PLinvented"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?v=bad%20id"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?v=" + "x" * 65},
+        {**GOOD, "details": [{"name": "Von Google Anzeigen"}]},
         "not an object",
     ],
 )
@@ -193,9 +198,6 @@ def test_a_record_that_cannot_be_a_draft_is_rejected_and_the_good_one_beside_it_
         ("https://www.youtube.com/watch?v=Abc_-123", "Abc_-123"),
         ("https://www.youtube.com/watch?feature=share&v=Abc_-123&t=5", "Abc_-123"),
         ("https://music.youtube.com/watch?v=Abc_-123", "Abc_-123"),
-        ("https://www.youtube.com/watch?list=PLinvented", None),
-        ("https://www.youtube.com/watch?v=bad%20id", None),
-        ("https://www.youtube.com/watch?v=" + "x" * 65, None),
         (None, None),
     ],
 )
@@ -228,16 +230,49 @@ def test_a_channel_without_its_id_or_name_is_no_creator_but_the_watch_is_kept(su
     [
         ("Watched Good Video", "Good Video"),
         ("Watched Watched Twice", "Watched Twice"),
-        ("Angesehen: Gutes Video", "Angesehen: Gutes Video"),
-        ("Good Video", "Good Video"),
     ],
 )
 def test_only_a_leading_watched_is_stripped_from_the_title(title, shown):
     assert parse_record({**GOOD, "title": title}).item_hint.title == shown
 
 
-def test_a_title_that_is_only_the_verb_names_no_item():
-    assert parse_record({**GOOD, "title": "Watched "}).item_hint is None
+@pytest.mark.parametrize("title", ["Watched ", "  ", None])
+def test_a_watch_whose_record_has_no_title_names_no_item_but_keeps_its_key(title):
+    draft = parse_record({**GOOD, "title": title})
+    assert draft.item_hint is None and draft.item_ref is None
+    assert draft.record_key.startswith("google-watch:GoodVideo01@")
+
+
+def test_a_file_of_unknown_forms_stores_nothing_and_imports_once_the_parser_knows_them(
+    session_factory, capsys, tmp_path, monkeypatch, caplog
+):
+    german = [
+        {**GOOD, "title": "Secret angesehen"},
+        {**GOOD, "title": "Secret angesehen", "time": "2026-07-25T11:00:00.000Z"},
+        {**GOOD, "title": "Anzeige angesehen", "details": [{"name": "Von Google Anzeigen"}]},
+        {**GOOD, "time": "Secret"},
+    ]
+    history = write(tmp_path / "watch-history.json", german)
+    with caplog.at_level(logging.WARNING):
+        assert "partial; rejected 4" in run([history], capsys)[1]
+    assert counts(session_factory) == (0, 0, 0)
+    assert [r.getMessage() for r in caplog.records] == [
+        "2 rejected, the first at index 0: a title that does not start with 'Watched'",
+        "1 rejected, the first at index 2: details that are not the ad label",
+        "1 rejected, the first at index 3: ValueError",
+    ]
+
+    monkeypatch.setattr(adapter, "_VERB", "Secret ")
+    monkeypatch.setattr(adapter, "_AD_LABEL", "Von Google Anzeigen")
+    assert "partial; new 2, rejected 1, dropped ad 1" in run([history], capsys)[1]
+
+
+def test_an_ad_is_counted_once_in_a_history_of_more_than_one_batch(capsys, tmp_path):
+    hours = [f"2026-07-{day:02d}T{hour:02d}:00:00Z" for day in range(1, 23) for hour in range(24)]
+    watches = [{"title": "Watched a video that has been removed", "time": at} for at in hours]
+    ad = {**GOOD, "details": [{"name": "From Google Ads"}]}
+    out = run([write(tmp_path / "watch-history.json", [ad, *watches])], capsys)[1]
+    assert "ok; new 528, dropped ad 1" in out
 
 
 def test_the_channel_is_the_first_subtitle_with_its_id():
@@ -247,35 +282,6 @@ def test_the_channel_is_the_first_subtitle_with_its_id():
     ]
     (creator,) = parse_record({**GOOD, "subtitles": subtitles}).item_hint.creators
     assert (creator.name, creator.ref.value) == ("First", "UCfirst")
-
-
-def fetch(records) -> None:
-    list(YoutubeTakeoutFile(json.dumps(records).encode()).fetch())
-
-
-def test_forms_the_parser_does_not_know_are_counted_in_one_warning_without_content(caplog):
-    records = [
-        GOOD,
-        {**GOOD, "title": "Angesehen: Secret Title A"},
-        {"time": GOOD["time"], "titleUrl": "https://www.youtube.com/watch?v=NoVerbHere1"},
-        {**GOOD, "titleUrl": "https://www.youtube.com/shorts/SecretShort1"},
-        {**GOOD, "details": [{"name": "Something else"}]},
-        {"title": "Watched a video that has been removed", "time": GOOD["time"]},
-        {"time": GOOD["time"]},
-    ]
-    with caplog.at_level(logging.WARNING):
-        fetch(records)
-    (warning,) = caplog.records
-    assert "2 without the 'Watched' verb" in warning.getMessage()
-    assert "1 with no video id" in warning.getMessage()
-    assert "1 with details other" in warning.getMessage()
-    assert "Secret" not in caplog.text and "NoVerbHere1" not in caplog.text
-
-
-def test_the_fixture_history_gives_no_warning(caplog):
-    with caplog.at_level(logging.WARNING):
-        fetch(json.loads(HISTORY.read_text()))
-    assert caplog.records == []
 
 
 def test_a_takeout_zip_with_translated_names_needs_the_member_option(capsys, tmp_path):

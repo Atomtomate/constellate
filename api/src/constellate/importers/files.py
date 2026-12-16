@@ -1,7 +1,7 @@
 """What every file importer shares: finding the files, reading them capped, one report per file.
 
 A leaf an entry point imports, so it may not import ``services/``: the command passes in the
-function that stores a file, and keeps its own session and logging setup.
+functions that store, and keeps its own session and logging setup.
 """
 
 import fnmatch
@@ -11,6 +11,7 @@ import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from pathlib import Path
+from typing import Protocol
 
 # Spotify cuts its history into 12 MB files, but Takeout writes the whole history as one file, at
 # several hundred bytes a watch. The cap is only there to refuse a zip member that is no history.
@@ -58,15 +59,28 @@ def iter_export_files(
         yield path.name, partial(_read_file, path)
 
 
-def import_files(path: Path, patterns: Sequence[str], store: Callable[[bytes, str], str]) -> int:
+class Report(Protocol):
+    """What storing one file says of itself; its ``str`` is printed after the file's name."""
+
+    already_imported: bool
+
+
+def import_files(
+    path: Path,
+    patterns: Sequence[str],
+    store: Callable[[bytes, str], Report],
+    reoffered: Callable[[int], None],
+) -> int:
     """Store every file at the path, printing a line for each; 1 if one failed or none matched.
 
-    ``store(data, sha256_hex)`` runs the ingest and returns what to print after the file's name.
+    ``store(data, sha256_hex)`` runs the ingest. ``reoffered(files)`` is called once, when every
+    file was already imported. What is printed is counts, never a record's content or the text
+    of an error that could hold some.
     """
     if not path.exists():
         print("No such path.", file=sys.stderr)
         return 1
-    failed = found = 0
+    failed = found = known = 0
     try:
         for name, read in iter_export_files(path, patterns):
             found += 1
@@ -80,6 +94,7 @@ def import_files(path: Path, patterns: Sequence[str], store: Callable[[bytes, st
                 why = str(error) if type(error) is RuntimeError else type(error).__name__
                 print(f"{name}: failed ({why})", file=sys.stderr)
                 continue
+            known += report.already_imported
             print(f"{name}: {report}")
     except (OSError, zipfile.BadZipFile) as error:
         failed += 1
@@ -87,4 +102,6 @@ def import_files(path: Path, patterns: Sequence[str], store: Callable[[bytes, st
     if not found and not failed:
         print(f"No file matching {', '.join(patterns)} found.", file=sys.stderr)
         return 1
+    if found and known == found:
+        reoffered(known)
     return 1 if failed else 0
