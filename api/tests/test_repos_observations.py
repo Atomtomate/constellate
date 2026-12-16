@@ -1,3 +1,5 @@
+import datetime as dt
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -84,3 +86,18 @@ def test_delete_event_observations_takes_only_the_named_sources_of_that_event(se
     session.expire_all()
     assert removed == 1
     assert set(session.scalars(select(Observation.id))) == {kept_id, elsewhere_id}
+
+
+def test_count_observations_in_span_includes_both_bounds_of_the_named_sources_only(session):
+    live, other = make_source(session, key="live"), make_source(session, key="other")
+    lo, hi = T0, T0 + dt.timedelta(hours=1)
+    for source, started_at in [
+        (live, lo),
+        (live, hi),
+        (live, lo - dt.timedelta(seconds=1)),
+        (live, hi + dt.timedelta(seconds=1)),
+        (other, lo),
+    ]:
+        make_observation(session, source_id=source.id, started_at=started_at)
+
+    assert observations.count_observations_in_span(session, source_keys=["live"], lo=lo, hi=hi) == 2
