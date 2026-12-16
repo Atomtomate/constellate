@@ -267,6 +267,18 @@ def test_a_file_of_unknown_forms_stores_nothing_and_imports_once_the_parser_know
     assert "partial; new 2, rejected 1, dropped ad 1" in run([history], capsys)[1]
 
 
+def test_posts_and_app_use_are_no_watches_and_leave_the_history_recognisable(capsys, tmp_path):
+    post = {
+        **GOOD,
+        "title": "Viewed a post",
+        "titleUrl": "https://www.youtube.com/post/Ugkinvented",
+    }
+    others = [post, {**post, "titleUrl": None}, {**GOOD, "title": "Used Shorts creation tools"}]
+    history = write(tmp_path / "watch-history.json", [GOOD, *others])
+    assert run([history], capsys)[1].endswith("ok; new 1, dropped post 2, dropped app use 1\n")
+    assert run([history], capsys)[1].endswith("already imported\n")
+
+
 def test_an_ad_is_counted_once_in_a_history_of_more_than_one_batch(capsys, tmp_path):
     hours = [f"2026-07-{day:02d}T{hour:02d}:00:00Z" for day in range(1, 23) for hour in range(24)]
     watches = [{"title": "Watched a video that has been removed", "time": at} for at in hours]

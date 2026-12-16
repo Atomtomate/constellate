@@ -129,8 +129,8 @@ def ingest(
 def record_reoffer(session: Session, *, key: str, files: int) -> None:
     """Leave one ``ok`` run for an import whose every file was known, so the owner can see it.
 
-    For the whole import, not per file: the Sources screen shows a source's last run, and a known
-    file beside a new one must not hide what the new one did. It carries no hash: that belongs to
+    For the whole import, not per file: a source's status follows its last run, and a known file
+    beside a new one must not hide what the new one did. It carries no hash: that belongs to
     the run that imported the file, which is the one a look-up must find. Commits.
     """
     source = source_repo.get_source(session, key)

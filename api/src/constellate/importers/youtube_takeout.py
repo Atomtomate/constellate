@@ -1,8 +1,7 @@
 """Import a Google Takeout watch history: ``python -m constellate.importers.youtube_takeout``.
 
 Takes the Takeout zip, the folder it was unpacked to, or the history file itself, and stores the
-history through ``services.ingest.ingest``. It reads an English account's history; records in
-another language's form are rejected, and the same file is read again once the parser knows them.
+history through ``services.ingest.ingest``. It reads an English account's history.
 """
 
 import argparse

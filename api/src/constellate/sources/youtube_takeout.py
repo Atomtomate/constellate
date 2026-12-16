@@ -19,10 +19,11 @@ from constellate.sources.records import UnknownForm, instant_of, iter_batches, t
 
 KEY = "youtube-takeout"
 
-# English, both of them; the account's language changes them (docs/01 §2), and a record in another
-# is rejected until its forms are added here.
+# English, all of them; the account's language changes them (docs/01 §2), and another's go here.
 _VERB = "Watched "
 _AD_LABEL = "From Google Ads"
+# Rows of the history that are no watch, by the verb: a deleted post has no URL to tell it by.
+_NO_WATCH = {"Viewed ": "post", "Used ": "app use"}
 _VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _CHANNEL_PATH = re.compile(r"/channel/(?P<id>[A-Za-z0-9_-]{1,64})")
 
@@ -71,7 +72,7 @@ def _record_key(video_id: str | None, started_at: datetime) -> str:
 
 
 def parse_record(record: object) -> DraftEvent | str:
-    """Turn one record into a draft, ``"ad"`` for one that is no watch, or raise.
+    """Turn one record into a draft, the reason, such as ``"ad"``, if it is no watch, or raise.
 
     Raises ``ValueError``, ``TypeError`` or ``OverflowError`` for a record that cannot be a
     draft. One of a form this parser does not know is an ``UnknownForm``: an ad under another
@@ -81,10 +82,13 @@ def parse_record(record: object) -> DraftEvent | str:
         raise TypeError("a record is not an object")
     if _is_ad(record):
         return "ad"
+    title, url = text_of(record, "title"), text_of(record, "titleUrl")
+    for verb, reason in _NO_WATCH.items():
+        if title and title.startswith(verb):
+            return reason
     if record.get("details"):
         raise UnknownForm("details that are not the ad label")
     started_at = instant_of(record, "time")
-    title, url = text_of(record, "title"), text_of(record, "titleUrl")
     if title and not title.startswith(_VERB):
         raise UnknownForm(f"a title that does not start with {_VERB.strip()!r}")
     video_id = _video_id(url)
