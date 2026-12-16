@@ -1,4 +1,4 @@
-/* Minimal reset. Product styles arrive with the first screen (M1). */
+/* Phone-first: the target device is web/README.md's. */
 
 *,
 *::before,
@@ -9,4 +9,70 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+main,
+.bar,
+.notice {
+  padding: 0 1rem;
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+button,
+input {
+  min-height: 44px;
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0 0.75rem;
+}
+
+button {
+  padding: 0 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+form button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notice {
+  margin: 1rem;
+  padding-block: 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+}
+
+@media (min-width: 48rem) {
+  main,
+  .bar {
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+
+  .narrow {
+    max-width: 24rem;
+  }
+
+  form button {
+    width: auto;
+  }
 }
