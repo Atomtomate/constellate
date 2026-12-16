@@ -224,14 +224,14 @@ def test_a_failure_in_the_second_batch_keeps_the_first_and_its_cursor(session):
         Batch((export("a", 0),), cursor={"n": 1}),
         Batch((export("b", 1000),), cursor={"n": object()}),
     )
-    with pytest.raises(StatementError):
+    with pytest.raises((StatementError, TypeError), match="not JSON serializable"):
         ingest(session, FakeAdapter("spotify-export", *batches))
     assert [o.record_key for o in all_of(session, Observation)] == ["export:a"]
     assert session.scalar(select(Source.cursor)) == {"n": 1}
     (run,) = all_of(session, IngestRun)
     assert run.outcome is RunOutcome.FAILED
     assert run.counts["new"] == 1
-    assert run.error.startswith("StatementError")
+    assert "not JSON serializable" in run.error
     assert len(run.error) <= 300
 
 
