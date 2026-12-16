@@ -5,13 +5,19 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
+from sqlalchemy import Subquery, func, select
 from sqlalchemy.orm import Session
 
-from constellate.models import CacheStatus, CatalogueCache
+from constellate.models import CacheStatus, CatalogueCache, ItemRef
 
 #: A row older than this is read as absent. YouTube's rule is thirty days, and the cache is
 #: one table, so one number holds it for every source (a shorter source rule is a later job).
 CACHE_MAX_AGE = timedelta(days=30)
+
+
+def _oldest_fresh(now: dt.datetime) -> dt.datetime:
+    """The oldest ``fetched_at`` still read; one rule for a row read and a length summed."""
+    return now - CACHE_MAX_AGE
 
 
 def upsert_cache(
@@ -44,6 +50,25 @@ def get_cache(s: Session, item_ref_id: uuid.UUID, *, now: dt.datetime) -> Catalo
     A stale row is not deleted here; it is simply never read, so a read stays a read.
     """
     row = s.get(CatalogueCache, item_ref_id)
-    if row is None or now - row.fetched_at > CACHE_MAX_AGE:
+    if row is None or row.fetched_at < _oldest_fresh(now):
         return None
     return row
+
+
+def fresh_length_by_item(now: dt.datetime) -> Subquery:
+    """Select ``(item_id, length_ms)``: each item's longest fresh found length across its refs.
+
+    An item with no such row has no length, so a join on it must be an outer one. Freshness is
+    ``get_cache``'s, to the second.
+    """
+    return (
+        select(ItemRef.item_id, func.max(CatalogueCache.length_ms).label("length_ms"))
+        .join(CatalogueCache, CatalogueCache.item_ref_id == ItemRef.id)
+        .where(
+            CatalogueCache.status == CacheStatus.FOUND,
+            CatalogueCache.length_ms.is_not(None),
+            CatalogueCache.fetched_at >= _oldest_fresh(now),
+        )
+        .group_by(ItemRef.item_id)
+        .subquery()
+    )

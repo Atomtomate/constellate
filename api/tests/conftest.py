@@ -5,8 +5,10 @@ The model-built fixtures (``_pg_database``, ``engine``, ``session_factory``,
 ``client``) follow below them.
 """
 
+import datetime as dt
 import os
 import uuid
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import create_engine, event, text
@@ -90,6 +92,14 @@ def _pg_database() -> URL:
             conn.execute(text(f"DROP DATABASE {db_name} WITH (FORCE)"))
 
 
+def _sqlite_timezone(name: str | None, value: str | None) -> str | None:
+    """Postgres's ``timezone(name, timestamptz)``: stored UTC text in, local wall-clock text out."""
+    if name is None or value is None:
+        return None
+    instant = dt.datetime.fromisoformat(value).replace(tzinfo=dt.UTC)
+    return instant.astimezone(ZoneInfo(name)).replace(tzinfo=None).isoformat(sep=" ")
+
+
 @pytest.fixture
 def engine(_pg_database: URL):
     """Wipe and re-create the schema in the provisioned database for one test."""
@@ -101,6 +111,13 @@ def engine(_pg_database: URL):
         # SQLite ignores foreign keys unless asked, which would leave RESTRICT and CASCADE
         # untested on the backend the hook runs.
         event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+        # The local day is ``date(timezone(zone, started_at))``, which SQLite has no
+        # ``timezone`` for: this is one, so the reads run on the backend the hook runs.
+        event.listen(
+            eng,
+            "connect",
+            lambda conn, _: conn.create_function("timezone", 2, _sqlite_timezone),
+        )
     Base.metadata.drop_all(eng)
     Base.metadata.create_all(eng)
     yield eng

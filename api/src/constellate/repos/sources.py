@@ -2,9 +2,10 @@
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from constellate.models import IngestRun, RunOutcome, Source
@@ -89,3 +90,49 @@ def find_ok_run_by_hash(s: Session, source_id: uuid.UUID, file_sha256: str) -> I
         .order_by(IngestRun.started_at.desc(), IngestRun.id.desc())
         .limit(1)
     )
+
+
+@dataclass(frozen=True)
+class SourceStatus:
+    """A source, its latest runs newest first, and when a run last ended ok.
+
+    ``last_success_at`` may be older than every run in ``recent_runs``: a source failing for a
+    week still says when it last worked.
+    """
+
+    source: Source
+    recent_runs: list[IngestRun]
+    last_success_at: dt.datetime | None
+
+
+def source_statuses(s: Session, *, runs: int) -> list[SourceStatus]:
+    """Return every source by key with its latest ``runs`` runs: three queries, however many."""
+    rank = (
+        func.row_number()
+        .over(
+            partition_by=IngestRun.source_id,
+            order_by=(IngestRun.started_at.desc(), IngestRun.id.desc()),
+        )
+        .label("rank")
+    )
+    ranked = select(IngestRun.id.label("id"), rank).subquery()
+    latest = s.scalars(
+        select(IngestRun)
+        .join(ranked, ranked.c.id == IngestRun.id)
+        .where(ranked.c.rank <= runs)
+        .order_by(IngestRun.started_at.desc(), IngestRun.id.desc())
+    )
+    by_source: dict[uuid.UUID, list[IngestRun]] = {}
+    for run in latest:
+        by_source.setdefault(run.source_id, []).append(run)
+    succeeded = dict(
+        s.execute(
+            select(IngestRun.source_id, func.max(IngestRun.finished_at))
+            .where(IngestRun.outcome == RunOutcome.OK, IngestRun.finished_at.is_not(None))
+            .group_by(IngestRun.source_id)
+        ).all()
+    )
+    return [
+        SourceStatus(source, by_source.get(source.id, []), succeeded.get(source.id))
+        for source in s.scalars(select(Source).order_by(Source.key))
+    ]
