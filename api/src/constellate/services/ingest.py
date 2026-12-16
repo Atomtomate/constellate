@@ -59,6 +59,14 @@ class RunSummary:
     counts: dict[str, Any]
     already_imported: bool
 
+    def __str__(self) -> str:
+        """The run in one line, for a command to print: the outcome, then what was counted."""
+        if self.already_imported:
+            return "already imported"
+        shown = [f"{k} {v}" for k, v in self.counts.items() if k != "dropped" and v]
+        shown += [f"dropped {reason} {n}" for reason, n in self.counts.get("dropped", {}).items()]
+        return f"{self.outcome.value}; {', '.join(shown) or 'no records'}"
+
 
 def ingest(
     session: Session, adapter: SourceAdapter, *, file_sha256: str | None = None

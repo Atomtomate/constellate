@@ -12,10 +12,12 @@ from constellate.config import settings
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
 from constellate.domain.matching import NAME_REF_NAMESPACE, name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+from constellate.importers import files
 from constellate.importers import spotify_export as command
 from constellate.models import CreatorRef, Event, Item, Observation
 from constellate.services.ingest import ingest
-from constellate.sources.spotify_export import BATCH_SIZE, SpotifyExportFile
+from constellate.sources.records import BATCH_SIZE
+from constellate.sources.spotify_export import SpotifyExportFile
 from factories import OWNER
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spotify_export"
@@ -301,7 +303,7 @@ def test_nothing_to_import_is_a_message_and_exit_1(capsys, tmp_path, empty):
 def test_a_file_over_the_size_cap_is_refused_unread_and_the_rest_go_on(
     monkeypatch, session_factory, capsys, tmp_path
 ):
-    monkeypatch.setattr(command, "MAX_FILE_BYTES", 50)
+    monkeypatch.setattr(files, "MAX_FILE_BYTES", 50)
     write(tmp_path / "Streaming_History_Audio_0.json", [GOOD])
     (tmp_path / "Streaming_History_Audio_1.json").write_text("[]")
     status, out, err = run(tmp_path, capsys)

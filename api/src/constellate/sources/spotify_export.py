@@ -8,7 +8,6 @@ array fails the run. Audio and video files share the shape, so both take this pa
 
 import hashlib
 import json
-import logging
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -18,11 +17,7 @@ from typing import Any, ClassVar
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
 from constellate.domain.matching import name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
-
-logger = logging.getLogger(__name__)
-
-# Pairing compares every draft with every candidate and the service lock is held per batch.
-BATCH_SIZE = 500
+from constellate.sources.records import iter_batches
 
 KEY = "spotify-export"
 
@@ -184,21 +179,6 @@ class SpotifyExportFile:
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
         """Parse the file and yield its drafts oldest first, in batches; no cursor.
 
-        Parsing is here, not in the constructor, so a corrupt file is a failed run. The rejected
-        count rides on the first batch, once; a file with no records still yields one batch.
+        Parsing is here, not in the constructor, so a corrupt file is a failed run.
         """
-        records = json.loads(self.data)
-        if not isinstance(records, list):
-            raise ValueError("the file is not a JSON array")
-        drafts: list[DraftEvent] = []
-        rejected = 0
-        for index, record in enumerate(records):
-            try:
-                drafts.append(parse_record(record))
-            except (ValueError, TypeError, OverflowError) as error:
-                rejected += 1
-                logger.warning("record %d rejected: %s", index, type(error).__name__)
-        drafts.sort(key=lambda draft: draft.started_at)
-        for start in range(0, max(len(drafts), 1), BATCH_SIZE):
-            yield Batch(tuple(drafts[start : start + BATCH_SIZE]), rejected=rejected)
-            rejected = 0
+        yield from iter_batches(self.data, parse_record)
