@@ -11,7 +11,8 @@ import fnmatch
 import hashlib
 import sys
 import zipfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from functools import partial
 from pathlib import Path
 
 from constellate.db import SessionLocal
@@ -34,29 +35,36 @@ def _wanted(name: str) -> bool:
     return any(fnmatch.fnmatchcase(base, pattern) for pattern in MEMBER_PATTERNS)
 
 
-def _read_capped(path: Path) -> bytes | None:
-    return None if path.stat().st_size > MAX_FILE_BYTES else path.read_bytes()
+def _read_capped(size: int, read: Callable[[], bytes]) -> bytes:
+    if size > MAX_FILE_BYTES:
+        raise RuntimeError(f"over {MAX_FILE_BYTES} bytes")
+    return read()
 
 
-def iter_export_files(path: Path) -> Iterator[tuple[str, bytes | None]]:
-    """Yield ``(name, bytes)`` of each export file in a zip, a directory or a single file.
+def _read_file(path: Path) -> bytes:
+    return _read_capped(path.stat().st_size, path.read_bytes)
+
+
+def iter_export_files(path: Path) -> Iterator[tuple[str, Callable[[], bytes]]]:
+    """Yield ``(name, read)`` for each export file in a zip, a directory or a single file.
 
     Name order. In a zip or a directory only the audio and video history files count; a single
-    file is taken as given. Everything is read in memory, never extracted. A file over the size
-    cap is not read: its bytes are ``None``, so the caller can report it and go on.
+    file is taken as given. ``read`` returns the bytes, in memory and never extracted, or raises
+    for a file that is damaged or over the size cap: the caller calls it, so one bad file is
+    that file's failure. Call it before asking for the next file.
     """
     if path.is_dir():
         for found in sorted(p for p in path.rglob("*") if p.is_file() and _wanted(p.name)):
-            yield found.name, _read_capped(found)
+            yield found.name, partial(_read_file, found)
     elif zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
             for info in sorted(archive.infolist(), key=lambda i: i.filename):
                 if info.is_dir() or not _wanted(info.filename):
                     continue
-                big = info.file_size > MAX_FILE_BYTES
-                yield info.filename.rsplit("/", 1)[-1], None if big else archive.read(info)
+                read = partial(_read_capped, info.file_size, partial(archive.read, info))
+                yield info.filename.rsplit("/", 1)[-1], read
     else:
-        yield path.name, _read_capped(path)
+        yield path.name, partial(_read_file, path)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -70,23 +78,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     failed = found = 0
     try:
-        for name, data in iter_export_files(path):
+        for name, read in iter_export_files(path):
             found += 1
-            if data is None:
-                failed += 1
-                print(f"{name}: failed (over {MAX_FILE_BYTES} bytes)", file=sys.stderr)
-                continue
             try:
+                data = read()
                 with SessionLocal() as session:
                     summary = ingest(
                         session,
-                        SpotifyExportFile(name, data),
+                        SpotifyExportFile(data),
                         file_sha256=hashlib.sha256(data).hexdigest(),
                     )
             except Exception as error:
                 failed += 1
-                # The service raises a RuntimeError only about the configuration, so its text is
-                # safe to show; any other error could quote the record it failed on.
+                # A RuntimeError is about the configuration, the size cap or an encrypted zip, so
+                # its text is safe to show; any other error could quote the record it failed on.
                 why = str(error) if type(error) is RuntimeError else type(error).__name__
                 print(f"{name}: failed ({why})", file=sys.stderr)
                 continue
@@ -94,7 +99,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{name}: already imported")
             else:
                 print(f"{name}: {summary.outcome.value}; {_counts(summary.counts)}")
-    except (OSError, ValueError, zipfile.BadZipFile) as error:
+    except (OSError, zipfile.BadZipFile) as error:
         failed += 1
         print(f"{path.name}: unreadable ({type(error).__name__})", file=sys.stderr)
     if not found and not failed:

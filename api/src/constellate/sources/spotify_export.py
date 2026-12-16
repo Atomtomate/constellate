@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
 
-from constellate.domain.draft import MAX_MS, Batch, CreatorHint, DraftEvent, ItemHint, Ref
+from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
 from constellate.domain.matching import name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 
@@ -25,6 +25,20 @@ logger = logging.getLogger(__name__)
 BATCH_SIZE = 500
 
 KEY = "spotify-export"
+
+# What tells two plays that end in one second apart when neither names an item. A fixed list, not
+# the whole record: Spotify adds, drops and re-scales fields between exports, and a re-requested
+# export must give a play the key its first copy had (ADR-0003).
+_KEY_FIELDS = (
+    "ms_played",
+    "platform",
+    "conn_country",
+    "reason_start",
+    "reason_end",
+    "spotify_track_uri",
+    "spotify_episode_uri",
+    "audiobook_chapter_uri",
+)
 
 _URI = re.compile(r"(?P<namespace>spotify:[a-z]+):(?P<id>[A-Za-z0-9]{1,64})")
 
@@ -112,26 +126,23 @@ def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, Ite
 
 def _timestamp(record: Mapping[str, Any]) -> tuple[str, datetime]:
     ts = record.get("ts")
-    if not isinstance(ts, str):
-        raise TypeError("ts is not text")
     parsed = datetime.fromisoformat(ts)
     if parsed.utcoffset() is None:
         raise ValueError("ts has no offset")
     return ts, parsed.astimezone(UTC)
 
 
-def _record_key(found: tuple[_Kind, str] | None, ts: str, raw: Mapping[str, Any]) -> str:
-    """Key a record on its URI and ``ts``; with no URI, on a digest of the whole record too.
+def _record_key(found: tuple[_Kind, str] | None, ts: str, record: Mapping[str, Any]) -> str:
+    """Key a record on its URI and ``ts``; with no URI, on a digest of ``_KEY_FIELDS`` too.
 
     ``ts`` is only to the second, so two plays that name no item can end in the same second,
-    and a key on ``ts`` alone would drop the second as delivered already. A key too fine can be
-    recomputed from ``raw``; a key too coarse loses a play for good.
+    and a key on ``ts`` alone would drop the second as delivered already.
     """
     if found is not None:
         kind, uri_id = found
         return f"{KEY}:{kind.namespace}:{uri_id}@{ts}"
-    canonical = json.dumps(raw, sort_keys=True, ensure_ascii=True)
-    return f"{KEY}:-@{ts}#{hashlib.sha256(canonical.encode()).hexdigest()[:16]}"
+    told_apart_by = json.dumps([record.get(name) for name in _KEY_FIELDS])
+    return f"{KEY}:-@{ts}#{hashlib.sha256(told_apart_by.encode()).hexdigest()[:16]}"
 
 
 def parse_record(record: object) -> DraftEvent:
@@ -146,14 +157,12 @@ def parse_record(record: object) -> DraftEvent:
     ms_played = record.get("ms_played")
     if isinstance(ms_played, bool) or not isinstance(ms_played, int):
         raise TypeError("ms_played is not a whole number")
-    if not 0 <= ms_played <= MAX_MS:
-        raise ValueError("ms_played is out of range")
-    raw = {k: v for k, v in record.items() if not str(k).startswith("ip_addr")}
+    raw = {k: v for k, v in record.items() if not k.startswith("ip_addr")}
     found = _recognised(record)
     item = _item(record, *found) if found else None
     return DraftEvent(
         source=KEY,
-        record_key=_record_key(found, ts, raw),
+        record_key=_record_key(found, ts, record),
         item_ref=item[0] if item else None,
         item_hint=item[1] if item else None,
         started_at=ended_at - timedelta(milliseconds=ms_played),
@@ -166,9 +175,8 @@ def parse_record(record: object) -> DraftEvent:
 
 @dataclass(frozen=True)
 class SpotifyExportFile:
-    """One export file's bytes, as a ``SourceAdapter``; ``name`` is for the caller's messages."""
+    """One export file's bytes, as a ``SourceAdapter``."""
 
-    name: str
     data: bytes
     key: ClassVar[str] = KEY
     service: ClassVar[str] = "spotify"

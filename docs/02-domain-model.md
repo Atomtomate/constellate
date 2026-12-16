@@ -102,7 +102,9 @@ total per service reads it, since an event with no item could not read it throug
 **An event with no item.** A removed or private video appears in Takeout with a generic title and
 no usable URL or channel (`01-data-sources-youtube.md` §2, S9). The watch happened, at a known
 time, so it is an event, with a null item. The timeline shows it, per-item totals cannot, and a
-total says how many such events it left out. The owner, 2026-10-19, asked "An unidentifiable watch
+total says how many such events it left out. A play the Spotify export names by a URI but no title
+is such an event too, because an item's title is the owner's own record's; it stays one, since a
+later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
 column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
 instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
@@ -152,7 +154,8 @@ An item has one ref or more. Merging two items re-points one's refs to the other
 
 An artist, a channel, a podcast's show; later an author or a site. Fields: `service`, `kind`,
 `name`. Its **creator refs** work like item refs: `youtube:channel`, and `spotify:artist-name`,
-the identity of last resort (§3). Spotify's artist URIs come only from the Web API, so they are
+the identity of last resort (§3), with `spotify:show-name` for a podcast's show and for an
+audiobook. Spotify's artist URIs come only from the Web API, so they are
 catalogue facts in the cache (§4), not refs. An **item–creator** link holds the
 role (artist, album artist, channel, show) and the position, because a track has several artists
 and their order is part of the credit.
@@ -631,7 +634,8 @@ The event with no item is the fourth of these, and §1 holds its words.
   - *Split YouTube Music from YouTube by the export's `header`.* After M1, as `header` promoted
     from `raw` (issue #29).
   - *Strip `ip_addr`, keep `conn_country`.* The site never shows `raw`, but the store keeps it for
-    years, so `ip_addr` would be personal data at rest for no reader. `conn_country` stays because
+    years, so `ip_addr` would be personal data at rest for no reader. Any field whose name starts
+    with `ip_addr` goes, in case an older export spells it otherwise. `conn_country` stays because
     it is enough to add a zone per event later.
   - *One configured time zone for local days.* The simplest; a zone per event would follow travel.
   - *Keep `header` and `incognito_mode` in `raw` until a total needs them.* Promoting one is a

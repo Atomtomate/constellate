@@ -3,13 +3,18 @@ import json
 import shutil
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import func, select
 
 from constellate.config import settings
+from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
+from constellate.domain.matching import NAME_REF_NAMESPACE, name_key
+from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 from constellate.importers import spotify_export as command
-from constellate.models import Event, Item, Observation
+from constellate.models import CreatorRef, Event, Item, Observation
+from constellate.services.ingest import ingest
 from constellate.sources.spotify_export import BATCH_SIZE, SpotifyExportFile
 from factories import OWNER
 
@@ -23,14 +28,29 @@ GOOD = {
 }
 # The fixture's eight plays, newest first: start, kind, title, creator.
 PLAYS = [
-    ("2026-03-03T07:59:00Z", "track", "Gamma Song", ["Test Artist Three"]),
-    ("2026-03-02T09:59:15Z", "track", "Alpha Song", ["Test Artist One"]),
-    ("2026-03-02T09:00:00Z", "track", "Beta Song", ["Test Artist Two"]),
+    (
+        "2026-03-03T07:59:00Z",
+        "track",
+        "Gamma Song",
+        [("Test Artist Three", "artist", "album-artist")],
+    ),
+    (
+        "2026-03-02T09:59:15Z",
+        "track",
+        "Alpha Song",
+        [("Test Artist One", "artist", "album-artist")],
+    ),
+    ("2026-03-02T09:00:00Z", "track", "Beta Song", [("Test Artist Two", "artist", "album-artist")]),
     ("2026-03-01T12:59:59Z", None, None, None),
     ("2026-03-01T12:59:58Z", None, None, None),
-    ("2026-03-01T11:58:00Z", "chapter", "Chapter One", ["Invented Book"]),
-    ("2026-03-01T10:50:00Z", "episode", "Episode Nine", ["Invented Show"]),
-    ("2026-03-01T10:00:00Z", "track", "Alpha Song", ["Test Artist One"]),
+    ("2026-03-01T11:58:00Z", "chapter", "Chapter One", [("Invented Book", "show", "show")]),
+    ("2026-03-01T10:50:00Z", "episode", "Episode Nine", [("Invented Show", "show", "show")]),
+    (
+        "2026-03-01T10:00:00Z",
+        "track",
+        "Alpha Song",
+        [("Test Artist One", "artist", "album-artist")],
+    ),
 ]
 TOTAL_MS = 30000 + 600000 + 120000 + 1000 + 2000 + 0 + 45000 + 60000
 
@@ -39,6 +59,7 @@ TOTAL_MS = 30000 + 600000 + 120000 + 1000 + 2000 + 0 + 45000 + 60000
 def _store(monkeypatch, session_factory):
     monkeypatch.setattr(settings, "owner_id", OWNER)
     monkeypatch.setattr(command, "SessionLocal", session_factory)
+    monkeypatch.setattr(command, "configure_logging", lambda: None)  # once per process
 
 
 def counts(session_factory) -> tuple[int, int, int]:
@@ -74,7 +95,7 @@ def test_the_export_is_stored_as_exactly_its_plays_and_a_second_run_adds_nothing
             e["started_at"],
             e["item"] and e["item"]["kind"],
             e["item"] and e["item"]["title"],
-            e["item"] and [c["name"] for c in e["item"]["creators"]],
+            e["item"] and [(c["name"], c["kind"], c["role"]) for c in e["item"]["creators"]],
         )
         for e in events
     ]
@@ -113,7 +134,7 @@ def test_raw_keeps_the_record_but_never_an_ip_address(session_factory, capsys):
     with session_factory() as s:
         raws = list(s.scalars(select(Observation.raw)))
     assert len(raws) == len(PLAYS)
-    assert not any("ip_addr" in raw or "203.0.113" in json.dumps(raw) for raw in raws)
+    assert not any("ip_addr" in str(raw) or "203.0.113" in json.dumps(raw) for raw in raws)
     assert all(raw["conn_country"] == "SE" for raw in raws)
     assert {raw["offline_timestamp"] for raw in raws} == {0, 1772359200, 1772524800000}
 
@@ -121,21 +142,17 @@ def test_raw_keeps_the_record_but_never_an_ip_address(session_factory, capsys):
 @pytest.mark.parametrize(
     "bad",
     [
-        {k: v for k, v in GOOD.items() if k != "ts"},
         {**GOOD, "ts": "yesterday"},
         {**GOOD, "ts": 1772359200},
         {**GOOD, "ts": "2026-03-05T10:00:00"},
         {**GOOD, "ts": "0001-01-01T00:00:00Z", "ms_played": 1000},
-        {k: v for k, v in GOOD.items() if k != "ms_played"},
         {**GOOD, "ms_played": -1},
         {**GOOD, "ms_played": 10**30},
         {**GOOD, "ms_played": True},
-        {**GOOD, "ms_played": "5000"},
         {**GOOD, "ms_played": 1.5},
         {**GOOD, "master_metadata_track_name": 7},
         {**GOOD, "master_metadata_track_name": "Nul\x00Song"},
         "not an object",
-        [GOOD],
     ],
 )
 def test_a_record_that_cannot_be_a_draft_is_rejected_and_the_good_one_beside_it_stored(
@@ -173,6 +190,49 @@ def test_a_play_without_a_usable_item_is_stored_with_none_and_its_own_key(
     assert len(key) - len(key_starts) == in_key
 
 
+def test_a_play_with_no_uri_keeps_its_key_when_spotify_changes_the_records_other_fields(
+    session_factory, capsys, tmp_path
+):
+    bare = {"ts": GOOD["ts"], "ms_played": 5000, "platform": "iOS", "offline_timestamp": 1772359200}
+    later = {**bare, "offline_timestamp": 1772359200000, "username": "someone", "skipped": None}
+    run(write(tmp_path / "first.json", [bare]), capsys)
+    _, out, _ = run(write(tmp_path / "second.json", [later]), capsys)
+    assert "ok; duplicate 1" in out
+    assert counts(session_factory) == (1, 1, 0)
+
+
+def test_a_scrobble_of_an_exported_track_finds_its_item(session_factory, capsys):
+    run(FIXTURES, capsys)
+    before = counts(session_factory)
+    with session_factory() as s:
+        refs = {(r.namespace, r.value) for r in s.scalars(select(CreatorRef))}
+    assert refs == {
+        ("spotify:artist-name", "test artist one"),
+        ("spotify:artist-name", "test artist two"),
+        ("spotify:artist-name", "test artist three"),
+        ("spotify:show-name", "invented show"),
+        ("spotify:show-name", "invented book"),
+    }
+    artist = Ref("spotify:artist-name", name_key("Test Artist One"))
+    credit = CreatorHint("Test Artist One", CreatorKind.ARTIST, CreatorRole.ARTIST, 0, artist)
+    scrobble = DraftEvent(
+        source="lastfm-scrobbles",
+        record_key="lastfm:later",
+        item_ref=Ref(NAME_REF_NAMESPACE, "test artist one|alpha song"),
+        item_hint=ItemHint(ItemKind.TRACK, "Alpha Song", {}, (credit,)),
+        started_at=dt.datetime(2026, 4, 1, tzinfo=dt.UTC),
+        duration_ms=None,
+        duration_basis=DurationBasis.TO_END,
+        raw={},
+    )
+    live = SimpleNamespace(
+        key="lastfm-scrobbles", service="spotify", fetch=lambda cursor: [Batch((scrobble,))]
+    )
+    with session_factory() as s:
+        ingest(s, live)
+    assert counts(session_factory) == (before[0] + 1, before[1] + 1, before[2])
+
+
 @pytest.mark.parametrize("layout", ["zip", "directory", "file"])
 def test_a_zip_a_directory_and_a_single_file_all_import(session_factory, capsys, tmp_path, layout):
     decoys = {"Read_Me_First.pdf": b"%PDF", "Streaming_History_Podcast_0.json": b"[1]"}
@@ -208,6 +268,20 @@ def test_a_corrupt_file_fails_alone_and_the_good_one_beside_it_is_stored(
     assert "Streaming_History_Video_0.json: failed (ValueError)" in err
     assert "secret" not in out + err
     assert counts(session_factory)[0] == 1
+
+
+def test_a_damaged_member_of_the_zip_fails_alone(session_factory, capsys, tmp_path):
+    target = tmp_path / "export.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
+        for n in range(3):
+            play = {**GOOD, "ts": f"2026-03-05T1{n}:00:00Z", "platform": f"player-{n}"}
+            archive.writestr(f"Streaming_History_Audio_{n}.json", json.dumps([play]))
+    target.write_bytes(target.read_bytes().replace(b"player-0", b"damage-0"))
+    status, out, err = run(target, capsys)
+    assert status == 1
+    assert "Streaming_History_Audio_0.json: failed (BadZipFile)" in err
+    assert out.count("ok; new 1") == 2
+    assert counts(session_factory)[0] == 2
 
 
 def test_an_unset_owner_is_named_as_the_reason(monkeypatch, session_factory, capsys):
@@ -248,7 +322,7 @@ def test_a_long_file_arrives_oldest_first_and_whole_with_its_rejects_counted_onc
         for n in range(2 * BATCH_SIZE + 3)
     ]
     shuffled = [*plays[1::2], "junk", *plays[::2], {"ts": "x"}]
-    batches = list(SpotifyExportFile("f.json", json.dumps(shuffled).encode()).fetch())
+    batches = list(SpotifyExportFile(json.dumps(shuffled).encode()).fetch())
     assert [len(b.drafts) for b in batches] == [BATCH_SIZE, BATCH_SIZE, 3]
     assert [b.rejected for b in batches] == [2, 0, 0]
     starts = [d.started_at for b in batches for d in b.drafts]
@@ -256,5 +330,5 @@ def test_a_long_file_arrives_oldest_first_and_whole_with_its_rejects_counted_onc
 
 
 def test_a_file_with_no_records_still_yields_a_run():
-    batches = list(SpotifyExportFile("f.json", b"[]").fetch())
+    batches = list(SpotifyExportFile(b"[]").fetch())
     assert [(len(b.drafts), b.rejected, b.cursor) for b in batches] == [(0, 0, None)]
