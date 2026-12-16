@@ -162,6 +162,11 @@ summary {
   overflow-wrap: anywhere;
 }
 
+.run.failing {
+  padding-inline: 0.5rem;
+  border: 2px solid #b00020;
+}
+
 .figures {
   display: grid;
   grid-template-columns: max-content 1fr;

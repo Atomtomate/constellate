@@ -111,8 +111,9 @@ def test_hash_password_reads_a_piped_line_without_prompting(monkeypatch, capsys,
     assert auth._matches("pässword", capsys.readouterr().out.strip())
 
 
-@pytest.mark.parametrize("sent", [b"", b"\n", b"s3cr\xe4t\n"])
-def test_hash_password_refuses_an_empty_or_unreadable_pipe(monkeypatch, capsys, sent):
+@pytest.mark.parametrize("sent", [b"", b"\n", b"s3cr\xe4t\n", b"p?ssword\r\n", b"s3cret \r\n"])
+def test_hash_password_refuses_a_pipe_the_shell_may_have_changed(monkeypatch, capsys, sent):
+    """PowerShell piped ``pässword`` as ``p?ssword`` and cmd added a space, both hashed happily."""
     stdin(monkeypatch, sent)
     assert sessions.main(["hash-password"]) == 1
     captured = capsys.readouterr()

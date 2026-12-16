@@ -8,6 +8,10 @@ type Run = components["schemas"]["RunOut"];
 
 const OUTCOMES = { ok: "OK", partial: "Partial", failed: "Failed" };
 
+function isBad(run: Run | null): boolean {
+  return run?.outcome === "failed" || run?.outcome === "partial";
+}
+
 /** How a run ended and when it started, in the API's zone. */
 function runLabel(run: Run, timezone: string): string {
   const outcome = run.outcome ? OUTCOMES[run.outcome] : "Running";
@@ -22,15 +26,18 @@ function listCounts(counts: Record<string, number>): string {
     .join(", ");
 }
 
-/** One run. An import is a run per file, so no single one says what the import did. */
+/**
+ * One run. An import is a run per file, so no single one says what the import did, and a file
+ * that failed is marked here: the card's own mark follows the last run only.
+ */
 function RunRow({ run, timezone }: { run: Run; timezone: string }) {
   const counted = listCounts(run.counts);
   const dropped = listCounts(run.dropped);
   return (
-    <li className="run">
+    <li className={isBad(run) ? "run failing" : "run"}>
       {runLabel(run, timezone)}
       <div className="meta">
-        {run.outcome && (counted || "no records")}
+        {counted || (run.outcome && run.outcome !== "failed" && "no records")}
         {dropped && ` (dropped ${dropped})`}
       </div>
       {run.error && <div>{run.error}</div>}
@@ -56,9 +63,8 @@ export function Sources() {
       <ul className="rows">
         {items.map((source) => {
           const run = source.last_run;
-          const bad = run?.outcome === "failed" || run?.outcome === "partial";
           return (
-            <li key={source.key} className={bad ? "card failing" : "card"}>
+            <li key={source.key} className={isBad(run) ? "card failing" : "card"}>
               <h3>
                 {serviceName(source.service)} <small>{source.key}</small>
               </h3>

@@ -26,8 +26,8 @@ holds parked research.
 ## First run
 
 Needs Docker, Python 3.13 and Node 24. Written for Windows; elsewhere `py -3.13` is `python3.13`
-and the venv's programs are in `.venv/bin/`. The last two commands print what `api/.env` wants; the
-id is made once and kept.
+and the venv's programs are in `.venv/bin/`. If a Postgres already runs on port 5432, skip the first
+line and follow `infra/README.md`. The last two print what `api/.env` wants; make the id only once.
 
 ```
 docker compose up -d --wait

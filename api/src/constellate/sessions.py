@@ -29,17 +29,24 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _piped_password() -> str:
-    """Read one line as UTF-8, what the browser sends at sign-in, whatever the console's code page.
+    """Read one line as UTF-8, what the browser sends at sign-in, or raise ``ValueError``.
 
-    A wrong decoding would print a hash the password never matches. A leading BOM is dropped:
-    PowerShell can put one in front of what it pipes.
+    A shell can change the password on its way here, and its hash would then never match. Windows
+    PowerShell pipes a letter outside ASCII as ``?`` and ``cmd``'s ``echo x | ...`` adds a space, so
+    both are refused, at the price of a password that really holds one. A leading BOM is dropped.
     """
     print("Reading the password from standard input.", file=sys.stderr)
     try:
-        return sys.stdin.buffer.readline().decode("utf-8-sig").rstrip("\r\n")
+        password = sys.stdin.buffer.readline().decode("utf-8-sig").rstrip("\r\n")
     except UnicodeDecodeError:
         # from None: a decoding error quotes the bytes it could not read.
-        raise ValueError("the piped password is not UTF-8") from None
+        raise ValueError("the piped password is not UTF-8; type it at the prompt") from None
+    if "?" in password or password != password.strip():
+        raise ValueError(
+            "a piped password with a ? or a space at either end may not be the one you meant; "
+            "type it at the prompt"
+        )
+    return password
 
 
 def _hash_password() -> int:

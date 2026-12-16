@@ -451,9 +451,11 @@ it("shows every file of an import, a run each, and not the last one's counts alo
   expect([...host.querySelectorAll(".run")].map((row) => row.textContent)).toEqual([
     "Running, 5 Oct 2026, 12:04",
     "OK, 5 Oct 2026, 12:03new: 300",
-    "Failed, 5 Oct 2026, 12:02no recordsDataError",
+    "Failed, 5 Oct 2026, 12:02DataError",
     "OK, 5 Oct 2026, 12:01new: 100 (dropped podcast: 7)",
   ]);
+  expect(host.querySelectorAll(".failing")).toHaveLength(1);
+  expect(host.querySelector(".run.failing")!.textContent).toContain("12:02");
 });
 
 it("marks the current screen in the nav", async () => {
