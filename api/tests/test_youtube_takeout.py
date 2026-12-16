@@ -1,0 +1,314 @@
+import json
+import logging
+import shutil
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+
+from constellate.config import settings
+from constellate.importers import youtube_takeout as command
+from constellate.models import CreatorRef, Event, Item, ItemRef, Observation
+from constellate.sources import youtube_takeout as adapter
+from constellate.sources.youtube_takeout import parse_record
+from factories import OWNER
+
+FIXTURES = Path(__file__).parent / "fixtures" / "youtube_takeout"
+HISTORY = FIXTURES / "watch-history.json"
+GOOD = {
+    "header": "YouTube",
+    "title": "Watched Good Video",
+    "titleUrl": "https://www.youtube.com/watch?v=GoodVideo01",
+    "time": "2026-07-25T10:00:00.000Z",
+}
+ALPHA = ("Alpha Video", [("Invented Channel", "channel", "channel")])
+# The fixture's five watches, newest first: start, kind, title, channel.
+WATCHES = [
+    ("2026-07-24T12:34:56Z", "video", *ALPHA),
+    (
+        "2026-07-24T09:00:00Z",
+        "video",
+        "Invented Song",
+        [("Invented Singer - Topic", "channel", "channel")],
+    ),
+    ("2026-07-23T15:00:00Z", None, None, None),
+    ("2026-07-22T08:00:00Z", "video", "Beta Video", []),
+    ("2026-07-21T18:30:15Z", "video", *ALPHA),
+]
+
+
+@pytest.fixture(autouse=True)
+def _store(monkeypatch, session_factory):
+    monkeypatch.setattr(settings, "owner_id", OWNER)
+    monkeypatch.setattr(command, "SessionLocal", session_factory)
+    monkeypatch.setattr(command, "configure_logging", lambda: None)  # once per process
+
+
+def counts(session_factory) -> tuple[int, int, int]:
+    with session_factory() as s:
+        return tuple(
+            s.scalar(select(func.count()).select_from(model))
+            for model in (Event, Observation, Item)
+        )
+
+
+def write(path: Path, records) -> Path:
+    path.write_text(json.dumps(records))
+    return path
+
+
+def run(args, capsys) -> tuple[int, str, str]:
+    status = command.main([str(a) for a in args])
+    out = capsys.readouterr()
+    return status, out.out, out.err
+
+
+def test_the_history_is_stored_as_its_watches_without_the_ad_and_a_second_run_adds_nothing(
+    client, session_factory, capsys
+):
+    status, out, _ = run([HISTORY], capsys)
+    assert (status, out) == (0, "watch-history.json: ok; new 5, dropped ad 1\n")
+
+    events = client.get("/events", params={"limit": 200, "service": "youtube"}).json()["items"]
+    shown = [
+        (
+            e["started_at"],
+            e["item"] and e["item"]["kind"],
+            e["item"] and e["item"]["title"],
+            e["item"] and [(c["name"], c["kind"], c["role"]) for c in e["item"]["creators"]],
+        )
+        for e in events
+    ]
+    assert shown == WATCHES
+    assert {(e["duration_ms"], e["duration_basis"]) for e in events} == {(None, "start_only")}
+    periods = client.get(
+        "/totals/periods", params={"since": "2026-07-21", "until": "2026-07-24"}
+    ).json()["items"]
+    assert sum(p["event_count"] for p in periods) == len(WATCHES)
+    sources = client.get("/sources").json()["items"]
+    assert [(s["key"], s["service"]) for s in sources] == [("youtube-takeout", "youtube")]
+
+    before = counts(session_factory)
+    status, out, _ = run([HISTORY], capsys)
+    assert (status, out) == (0, "watch-history.json: already imported\n")
+    assert counts(session_factory) == before
+    (source,) = client.get("/sources").json()["items"]
+    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 1}
+
+
+def test_what_is_stored_is_the_video_and_channel_ids_and_the_record_as_sent(
+    session_factory, capsys
+):
+    run([HISTORY], capsys)
+    with session_factory() as s:
+        item_refs = {(r.namespace, r.value) for r in s.scalars(select(ItemRef))}
+        creator_refs = {(r.namespace, r.value) for r in s.scalars(select(CreatorRef))}
+        observations = list(s.scalars(select(Observation)))
+    assert item_refs == {
+        ("youtube:video", "AlphaVid001"),
+        ("youtube:video", "MusicVid001"),
+        ("youtube:video", "BetaVideo002"),
+    }
+    assert creator_refs == {
+        ("youtube:channel", "UCinventedchannel01"),
+        ("youtube:channel", "UCinventedtopic0002"),
+    }
+    sent = [r for r in json.loads(HISTORY.read_text()) if "details" not in r]
+    assert sorted(o.raw["time"] for o in observations) == sorted(r["time"] for r in sent)
+    assert all(o.raw in sent for o in observations)
+    assert {o.raw["header"] for o in observations} == {"YouTube", "YouTube Music"}
+    assert {(o.ended_at, o.duration_ms) for o in observations} == {(None, None)}
+    assert {o.record_key for o in observations} == {
+        "google-watch:AlphaVid001@2026-07-24T12:34:56.000Z",
+        "google-watch:MusicVid001@2026-07-24T09:00:00.000Z",
+        "google-watch:-@2026-07-23T15:00:00.000Z",
+        "google-watch:BetaVideo002@2026-07-22T08:00:00.000Z",
+        "google-watch:AlphaVid001@2026-07-21T18:30:15.000Z",
+    }
+
+
+@pytest.mark.parametrize(
+    "time",
+    [
+        "2026-07-24T12:34:56Z",
+        "2026-07-24T12:34:56.000Z",
+        "2026-07-24T12:34:56.000000Z",
+        "2026-07-24T14:34:56.000+02:00",
+    ],
+)
+def test_one_instant_is_one_key_however_the_record_writes_it(time):
+    draft = parse_record({**GOOD, "time": time})
+    assert draft.record_key == "google-watch:GoodVideo01@2026-07-24T12:34:56.000Z"
+    assert draft.started_at == datetime(2026, 7, 24, 12, 34, 56, tzinfo=UTC)
+
+
+def test_a_key_is_cut_to_the_millisecond_not_rounded():
+    draft = parse_record({**GOOD, "time": "2026-07-24T12:34:56.123987Z"})
+    assert draft.record_key.endswith("@2026-07-24T12:34:56.123Z")
+
+
+def test_the_same_watches_re_cut_and_timed_otherwise_are_all_duplicates(
+    session_factory, capsys, tmp_path
+):
+    run([HISTORY], capsys)
+    before = counts(session_factory)
+    watches = json.loads(HISTORY.read_text())
+    for record in watches:
+        record["time"] = record["time"].replace(".000Z", "Z")
+    write(tmp_path / "watch-history.json", watches[3:] + watches[:3])
+    status, out, _ = run([tmp_path], capsys)
+    assert status == 0
+    assert "ok; duplicate 5, dropped ad 1" in out and "new" not in out
+    assert counts(session_factory) == before
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {**GOOD, "time": "yesterday"},
+        {**GOOD, "time": "2026-07-25T10:00:00"},
+        {**GOOD, "time": None},
+        {**GOOD, "title": 7},
+        {**GOOD, "titleUrl": ["a"]},
+        {**GOOD, "subtitles": "Invented Channel"},
+        {**GOOD, "title": "Watched Nul\x00Video"},
+        {**GOOD, "title": "Gutes Video angesehen"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/shorts/GoodVideo01"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?list=PLinvented"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?v=bad%20id"},
+        {**GOOD, "titleUrl": "https://www.youtube.com/watch?v=" + "x" * 65},
+        {**GOOD, "details": [{"name": "Von Google Anzeigen"}]},
+        "not an object",
+    ],
+)
+def test_a_record_that_cannot_be_a_draft_is_rejected_and_the_good_one_beside_it_stored(
+    session_factory, capsys, tmp_path, bad
+):
+    status, out, _ = run([write(tmp_path / "watch-history.json", [bad, GOOD])], capsys)
+    assert status == 0
+    assert "partial; new 1, rejected 1" in out
+    assert counts(session_factory) == (1, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("url", "video_id"),
+    [
+        ("https://www.youtube.com/watch?v=Abc_-123", "Abc_-123"),
+        ("https://www.youtube.com/watch?feature=share&v=Abc_-123&t=5", "Abc_-123"),
+        ("https://music.youtube.com/watch?v=Abc_-123", "Abc_-123"),
+        (None, None),
+    ],
+)
+def test_the_video_is_the_v_parameter_and_without_one_there_is_no_item(url, video_id):
+    draft = parse_record({**GOOD, "titleUrl": url})
+    assert draft.record_key.startswith(f"google-watch:{video_id or '-'}@")
+    if video_id:
+        assert (draft.item_ref.namespace, draft.item_ref.value) == ("youtube:video", video_id)
+        assert draft.item_hint.title == "Good Video"
+    else:
+        assert draft.item_ref is None and draft.item_hint is None
+
+
+@pytest.mark.parametrize(
+    "subtitle",
+    [
+        {"name": "Invented Channel", "url": "https://www.youtube.com/@invented"},
+        {"name": "Invented Channel", "url": "https://www.youtube.com/channel/"},
+        {"name": "Invented Channel"},
+        {"url": "https://www.youtube.com/channel/UCinventedchannel01"},
+    ],
+)
+def test_a_channel_without_its_id_or_name_is_no_creator_but_the_watch_is_kept(subtitle):
+    draft = parse_record({**GOOD, "subtitles": [subtitle]})
+    assert draft.item_hint.creators == ()
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [
+        ("Watched Good Video", "Good Video"),
+        ("Watched Watched Twice", "Watched Twice"),
+    ],
+)
+def test_only_a_leading_watched_is_stripped_from_the_title(title, shown):
+    assert parse_record({**GOOD, "title": title}).item_hint.title == shown
+
+
+@pytest.mark.parametrize("title", ["Watched ", "  ", None])
+def test_a_watch_whose_record_has_no_title_names_no_item_but_keeps_its_key(title):
+    draft = parse_record({**GOOD, "title": title})
+    assert draft.item_hint is None and draft.item_ref is None
+    assert draft.record_key.startswith("google-watch:GoodVideo01@")
+
+
+def test_a_file_of_unknown_forms_stores_nothing_and_imports_once_the_parser_knows_them(
+    session_factory, capsys, tmp_path, monkeypatch, caplog
+):
+    german = [
+        {**GOOD, "title": "Secret angesehen"},
+        {**GOOD, "title": "Secret angesehen", "time": "2026-07-25T11:00:00.000Z"},
+        {**GOOD, "title": "Anzeige angesehen", "details": [{"name": "Von Google Anzeigen"}]},
+        {**GOOD, "time": "Secret"},
+    ]
+    history = write(tmp_path / "watch-history.json", german)
+    with caplog.at_level(logging.WARNING):
+        assert "partial; rejected 4" in run([history], capsys)[1]
+    assert counts(session_factory) == (0, 0, 0)
+    assert [r.getMessage() for r in caplog.records] == [
+        "2 rejected, the first at index 0: a title that does not start with 'Watched'",
+        "1 rejected, the first at index 2: details that are not the ad label",
+        "1 rejected, the first at index 3: ValueError",
+    ]
+
+    monkeypatch.setattr(adapter, "_VERB", "Secret ")
+    monkeypatch.setattr(adapter, "_AD_LABEL", "Von Google Anzeigen")
+    assert "partial; new 2, rejected 1, dropped ad 1" in run([history], capsys)[1]
+
+
+def test_posts_and_app_use_are_no_watches_and_leave_the_history_recognisable(capsys, tmp_path):
+    post = {
+        **GOOD,
+        "title": "Viewed a post",
+        "titleUrl": "https://www.youtube.com/post/Ugkinvented",
+    }
+    others = [post, {**post, "titleUrl": None}, {**GOOD, "title": "Used Shorts creation tools"}]
+    history = write(tmp_path / "watch-history.json", [GOOD, *others])
+    assert run([history], capsys)[1].endswith("ok; new 1, dropped post 2, dropped app use 1\n")
+    assert run([history], capsys)[1].endswith("already imported\n")
+
+
+def test_an_ad_is_counted_once_in_a_history_of_more_than_one_batch(capsys, tmp_path):
+    hours = [f"2026-07-{day:02d}T{hour:02d}:00:00Z" for day in range(1, 23) for hour in range(24)]
+    watches = [{"title": "Watched a video that has been removed", "time": at} for at in hours]
+    ad = {**GOOD, "details": [{"name": "From Google Ads"}]}
+    out = run([write(tmp_path / "watch-history.json", [ad, *watches])], capsys)[1]
+    assert "ok; new 528, dropped ad 1" in out
+
+
+def test_the_channel_is_the_first_subtitle_with_its_id():
+    subtitles = [
+        {"name": "First", "url": "https://www.youtube.com/channel/UCfirst"},
+        {"name": "Second", "url": "https://www.youtube.com/channel/UCsecond"},
+    ]
+    (creator,) = parse_record({**GOOD, "subtitles": subtitles}).item_hint.creators
+    assert (creator.name, creator.ref.value) == ("First", "UCfirst")
+
+
+def test_a_takeout_zip_with_translated_names_needs_the_member_option(capsys, tmp_path):
+    target = tmp_path / "takeout.zip"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.write(HISTORY, "Takeout/YouTube und YouTube Music/Verlauf/Wiedergabeverlauf.json")
+        archive.writestr("Takeout/YouTube und YouTube Music/Verlauf/Suchverlauf.json", "[1]")
+    status, out, err = run([target], capsys)
+    assert (status, out) == (1, "")
+    assert "watch-history.json" in err
+    status, out, _ = run([target, "--member", "Wiedergabeverlauf.json"], capsys)
+    assert (status, out) == (0, "Wiedergabeverlauf.json: ok; new 5, dropped ad 1\n")
+
+
+def test_a_folder_holding_the_history_imports(session_factory, capsys, tmp_path):
+    shutil.copytree(FIXTURES, tmp_path / "Takeout" / "history")
+    assert run([tmp_path], capsys)[0] == 0
+    assert counts(session_factory)[0] == len(WATCHES)

@@ -59,6 +59,14 @@ class RunSummary:
     counts: dict[str, Any]
     already_imported: bool
 
+    def __str__(self) -> str:
+        """The run in one line, for a command to print: the outcome, then what was counted."""
+        if self.already_imported:
+            return "already imported"
+        shown = [f"{k} {v}" for k, v in self.counts.items() if k != "dropped" and v]
+        shown += [f"dropped {reason} {n}" for reason, n in self.counts.get("dropped", {}).items()]
+        return f"{self.outcome.value}; {', '.join(shown) or 'no records'}"
+
 
 def ingest(
     session: Session, adapter: SourceAdapter, *, file_sha256: str | None = None
@@ -116,6 +124,21 @@ def ingest(
         session.commit()
         raise
     return RunSummary(run.id, outcome, counts, False)
+
+
+def record_reoffer(session: Session, *, key: str, files: int) -> None:
+    """Leave one ``ok`` run for an import whose every file was known, so the owner can see it.
+
+    For the whole import, not per file: a source's status follows its last run, and a known file
+    beside a new one must not hide what the new one did. It carries no hash: that belongs to
+    the run that imported the file, which is the one a look-up must find. Commits.
+    """
+    source = source_repo.get_source(session, key)
+    now = _now()
+    run = source_repo.start_run(session, source, owner_id=source.owner_id, started_at=now)
+    counts = {"new": 0, "already_imported": files}
+    source_repo.finish_run(session, run, finished_at=now, outcome=RunOutcome.OK, counts=counts)
+    session.commit()
 
 
 def _now() -> datetime:

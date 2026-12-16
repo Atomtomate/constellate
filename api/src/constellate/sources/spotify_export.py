@@ -2,27 +2,22 @@
 
 A file is a JSON array with one object per play (``docs/01-data-sources-spotify.md`` §1). The
 export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``. A record that
-cannot become a draft is counted as rejected and never stops the file; a file that is not a JSON
-array fails the run. Audio and video files share the shape, so both take this parser.
+cannot become a draft is counted as rejected and never stops the file. Audio and video files share
+the shape, so both take this parser.
 """
 
 import hashlib
 import json
-import logging
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any, ClassVar
 
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
 from constellate.domain.matching import name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
-
-logger = logging.getLogger(__name__)
-
-# Pairing compares every draft with every candidate and the service lock is held per batch.
-BATCH_SIZE = 500
+from constellate.sources.records import instant_of, iter_batches, text_of
 
 KEY = "spotify-export"
 
@@ -91,20 +86,10 @@ _KINDS = (
 )
 
 
-def _text(record: Mapping[str, Any], name: str) -> str | None:
-    """Return a field's text, or None when absent, null or blank; anything else is a TypeError."""
-    value = record.get(name)
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise TypeError(f"{name} is not text")
-    return value if value.strip() else None
-
-
 def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
     """The first kind whose URI field has its recognised form, with the id it carries."""
     for kind in _KINDS:
-        found = _URI.fullmatch(_text(record, kind.uri_field) or "")
+        found = _URI.fullmatch(text_of(record, kind.uri_field) or "")
         if found and found["namespace"] == kind.namespace:
             return kind, found["id"]
     return None
@@ -112,24 +97,16 @@ def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
 
 def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, ItemHint] | None:
     """The item a recognised URI names, or None when the record gives it no title."""
-    title = _text(record, kind.title_field)
+    title = text_of(record, kind.title_field)
     if title is None:
         return None
-    album = _text(record, "master_metadata_album_album_name")
+    album = text_of(record, "master_metadata_album_album_name")
     detail = {"album": album} if album and kind.kind is ItemKind.TRACK else {}
     creators: tuple[CreatorHint, ...] = ()
-    if (name := _text(record, kind.creator_field)) is not None:
+    if (name := text_of(record, kind.creator_field)) is not None:
         ref = Ref(kind.creator_ref_namespace, name_key(name))
         creators = (CreatorHint(name, kind.creator_kind, kind.creator_role, 0, ref),)
     return Ref(kind.namespace, uri_id), ItemHint(kind.kind, title, detail, creators)
-
-
-def _timestamp(record: Mapping[str, Any]) -> tuple[str, datetime]:
-    ts = record.get("ts")
-    parsed = datetime.fromisoformat(ts)
-    if parsed.utcoffset() is None:
-        raise ValueError("ts has no offset")
-    return ts, parsed.astimezone(UTC)
 
 
 def _record_key(found: tuple[_Kind, str] | None, ts: str, record: Mapping[str, Any]) -> str:
@@ -153,7 +130,7 @@ def parse_record(record: object) -> DraftEvent:
     """
     if not isinstance(record, dict):
         raise TypeError("a record is not an object")
-    ts, ended_at = _timestamp(record)
+    ts, ended_at = record.get("ts"), instant_of(record, "ts")
     ms_played = record.get("ms_played")
     if isinstance(ms_played, bool) or not isinstance(ms_played, int):
         raise TypeError("ms_played is not a whole number")
@@ -182,23 +159,5 @@ class SpotifyExportFile:
     service: ClassVar[str] = "spotify"
 
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
-        """Parse the file and yield its drafts oldest first, in batches; no cursor.
-
-        Parsing is here, not in the constructor, so a corrupt file is a failed run. The rejected
-        count rides on the first batch, once; a file with no records still yields one batch.
-        """
-        records = json.loads(self.data)
-        if not isinstance(records, list):
-            raise ValueError("the file is not a JSON array")
-        drafts: list[DraftEvent] = []
-        rejected = 0
-        for index, record in enumerate(records):
-            try:
-                drafts.append(parse_record(record))
-            except (ValueError, TypeError, OverflowError) as error:
-                rejected += 1
-                logger.warning("record %d rejected: %s", index, type(error).__name__)
-        drafts.sort(key=lambda draft: draft.started_at)
-        for start in range(0, max(len(drafts), 1), BATCH_SIZE):
-            yield Batch(tuple(drafts[start : start + BATCH_SIZE]), rejected=rejected)
-            rejected = 0
+        """Parse the file and yield its drafts oldest first, in batches; no cursor."""
+        yield from iter_batches(self.data, parse_record)

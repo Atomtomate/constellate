@@ -200,7 +200,9 @@ reads the same file again once the parser is fixed; a run that rolled back is `f
 elimination)*. Three things come from it: the last successful poll per source, which the stack ADR
 requires to be stored and shown and which counts only `ok` runs; an import that went wrong is
 undone by deleting its observations and re-resolving their events; and a file offered twice is
-recognised by its hash before it is parsed, unless the run that read it was not `ok`.
+recognised by its hash before it is parsed, unless the run that read it was not `ok`. An import
+whose every file was recognised leaves one run, `ok` with nothing new and without a hash, which
+stays with the run that imported the file.
 
 ## 2. The ingestion seam
 
@@ -630,7 +632,7 @@ The event with no item is the fourth of these, and §1 holds its words.
     because a re-offered file is recognised by its hash (§1, Ingest run). This model reads "every
     row" as every play: Takeout's rows marked "From Google Ads" are not watches, and no total could
     filter them, so they stay dropped and counted at import, as `01-data-sources-youtube.md` §2 has
-    it. The ask did not name them.
+    it, and so are its community posts and "Used …" rows. The ask did not name them.
   - *Split YouTube Music from YouTube by the export's `header`.* After M1, as `header` promoted
     from `raw` (issue #29).
   - *Strip `ip_addr`, keep `conn_country`.* The site never shows `raw`, but the store keeps it for

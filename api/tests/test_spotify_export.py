@@ -12,10 +12,12 @@ from constellate.config import settings
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
 from constellate.domain.matching import NAME_REF_NAMESPACE, name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+from constellate.importers import files
 from constellate.importers import spotify_export as command
 from constellate.models import CreatorRef, Event, Item, Observation
 from constellate.services.ingest import ingest
-from constellate.sources.spotify_export import BATCH_SIZE, SpotifyExportFile
+from constellate.sources.records import BATCH_SIZE
+from constellate.sources.spotify_export import SpotifyExportFile
 from factories import OWNER
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spotify_export"
@@ -114,6 +116,26 @@ def test_the_export_is_stored_as_exactly_its_plays_and_a_second_run_adds_nothing
     assert status == 0
     assert out.count("already imported\n") == 2
     assert counts(session_factory) == before
+    (source,) = client.get("/sources").json()["items"]
+    # Newest first: the one run for both files offered again, then the two imports.
+    assert [r["counts"]["new"] for r in source["recent_runs"]] == [0, 1, 7]
+    assert source["last_run"]["counts"] == {"new": 0, "already_imported": 2}
+
+
+def test_a_known_file_beside_a_grown_one_does_not_hide_what_the_grown_one_added(
+    client, capsys, tmp_path
+):
+    folder = tmp_path / "export"
+    shutil.copytree(FIXTURES, folder)
+    run(folder, capsys)
+    audio = folder / "Streaming_History_Audio_2026_0.json"
+    records = json.loads(audio.read_text())
+    write(audio, [*records, {**records[0], "ts": "2026-03-20T10:00:00Z"}, "not an object"])
+    _, out, _ = run(folder, capsys)
+    assert out.endswith("Streaming_History_Video_2026.json: already imported\n")
+    (source,) = client.get("/sources").json()["items"]
+    assert len(source["recent_runs"]) == 3
+    assert (source["last_run"]["outcome"], source["last_run"]["counts"]["new"]) == ("partial", 1)
 
 
 def test_the_same_plays_cut_into_other_files_are_all_duplicates(session_factory, capsys, tmp_path):
@@ -301,7 +323,7 @@ def test_nothing_to_import_is_a_message_and_exit_1(capsys, tmp_path, empty):
 def test_a_file_over_the_size_cap_is_refused_unread_and_the_rest_go_on(
     monkeypatch, session_factory, capsys, tmp_path
 ):
-    monkeypatch.setattr(command, "MAX_FILE_BYTES", 50)
+    monkeypatch.setattr(files, "MAX_FILE_BYTES", 50)
     write(tmp_path / "Streaming_History_Audio_0.json", [GOOD])
     (tmp_path / "Streaming_History_Audio_1.json").write_text("[]")
     status, out, err = run(tmp_path, capsys)

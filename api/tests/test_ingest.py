@@ -26,7 +26,7 @@ from constellate.models import (
     Source,
 )
 from constellate.repos.events import lock_service
-from constellate.services.ingest import ingest
+from constellate.services.ingest import ingest, record_reoffer
 from factories import OWNER, make_source
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -366,6 +366,18 @@ def test_an_ok_file_is_not_read_again(session):
         first.run_id,
         first.counts,
     )
+
+
+def test_a_re_offer_is_a_finished_run_and_the_hash_still_finds_the_import(session):
+    adapter = FakeAdapter("spotify-export", Batch((export("a", 0),)))
+    first = ingest(session, adapter, file_sha256="f" * 64)
+    record_reoffer(session, key="spotify-export", files=3)
+    session.rollback()
+    (run,) = [r for r in all_of(session, IngestRun) if r.id != first.run_id]
+    assert (run.outcome, run.file_sha256) == (RunOutcome.OK, None)
+    assert run.finished_at is not None
+    assert run.counts == {"new": 0, "already_imported": 3}
+    assert ingest(session, adapter, file_sha256="f" * 64).run_id == first.run_id
 
 
 def test_an_unset_owner_refuses_before_writing_anything(session, monkeypatch):
