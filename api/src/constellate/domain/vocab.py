@@ -1,7 +1,7 @@
 """The closed vocabularies the log's columns hold, and the type of an entity's id.
 
-``models/`` builds each column's ``CHECK`` from these members, and ``tests/test_models.py`` pushes
-every one through the store and back. A migration spells the list out, so a new member needs one.
+``models/`` builds each column's ``CHECK`` from these members. A migration spells the list out, so
+a new member needs one: ``tests/test_migrations.py`` fails until the two agree.
 """
 
 import uuid

@@ -306,7 +306,7 @@ Recorded, not resolved. The first three decide the shape; the rest decide detail
 
 ## Sketch
 
-A sketch to argue with, in the shape `docs/02` §7 uses; Postgres, names provisional.
+A sketch to argue with; Postgres, names provisional.
 
 ```sql
 -- A SKETCH. One table the log never references, in the atlas's two-reference pattern.

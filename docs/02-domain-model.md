@@ -38,6 +38,9 @@ Q-C's four open points, answered:
 
 ## 1. The nouns and their fields
 
+What each noun is for and what its fields mean is here; the schema itself is
+`api/src/constellate/models/` (§7).
+
 ### What is a column, and what is JSON
 
 A **column** is what a total, a filter, a join or a constraint reads, and it means the same for
@@ -561,7 +564,7 @@ migration chain in `api/alembic/versions/`. What a table is for and what its fie
 section 1's; the model class's docstring says what the table guarantees and why. The vocabularies
 the log's own columns admit (duration basis, item kind, creator kind, creator role) are
 `api/src/constellate/domain/vocab.py`'s; a run's outcome and a cache row's status are enums beside
-their tables in `models/`. Every `CHECK` is built from its enum.
+their tables in `models/`. Each vocabulary's `CHECK` is built from its enum.
 
 ## 8. What stays open, and what is expensive to reverse
 

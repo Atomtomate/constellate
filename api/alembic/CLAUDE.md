@@ -34,15 +34,15 @@ alembic revision --autogenerate -m "what it does"   # from api/, with Postgres r
   SQLite too, reading the chain without a database.
 - Forward-only. Never edit a revision that has been applied anywhere but your own machine.
 - The hook checks a revision on SQLite only (next section), so run the three `alembic` commands
-  by hand against the development Postgres before pushing a migration.
+  by hand against the development Postgres before pushing a migration. `downgrade base` refuses
+  there once an observation is stored: use a scratch database then.
 
-## What is checked, and where
+## What CI checks
 
 **On every push, and in CI, on SQLite**: `api/tests/test_migrations.py` upgrades an empty
 database to head and back to base, compares the result with the models, and compares every
 `CHECK` with the model's. Autogenerate does not compare a `CHECK`, so that last test is the only
-thing that sees one retyped: spell it in the revision exactly as `models/types.py`'s `in_list`
-renders it.
+thing that sees one retyped: spell it in the revision exactly as the test prints the model's.
 
 **In CI alone, on Postgres** (`.github/workflows/api.yml`): `alembic upgrade head`, `downgrade
 base`, `upgrade head` — every revision's downgrade exercised, not only its upgrade, so one that
