@@ -2,13 +2,14 @@
 
 import datetime as dt
 import uuid
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 
 from sqlalchemy import ColumnElement, Select, delete, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from constellate.domain.vocab import DurationBasis, ItemKind
-from constellate.models import Event, Item, ItemCreator, ItemRef, Observation
+from constellate.models import Event, Item, ItemCreator, ItemRef, Observation, Source
 from constellate.repos.local_day import within_local_days
 
 
@@ -92,6 +93,35 @@ def events_in_span(s: Session, *, service: str, lo: dt.datetime, hi: dt.datetime
 def get_event(s: Session, event_id: uuid.UUID) -> Event | None:
     """Return an event with all its observations loaded, re-read from the database."""
     return s.scalar(_loaded(select(Event).where(Event.id == event_id)))
+
+
+def events_recorded_by(s: Session, source_keys: Collection[str]) -> Iterator[Event]:
+    """Stream every event these sources recorded, oldest first, with their observations only.
+
+    An event none of them recorded is left out, and so is any other source's observation on one
+    that is here, so a caller cannot see what it did not ask for. Each event also has its item
+    and credits. Read in chunks from one snapshot, in a transaction of its own: an import that
+    commits meanwhile is either wholly in or wholly out.
+    """
+    s.connection(execution_options={"isolation_level": "SERIALIZABLE"})
+    from_them = Observation.source_id.in_(select(Source.id).where(Source.key.in_(source_keys)))
+    recorded = Event.observations.and_(from_them)
+    return iter(
+        s.scalars(
+            select(Event)
+            .where(Event.observations.any(from_them))
+            .order_by(Event.started_at, Event.id)
+            .options(
+                selectinload(recorded).options(
+                    selectinload(Observation.source), selectinload(Observation.item_ref)
+                ),
+                selectinload(Event.item)
+                .selectinload(Item.creator_links)
+                .selectinload(ItemCreator.creator),
+            )
+            .execution_options(yield_per=500, populate_existing=True)
+        )
+    )
 
 
 def create_event(
