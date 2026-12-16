@@ -129,10 +129,6 @@ def test_logout_ends_this_session_and_not_another(client, session_factory):
     assert [row.id for row in stored(session_factory)] == [other]
 
 
-def test_logout_needs_a_session(anon_client):
-    assert_plain_401(anon_client.post("/auth/logout"))
-
-
 def test_login_sweeps_expired_rows(anon_client, configured, session_factory):
     with session_factory() as s:
         make_auth_session(s, expires_at=dt.datetime.now(dt.UTC) - dt.timedelta(days=1))

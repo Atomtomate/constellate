@@ -1,8 +1,4 @@
-"""Sign-in with stored sessions (ADR-0004), knowing nothing of HTTP or cookies.
-
-A token is returned once, at sign-in; only its SHA-256 is stored. A missing, unknown or expired
-token fails the same way, so a caller learns nothing about which it was.
-"""
+"""Sign-in with stored sessions (ADR-0004), knowing nothing of HTTP or cookies."""
 
 import datetime as dt
 import hashlib
@@ -17,6 +13,9 @@ from constellate.models import AuthSession
 from constellate.repos import auth as repo
 from constellate.services.errors import Unauthenticated
 
+#: Longer is refused both at sign-in and when a hash is made, so no hash locks its owner out.
+PASSWORD_MAX = 256
+
 _SCRYPT = {"n": 2**14, "r": 8, "p": 5}
 
 
@@ -26,6 +25,8 @@ def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
 
 def hash_password(password: str) -> str:
     """Encode a password as ``scrypt:n:r:p:salt:hash`` (hex), the form ``password_hash`` holds."""
+    if not 0 < len(password) <= PASSWORD_MAX:
+        raise ValueError(f"a password has 1 to {PASSWORD_MAX} characters")
     salt = secrets.token_bytes(16)
     digest = _scrypt(password, salt, **_SCRYPT)
     params = ":".join(str(_SCRYPT[k]) for k in ("n", "r", "p"))
@@ -78,12 +79,6 @@ def authenticate(s: Session, token: str | None, *, now: dt.datetime) -> AuthSess
     if row is None:
         raise Unauthenticated("Not signed in")
     return row
-
-
-def sign_out(s: Session, session: AuthSession) -> None:
-    """End this one session."""
-    repo.delete_session(s, session.id)
-    s.commit()
 
 
 def list_sessions(s: Session) -> list[AuthSession]:

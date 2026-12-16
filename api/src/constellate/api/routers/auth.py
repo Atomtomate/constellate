@@ -1,4 +1,4 @@
-"""Sign in, sign out, and who am I. Login is the only route here a caller reaches unsigned."""
+"""Sign in, sign out, and who am I."""
 
 import datetime as dt
 import uuid
@@ -11,7 +11,6 @@ from constellate.api.errors import RESPONSES
 from constellate.config import settings
 from constellate.services import auth as service
 
-#: Login is open; ``main`` mounts it outside the protected router, which holds the rest.
 login_router = APIRouter(tags=["auth"], responses=RESPONSES)
 router = APIRouter(tags=["auth"], responses=RESPONSES)
 
@@ -19,7 +18,7 @@ router = APIRouter(tags=["auth"], responses=RESPONSES)
 class LoginRequest(BaseModel):
     """The owner password; bounded so a huge body never reaches scrypt."""
 
-    password: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=1, max_length=service.PASSWORD_MAX)
 
 
 class MeResponse(BaseModel):
@@ -53,7 +52,7 @@ def login(body: LoginRequest, session: SessionDep) -> Response:
 @router.post("/auth/logout", status_code=204)
 def logout(session: SessionDep, current: CurrentSession) -> Response:
     """End this session and clear its cookie."""
-    service.sign_out(session, current)
+    service.revoke_session(session, current.id)
     response = Response(status_code=204)
     response.delete_cookie(**_cookie_attrs())
     return response

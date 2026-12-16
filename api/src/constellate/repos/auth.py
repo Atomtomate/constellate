@@ -1,4 +1,4 @@
-"""Stored sign-in sessions (ADR-0004). Only token hashes pass through here, never a token."""
+"""Stored sign-in sessions (ADR-0004)."""
 
 import datetime as dt
 import uuid

@@ -28,8 +28,8 @@ def test_list_shows_ids_and_states_and_no_hash(session_factory, capsys):
         s.commit()
     assert sessions.main(["list"]) == 0
     out = capsys.readouterr().out
-    assert f"{live.id}" in out and "live" in out
-    assert f"{dead.id}" in out and "expired" in out
+    states = {line.split()[0]: line.split()[-1] for line in out.splitlines()}
+    assert states == {str(live.id): "live", str(dead.id): "expired"}
     assert live.token_hash not in out
 
 
@@ -77,3 +77,13 @@ def test_hash_password_refuses_when_the_two_entries_differ(monkeypatch, capsys):
     monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: next(answers))
     assert sessions.main(["hash-password"]) == 1
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("length", [0, auth.PASSWORD_MAX + 1])
+def test_hash_password_refuses_what_sign_in_would_refuse(monkeypatch, capsys, length):
+    """A hash of a 257-character password was printed, and sign-in then answered 422 to it."""
+    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: "x" * length)
+    assert sessions.main(["hash-password"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "1 to 256" in captured.err

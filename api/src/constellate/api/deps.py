@@ -1,8 +1,7 @@
 """Shared FastAPI dependencies.
 
-The session dependency is the one all endpoints that touch the database share, and
-``require_session`` is what makes an endpoint need a sign-in. ``main`` applies it to a router
-every route joins unless it is mounted outside; pagination cursors are added here as they arrive.
+The database session all endpoints share, and ``require_session``, which makes an endpoint need
+a sign-in. Pagination cursors are added here as they arrive.
 """
 
 import datetime as dt

@@ -105,8 +105,8 @@ sources/    one adapter per source: HTTP or a file in, draft events or catalogue
 - **Outside the layers, a module is a leaf or an entry point.** A module anything reaches, an
   entry point included (`config.py`, `db.py`, `logging_config.py`), is a leaf, usable by
   anything and importing none of the four. A module nothing reaches is an entry point, above
-  `api/`: `main.py` wires `api/` together, and `poll.py`, the poller, and any importer run as a
-  command may reach `services/`. Nothing imports an entry point.
+  `api/`: `main.py` wires `api/` together, and the commands may reach `services/`: `poll.py`, the
+  poller, `sessions.py`, the sign-in sessions, and any importer. Nothing imports an entry point.
 
 `scripts/check_layering.py` enforces this, ported to package `constellate` and given a rule for
 `sources/`, which the sibling's check had no place for: a port that changed only its constants
@@ -163,7 +163,7 @@ scaffold ships the generic codes:
 | `invalid_request` | 422 | Unreadable: a malformed body, a bad parameter. Carries `fields`. |
 | `not_found` | 404 | The thing referenced does not exist. |
 | `conflict` | 409 | Collides with something that already exists. |
-| `unauthenticated` | 401 | The caller has no live session (ADR-0004). In the closed set now so the contract's enum does not change when sign-in arrives. |
+| `unauthenticated` | 401 | The caller has no live session (ADR-0004). |
 | `forbidden` | 403 | Signed in, but not allowed. |
 | `internal_error` | 500 | Nothing more specific caught it. A fixed message, never the exception's text, so no stack detail reaches a client. |
 

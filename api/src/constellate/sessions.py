@@ -8,16 +8,12 @@ hash of one.
 import argparse
 import datetime as dt
 import getpass
-import logging
 import sys
 import uuid
 from collections.abc import Sequence
 
 from constellate.db import SessionLocal
-from constellate.logging_config import configure_logging
 from constellate.services import auth
-
-logger = logging.getLogger("constellate.sessions")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -34,16 +30,19 @@ def _parser() -> argparse.ArgumentParser:
 
 def _hash_password() -> int:
     password = getpass.getpass("Password: ")
-    if not password or password != getpass.getpass("Again: "):
-        print("The passwords are empty or differ.", file=sys.stderr)
+    if password != getpass.getpass("Again: "):
+        print("The passwords differ.", file=sys.stderr)
         return 1
-    print(auth.hash_password(password))
+    try:
+        print(auth.hash_password(password))
+    except ValueError as exc:
+        print(f"Refused: {exc}.", file=sys.stderr)
+        return 1
     return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one verb; returns the exit status (1 for an id that names no session)."""
-    configure_logging()
     args = _parser().parse_args(argv)
     if args.verb == "hash-password":
         return _hash_password()
