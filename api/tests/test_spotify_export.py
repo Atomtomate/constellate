@@ -318,15 +318,24 @@ def test_a_damaged_member_of_the_zip_fails_alone_and_a_good_copy_is_still_stored
     assert counts(session_factory)[0] == 3
 
 
-def test_a_zip_that_cannot_be_opened_leaves_a_failed_run(client, capsys, tmp_path):
+# Bytes of the zip's table of contents: an entry's signature, and the version needed to read it.
+@pytest.mark.parametrize(("at", "why"), [(2, "BadZipFile"), (6, "NotImplementedError")])
+def test_a_zip_that_cannot_be_opened_leaves_a_failed_run(
+    client, monkeypatch, capsys, tmp_path, at, why
+):
     target = tmp_path / "export.zip"
     with zipfile.ZipFile(target, "w") as archive:
         archive.writestr("Streaming_History_Audio_0.json", json.dumps([GOOD]))
-    target.write_bytes(target.read_bytes().replace(b"PK\x01\x02", b"PK\x09\x09"))
-    status, _, err = run(target, capsys)
-    assert (status, err) == (1, "export.zip: unreadable (BadZipFile)\n")
+    damaged = bytearray(target.read_bytes())
+    damaged[damaged.index(b"PK\x01\x02") + at] = 0xFF
+    target.write_bytes(damaged)
+    assert run(target, capsys) == (1, "", f"export.zip: failed ({why})\n")
     (source,) = client.get("/sources").json()["items"]
-    assert source["last_run"]["error"] == "export.zip: BadZipFile"
+    assert source["last_run"]["error"] == f"export.zip: {why}"
+
+    monkeypatch.setattr(settings, "owner_id", None)
+    status, _, err = run(target, capsys)
+    assert (status, err.count("\n")) == (1, 1) and "CONSTELLATE_OWNER_ID" in err
 
 
 @pytest.mark.parametrize("cap", [files.MAX_FILE_BYTES, 1], ids=["readable", "unreadable"])

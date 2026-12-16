@@ -39,9 +39,10 @@ def iter_export_files(
     """Yield ``(name, read)`` for each export file in a zip, a directory or a single file.
 
     Name order. In a zip or a directory only files whose base name matches a pattern count; a
-    single file is taken as given. ``read`` returns the bytes, in memory and never extracted, or
-    raises for a file that is damaged or over the size cap: the caller calls it, so one bad file
-    is that file's failure. Call it before asking for the next file.
+    single file is taken as given, and so is a zip that does not open. ``read`` returns the bytes,
+    in memory and never extracted, or raises for a file that is damaged or over the size cap: the
+    caller calls it, so one bad file is that file's failure. Call it before asking for the next
+    file.
     """
     if path.is_dir():
         for found in sorted(
@@ -49,7 +50,12 @@ def iter_export_files(
         ):
             yield found.name, partial(_read_file, found)
     elif zipfile.is_zipfile(path):
-        with zipfile.ZipFile(path) as archive:
+        try:
+            archive = zipfile.ZipFile(path)
+        except Exception:  # a damaged table of contents raises more than BadZipFile
+            yield path.name, partial(zipfile.ZipFile, path)  # the read fails the same way
+            return
+        with archive:
             for info in sorted(archive.infolist(), key=lambda i: i.filename):
                 if info.is_dir() or not _wanted(info.filename, patterns):
                     continue
@@ -89,29 +95,24 @@ def import_files(
         print("No such path.", file=sys.stderr)
         return 1
     failed = found = known = 0
-    try:
-        for name, read in iter_export_files(path, patterns):
-            found += 1
+    for name, read in iter_export_files(path, patterns):
+        found += 1
+        try:
             try:
-                try:
-                    data = read()
-                except Exception as error:
-                    unreadable(f"{name}: {_why(error)}")
-                    raise
-                report = store(data, hashlib.sha256(data).hexdigest())
+                data = read()
             except Exception as error:
-                failed += 1
-                print(f"{name}: failed ({_why(error)})", file=sys.stderr)
-                continue
-            known += report.already_imported
-            print(f"{name}: {report}")
-    except (OSError, zipfile.BadZipFile) as error:
-        failed += 1
-        print(f"{path.name}: unreadable ({_why(error)})", file=sys.stderr)
-        unreadable(f"{path.name}: {_why(error)}")
-    if not found and not failed:
+                unreadable(f"{name}: {_why(error)}")
+                raise
+            report = store(data, hashlib.sha256(data).hexdigest())
+        except Exception as error:
+            failed += 1
+            print(f"{name}: failed ({_why(error)})", file=sys.stderr)
+            continue
+        known += report.already_imported
+        print(f"{name}: {report}")
+    if not found:
         print(f"No file matching {', '.join(patterns)} found.", file=sys.stderr)
         return 1
-    if found and known == found:
+    if known == found:
         reoffered(known)
     return 1 if failed else 0

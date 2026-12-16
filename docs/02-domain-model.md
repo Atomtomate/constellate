@@ -195,15 +195,15 @@ started and finished, how it ended, the file's hash for an import, what it count
 duplicate, matched, rejected), and `owner_id`, the one owner (§8), set at creation and never
 re-resolved. How it ended is one of three: `ok` means every batch committed and no record was
 rejected; a run that rejected a record (§2) is `partial`, committed but not ok, so the hash check
-reads the same file again once the parser is fixed; a run that rolled back, or whose file could
-not be read at all, is `failed`
+reads the same file again once the parser is fixed; a run that rolled back is `failed`
 *(2026-11-04, from Lane 2a's review; before this the rejected case fell to `failed` by
 elimination)*. Three things come from it: the last successful poll per source, which the stack ADR
 requires to be stored and shown and which counts only `ok` runs; an import that went wrong is
 undone by deleting its observations and re-resolving their events; and a file offered twice is
 recognised by its hash before it is parsed, unless the run that read it was not `ok`. An import
 whose every file was recognised leaves one run, `ok` with nothing new and without a hash, which
-stays with the run that imported the file.
+stays with the run that imported the file. A file that could not be read at all leaves a `failed`
+run that names it, also without a hash, so a good copy of it is new.
 
 ## 2. The ingestion seam
 
