@@ -32,7 +32,7 @@ from factories import (
     make_source,
 )
 
-OWNED_TABLES = {"event", "observation", "ingest_run", "source"}
+OWNED_TABLES = {"event", "observation", "ingest_run", "source", "auth_session"}
 
 
 def rejected(session, build):

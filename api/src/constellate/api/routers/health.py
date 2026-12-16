@@ -18,10 +18,6 @@ from sqlalchemy import text
 from constellate.api.deps import SessionDep
 from constellate.api.errors import RESPONSES
 
-# RESPONSES is attached here even though health endpoints do not raise service errors.
-# At scaffold time health is the only router; without it ErrorBody and FieldError would
-# have no reference in any operation and FastAPI would omit them from components.schemas
-# entirely, breaking the frontend client that imports those schemas by name.
 router = APIRouter(tags=["health"], responses=RESPONSES)
 
 

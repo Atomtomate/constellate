@@ -35,6 +35,7 @@ _COVERED: frozenset[str] = frozenset()
 NO_ROWS: dict[str, str] = {
     "0001_scaffold": "empty first migration; creates no tables and touches no rows",
     "0002_core_log": "creates the ten core tables on a database that has none; no row exists",
+    "0003_auth_session": "creates one table; its downgrade drops it, a session being worth nothing",
 }
 
 
@@ -126,7 +127,10 @@ def test_downgrade_refuses_while_an_observation_is_stored(tmp_path):
         )
         with pytest.raises(RuntimeError, match="holds 1 row"):
             alembic.command.downgrade(cfg, "base")
-        assert set(inspect(connection).get_table_names()) >= set(Base.metadata.tables)
+        # 0003's downgrade ran before 0002 refused, so the session table is already gone.
+        assert set(inspect(connection).get_table_names()) >= set(Base.metadata.tables) - {
+            "auth_session"
+        }
 
 
 def test_migrated_schema_has_no_drift_from_the_models(tmp_path):

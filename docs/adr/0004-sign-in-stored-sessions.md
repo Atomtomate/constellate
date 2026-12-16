@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-03
 - **Accepted:** 2026-11-03, by the owner, over a stateless signed cookie and proxy-side auth
+- **Revised:** 2026-12-16, with what the sign-in lane chose (Consequences)
 
 ## Context
 
@@ -58,6 +59,22 @@ equal terms, and `SameSite` decides whether it can use the cookie at all. And, b
 distinguished them, the sign-in lane's to state in its plan: whether config holds the password or a
 hash of it; the cookie's `SameSite`, `Secure` and `Path`; and whether a 401 carries a
 `WWW-Authenticate` challenge.
+
+*Revised 2026-12-16, the sign-in lane's choices (PR #41), settled by the coordinator's brief and not
+put to the owner.* They replace `docs/reviews/m1-plan/impl-backend-plan.md`'s Lane 3, which had
+`SameSite=Strict`, `Path=/api` and an open logout.
+
+- Config holds a scrypt hash, so reading the config signs nobody in.
+- The cookie is `SameSite=Lax`, so a link from another site opens signed in while a cross-site
+  `POST` does not carry it; `Path=/`; and `Secure` unless configured off for the development http
+  origin.
+- A 401 carries no challenge: there is no HTTP authentication scheme to name, and the one that would
+  fit a password, `Basic`, makes a browser prompt for it.
+- A session lasts a fixed time, 30 days by default, and is not renewed by use, so its end is known
+  when it starts. Expired rows go at the next sign-in, or by command.
+- `python -m constellate.sessions` lists and revokes sessions, as the M1 plan's re-cut settled.
+- Logout needs a live session, like every endpoint but health and login. FastAPI's `/docs` and
+  `/openapi.json` stay open: they serve the contract, which is public, and no data.
 
 ## Alternatives considered
 

@@ -42,9 +42,9 @@ Two halves, two owners (`.claude/agents.local.md`, file ownership): the ones bui
 `session_override` points the app's `get_session` at the test engine and, like production, does
 **not** commit, so a write path that forgets to commit fails a test instead of passing on the
 fixture's goodwill. `client` goes through the whole app — middleware, error handlers — even for
-`/health`, so a test sees what a client would. `anon_client` is the same object as `client`
-until sign-in (M1), when they diverge as the fixture's docstring says; write a test against the
-one it means now, so nothing changes then.
+`/health`, so a test sees what a client would. `client` carries a live stored session
+(its row is inserted directly, not bought with a scrypt call) and `anon_client` carries none;
+they are separate clients, so a test says which caller it means.
 
 ## Conventions
 

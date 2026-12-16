@@ -19,6 +19,7 @@ ruff check . && ruff format .           # lint, then format
 python scripts/export_openapi.py        # after ANY change to the API surface; --check is CI's
 uvicorn constellate.main:app --reload   # then http://127.0.0.1:8000/api/docs
 python -m constellate.poll              # the poller: logs that no source is configured, exits 0
+python -m constellate.sessions --help   # list and revoke sessions; hash-password makes the setting
 alembic upgrade head                    # needs Postgres: docker compose up -d, from the repo root
 ```
 
@@ -35,7 +36,11 @@ Windows resolves to `::1` first and waits out libpq's connect timeout);
 `CONSTELLATE_LOG_LEVEL`, default `INFO`, a standard level name — an unknown one stops the
 process at startup; and `CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-domain-model.md`
 §8), unset by default, stamped on every row the owner owns — set once per store and never
-changed, since a new value would start a second owner in the same log. A setting belongs to whoever
+changed, since a new value would start a second owner in the same log;
+`CONSTELLATE_PASSWORD_HASH`, the sign-in password's scrypt string (`hash-password` above makes
+one), unset by default, and sign-in refuses to run without it or the owner id;
+`CONSTELLATE_SESSION_DAYS`, default 30; and `CONSTELLATE_COOKIE_SECURE`, default true, false
+only for the development http origin. A setting belongs to whoever
 adds it (`.claude/agents.local.md`, file ownership).
 
 ## What CI fails you on
