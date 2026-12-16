@@ -11,6 +11,7 @@ A stored play's ``ended_at`` is the observation's column, and the export-poller 
 it on both sides: a play stored or built without one never pairs on that window.
 """
 
+import itertools
 import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -92,6 +93,16 @@ class MatchWindows:
         if pair == {Stream.GOOGLE_HISTORY, Stream.YOUTUBE_EXTENSION}:
             return PairWindow(self.google_extension, Moment.START)
         return None
+
+    @property
+    def widest(self) -> timedelta:
+        """The largest gap at which two instants can still be one play.
+
+        What a span read pads by so no stored play a window could admit lies outside it; derived
+        from ``between`` so a new window widens it with no second edit.
+        """
+        windows = (self.between(a, b) for a, b in itertools.combinations(Stream, 2))
+        return max(max(w.tolerance, w.allowance) for w in windows if w is not None)
 
 
 @dataclass(frozen=True)
