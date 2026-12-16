@@ -540,7 +540,7 @@ export interface components {
             last_success_at: string | null;
             /**
              * Recent Runs
-             * @description Up to 10 runs, newest first
+             * @description Up to 30 runs, newest first
              */
             recent_runs: components["schemas"]["RunOut"][];
             /** Service */

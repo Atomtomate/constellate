@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from constellate.repos.sources import SourceStatus, source_statuses
 
-#: How many of a source's latest runs a status carries.
-RECENT_RUNS = 10
+#: How many of a source's latest runs a status carries. An export is about fifteen files and each
+#: file is a run, so a whole import fits.
+RECENT_RUNS = 30
 
 # The ingestion service stores its counters as integers and one nested "dropped" mapping of
 # reason to count; a running run has neither.
