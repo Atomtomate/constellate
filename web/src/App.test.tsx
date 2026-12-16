@@ -6,22 +6,33 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { queryKeys } from "./api/queryKeys";
+import type { components } from "./api/schema";
 import { App } from "./App";
 
 // Only the wire is scripted: the routes, the guard and the hooks are the real ones, so
-// unplugging any of them fails here.
-const { wire } = vi.hoisted(() => ({ wire: { me: "", health: "" } }));
+// unplugging any of them fails here. `reply` answers a path with data, "401" or "down".
+const { wire } = vi.hoisted(() => ({
+  wire: {
+    me: "",
+    reply: (_path: string, _query: Record<string, unknown>): unknown => "",
+    calls: [] as { path: string; query: Record<string, unknown> }[],
+  },
+}));
 vi.mock("./api/client", () => {
   const refusal = { error: { code: "unauthenticated", message: "Not signed in" } };
-  const answer = (how: string, data: unknown) => {
+  const answer = (how: unknown) => {
     if (how === "down") throw new TypeError("Failed to fetch");
     if (how === "401") return { response: new Response(null, { status: 401 }), error: refusal };
-    return { response: new Response(null, { status: 200 }), data };
+    return { response: new Response(null, { status: 200 }), data: how };
   };
   return {
     api: {
-      GET: async (path: string) =>
-        path === "/me" ? answer(wire.me, { subject: "o" }) : answer(wire.health, { status: "ok" }),
+      GET: async (path: string, init?: { params?: { query?: Record<string, unknown> } }) => {
+        const query = init?.params?.query ?? {};
+        wire.calls.push({ path, query });
+        if (path === "/me") return answer(wire.me === "ok" ? { subject: "o" } : wire.me);
+        return answer(wire.reply(path, query));
+      },
       POST: async (path: string) => {
         wire.me = path === "/auth/login" ? "ok" : "401";
         return { response: new Response(null, { status: 204 }) };
@@ -37,7 +48,7 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", health: "ok" });
+  Object.assign(wire, { me: "ok", reply: () => page([]), calls: [] });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -47,6 +58,46 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
 });
+
+type Schemas = components["schemas"];
+const ID = "0190a3c2-7b1e-7000-8000-000000000001";
+
+function play(
+  id: string,
+  startedAt: string,
+  localDate: string,
+  title: string | null,
+): Schemas["EventOut"] {
+  return {
+    id,
+    started_at: startedAt,
+    local_date: localDate,
+    service: "spotify",
+    duration_basis: "measured",
+    duration_ms: 192_000,
+    length_ms: null,
+    item: title === null ? null : {
+      id: ID,
+      service: "spotify",
+      kind: "track",
+      title,
+      detail: { album: "never shown" },
+      creators: [
+        { id: ID, kind: "artist", name: "Nina", role: "artist" },
+        { id: ID, kind: "artist", name: "Nina", role: "album-artist" },
+      ],
+    },
+  };
+}
+
+const page = (items: Schemas["EventOut"][], next_cursor: string | null = null) => ({
+  items,
+  next_cursor,
+  timezone: "America/Los_Angeles",
+});
+
+const clickByText = (text: string) =>
+  act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click());
 
 const form = () => host.querySelectorAll("form").length;
 
@@ -98,16 +149,66 @@ it("shows an outage at load as a notice, never the form", async () => {
 
 it("keeps the screen through a failed re-check, and ends the session on a screen's 401", async () => {
   open("/");
-  await shows("API status: ok");
+  await shows("No plays have been recorded yet");
 
   wire.me = "down";
   await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.session }));
   await turn();
   expect(queryClient.getQueryState(queryKeys.session)?.status).toBe("error");
-  expect(host.textContent).toContain("API status: ok");
+  expect(host.textContent).toContain("No plays have been recorded yet");
 
-  Object.assign(wire, { me: "401", health: "401" });
-  await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.health }));
+  Object.assign(wire, { me: "401", reply: () => "401" });
+  await act(() => queryClient.invalidateQueries({ queryKey: ["timeline"] }));
   await shows("Password");
   expect(form()).toBe(1);
+});
+
+it("pages by the cursor, keeps its rows when a page fails, and heads a day once", async () => {
+  wire.reply = (_path, query) =>
+    query.cursor === undefined
+      ? page(
+          [
+            play("a", "2026-10-06T03:30:00Z", "2026-10-05", "Song A"),
+            play("b", "2026-10-06T02:00:00Z", "2026-10-05", null),
+          ],
+          "c1",
+        )
+      : page([play("c", "2026-10-06T01:00:00Z", "2026-10-05", "Song C")]);
+  open("/timeline");
+  await shows("Song A");
+  expect(host.textContent).toContain("20:30");
+  expect(host.textContent).toContain("Unidentified play");
+  expect(host.textContent).not.toContain("never shown");
+  expect(host.querySelector("li")!.textContent!.match(/Nina/g)).toHaveLength(1);
+
+  const real = wire.reply;
+  wire.reply = () => "down";
+  await clickByText("Load more");
+  await shows("Could not reach the server");
+  expect(host.querySelectorAll("li")).toHaveLength(2);
+
+  wire.reply = real;
+  await clickByText("Retry");
+  await shows("Song C");
+  expect(wire.calls.at(-1)!.query.cursor).toBe("c1");
+  expect(host.querySelectorAll("li")).toHaveLength(3);
+  expect(host.querySelectorAll("h3")).toHaveLength(1);
+  expect(host.textContent).not.toContain("Load more");
+});
+
+it("sends the URL's filters, and a changed filter, with the request", async () => {
+  open("/timeline?service=youtube&kind=nonsense");
+  await shows("No plays match these filters");
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/events",
+    query: { service: "youtube", cursor: undefined },
+  });
+
+  const select = host.querySelector<HTMLSelectElement>("#f-kind")!;
+  act(() => {
+    select.value = "video";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await turn();
+  expect(wire.calls.at(-1)!.query).toMatchObject({ service: "youtube", kind: "video" });
 });

@@ -1,9 +1,9 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
-import { Health } from "./routes/Health";
 import { NotFound } from "./routes/NotFound";
 import { SignIn } from "./routes/SignIn";
 import { SignedInLayout } from "./routes/SignedInLayout";
+import { Timeline } from "./routes/Timeline";
 
 /**
  * The routed shell. The API answers only under `/api`, so this app owns every other path.
@@ -15,7 +15,8 @@ export function App() {
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
       <Route element={<SignedInLayout />}>
-        <Route index element={<Health />} />
+        <Route index element={<Navigate to="/timeline" replace />} />
+        <Route path="/timeline" element={<Timeline />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
