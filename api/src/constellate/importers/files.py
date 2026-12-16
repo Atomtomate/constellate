@@ -59,6 +59,12 @@ def iter_export_files(
         yield path.name, partial(_read_file, path)
 
 
+def _why(error: Exception) -> str:
+    # A RuntimeError is about the configuration, the size cap or an encrypted zip, so its text is
+    # safe to show; any other error could quote the record it failed on.
+    return str(error) if type(error) is RuntimeError else type(error).__name__
+
+
 class Report(Protocol):
     """What storing one file says of itself; its ``str`` is printed after the file's name."""
 
@@ -70,12 +76,14 @@ def import_files(
     patterns: Sequence[str],
     store: Callable[[bytes, str], Report],
     reoffered: Callable[[int], None],
+    unreadable: Callable[[str], None],
 ) -> int:
     """Store every file at the path, printing a line for each; 1 if one failed or none matched.
 
     ``store(data, sha256_hex)`` runs the ingest. ``reoffered(files)`` is called once, when every
-    file was already imported. What is printed is counts, never a record's content or the text
-    of an error that could hold some.
+    file was already imported; ``unreadable(error)`` for each file that could not be read, since no
+    ingest ran to record that. What is printed or passed on is never a record's content or the
+    text of an error that could hold some.
     """
     if not path.exists():
         print("No such path.", file=sys.stderr)
@@ -85,20 +93,22 @@ def import_files(
         for name, read in iter_export_files(path, patterns):
             found += 1
             try:
-                data = read()
+                try:
+                    data = read()
+                except Exception as error:
+                    unreadable(f"{name}: {_why(error)}")
+                    raise
                 report = store(data, hashlib.sha256(data).hexdigest())
             except Exception as error:
                 failed += 1
-                # A RuntimeError is about the configuration, the size cap or an encrypted zip, so
-                # its text is safe to show; any other error could quote the record it failed on.
-                why = str(error) if type(error) is RuntimeError else type(error).__name__
-                print(f"{name}: failed ({why})", file=sys.stderr)
+                print(f"{name}: failed ({_why(error)})", file=sys.stderr)
                 continue
             known += report.already_imported
             print(f"{name}: {report}")
     except (OSError, zipfile.BadZipFile) as error:
         failed += 1
-        print(f"{path.name}: unreadable ({type(error).__name__})", file=sys.stderr)
+        print(f"{path.name}: unreadable ({_why(error)})", file=sys.stderr)
+        unreadable(f"{path.name}: {_why(error)}")
     if not found and not failed:
         print(f"No file matching {', '.join(patterns)} found.", file=sys.stderr)
         return 1

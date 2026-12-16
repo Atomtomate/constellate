@@ -12,7 +12,7 @@ from pathlib import Path
 from constellate.db import SessionLocal
 from constellate.importers.files import import_files
 from constellate.logging_config import configure_logging
-from constellate.services.ingest import RunSummary, ingest, record_reoffer
+from constellate.services.ingest import RunSummary, ingest, record_reoffer, record_unreadable
 from constellate.sources.youtube_takeout import YoutubeTakeoutFile
 
 DEFAULT_MEMBER = "watch-history.json"
@@ -28,6 +28,13 @@ def _reoffered(files: int) -> None:
         record_reoffer(session, key=YoutubeTakeoutFile.key, files=files)
 
 
+def _unreadable(error: str) -> None:
+    with SessionLocal() as session:
+        record_unreadable(
+            session, key=YoutubeTakeoutFile.key, service=YoutubeTakeoutFile.service, error=error
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Import the history at the path; returns 1 if it failed or was not found."""
     configure_logging()
@@ -40,7 +47,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"account's language (default {DEFAULT_MEMBER}); request the Takeout as JSON, not HTML",
     )
     args = parser.parse_args(argv)
-    return import_files(args.path, (args.member,), _store, _reoffered)
+    return import_files(args.path, (args.member,), _store, _reoffered, _unreadable)
 
 
 if __name__ == "__main__":

@@ -78,22 +78,13 @@ def ingest(
     ``ok`` run already imported returns that run's summary before the adapter is asked for
     anything; a ``partial`` or ``failed`` one is read again.
     """
-    owner_id = settings.owner_id
-    if owner_id is None:
-        raise RuntimeError("CONSTELLATE_OWNER_ID is not set; the log has no owner to stamp")
-    source = source_repo.get_or_create_source(
-        session, owner_id=owner_id, key=adapter.key, service=adapter.service
-    )
-    if source.owner_id != owner_id:
-        raise RuntimeError(
-            f"source {adapter.key!r} belongs to another owner than CONSTELLATE_OWNER_ID"
-        )
+    source = _owned_source(session, adapter.key, adapter.service)
     if file_sha256 is not None:
         done = source_repo.find_ok_run_by_hash(session, source.id, file_sha256)
         if done is not None:
             return RunSummary(done.id, RunOutcome.OK, done.counts or {}, True)
     run = source_repo.start_run(
-        session, source, owner_id=owner_id, started_at=_now(), file_sha256=file_sha256
+        session, source, owner_id=source.owner_id, started_at=_now(), file_sha256=file_sha256
     )
     session.commit()
 
@@ -139,6 +130,37 @@ def record_reoffer(session: Session, *, key: str, files: int) -> None:
     counts = {"new": 0, "already_imported": files}
     source_repo.finish_run(session, run, finished_at=now, outcome=RunOutcome.OK, counts=counts)
     session.commit()
+
+
+def record_unreadable(session: Session, *, key: str, service: str, error: str) -> None:
+    """Leave a ``failed`` run for a file whose bytes could not be had, so the owner can see it.
+
+    It carries no hash, there being no bytes to take one of, so a good copy of the file is new.
+    The caller answers for ``error`` holding none of the file's content. Commits.
+    """
+    source = _owned_source(session, key, service)
+    now = _now()
+    run = source_repo.start_run(session, source, owner_id=source.owner_id, started_at=now)
+    source_repo.finish_run(
+        session,
+        run,
+        finished_at=now,
+        outcome=RunOutcome.FAILED,
+        counts={},
+        error=error[:MAX_ERROR_CHARS],
+    )
+    session.commit()
+
+
+def _owned_source(session: Session, key: str, service: str) -> Source:
+    """The source, created on first use; a RuntimeError if the log has no owner or another."""
+    owner_id = settings.owner_id
+    if owner_id is None:
+        raise RuntimeError("CONSTELLATE_OWNER_ID is not set; the log has no owner to stamp")
+    source = source_repo.get_or_create_source(session, owner_id=owner_id, key=key, service=service)
+    if source.owner_id != owner_id:
+        raise RuntimeError(f"source {key!r} belongs to another owner than CONSTELLATE_OWNER_ID")
+    return source
 
 
 def _now() -> datetime:
