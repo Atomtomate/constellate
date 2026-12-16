@@ -14,13 +14,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from constellate.db import SessionLocal
-from constellate.logging_config import configure_logging
 from constellate.services.export import exported_events
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Write every exportable event to the path; returns 1 if it could not."""
-    configure_logging()
     parser = argparse.ArgumentParser(
         prog="python -m constellate.export",
         description=(

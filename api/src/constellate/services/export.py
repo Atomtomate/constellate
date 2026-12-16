@@ -11,7 +11,8 @@ so that two refs merged into one item stay visibly one. ``raw`` is the source's 
 which is what a later importer reads back.
 
 Left out on purpose: every live observation, and each event only live sources saw, until a
-Spotify export covers it (``docs/02-domain-model.md`` §4); the catalogue cache; ingest runs
+Spotify export covers it (``docs/02-domain-model.md`` §4); creator refs, and an item's refs that
+none of its observations here names; the catalogue cache; ingest runs
 and cursors, which are this database's bookkeeping; sign-in sessions; and the owner id, there
 being one owner.
 """

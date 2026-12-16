@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from constellate import export as command
 from constellate.config import settings
-from constellate.domain.vocab import DurationBasis
+from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 from constellate.importers import spotify_export as importer
 from constellate.models import CatalogueCache, Event, Observation
 from constellate.models.cache import CacheStatus
@@ -32,7 +32,7 @@ def _store(monkeypatch, session_factory):
     monkeypatch.setattr(settings, "owner_id", OWNER)
     for module in (command, importer):
         monkeypatch.setattr(module, "SessionLocal", session_factory)
-        monkeypatch.setattr(module, "configure_logging", lambda: None)  # once per process
+    monkeypatch.setattr(importer, "configure_logging", lambda: None)  # once per process
 
 
 def export(path, capsys) -> tuple[int, str, str]:
@@ -125,15 +125,26 @@ def test_live_observations_and_catalogue_facts_are_left_out(session, tmp_path, c
 
 def test_text_and_instants_survive_one_line_per_event_with_lf_ends(session, tmp_path, capsys):
     title = 'He said "hi"\nthen \\ left: \u00e5\u00e4\u00f6 \u65e5\u672c\u8a9e \U0001f600'
-    item = make_item(session, title=title, detail={"album": "\u00c6ther\nlines"})
-    creator = make_creator(session, name='Bj\u00f6rk "B"')
-    make_link(session, item_id=item.id, creator_id=creator.id)
-    ref = make_ref(session, item_id=item.id)
+    item = make_item(
+        session, kind=ItemKind.VIDEO, title=title, detail={"album": "\u00c6ther\nlines"}
+    )
+    creator = make_creator(session, kind=CreatorKind.CHANNEL, name='Bj\u00f6rk "B"')
+    make_link(session, item_id=item.id, creator_id=creator.id, role=CreatorRole.CHANNEL)
+    ref = make_ref(session, item_id=item.id, namespace="youtube:video", value="v1")
     source = make_source(session, key="youtube-takeout")
     for n in range(2):
         at = T0 + dt.timedelta(seconds=n, microseconds=123456 if n else 0)
-        event = make_event(session, item_id=item.id, started_at=at)
-        observe(session, event, source, item_ref_id=ref.id, ended_at=at, raw={"t": title})
+        event = make_event(session, service="youtube", item_id=item.id, started_at=at)
+        observe(
+            session,
+            event,
+            source,
+            record_key=f"key-{n}",
+            item_ref_id=ref.id,
+            ended_at=at + dt.timedelta(seconds=2),
+            duration_ms=2000,
+            raw={"t": title},
+        )
     session.commit()
 
     out = tmp_path / "log.jsonl"
@@ -142,16 +153,36 @@ def test_text_and_instants_survive_one_line_per_event_with_lf_ends(session, tmp_
     assert b"\r" not in data and data.count(b"\n") == 2 and data.endswith(b"\n")
     assert b"\\u" not in data and "\U0001f600".encode() in data
     first, second = lines_of(out)
-    assert first["item"]["title"] == title and first["observations"][0]["raw"] == {"t": title}
-    assert first["item"]["detail"] == {"album": "\u00c6ther\nlines"}
-    assert first["item"]["creators"][0]["name"] == 'Bj\u00f6rk "B"'
-    assert first["observations"][0]["item_ref"] == {"namespace": ref.namespace, "value": ref.value}
-    assert (first["started_at"], second["started_at"]) == (
-        "2026-01-01T12:00:00Z",
-        "2026-01-01T12:00:01.123456Z",
-    )
-    assert second["observations"][0]["ended_at"] == "2026-01-01T12:00:01.123456Z"
-    assert set(first) == set(second)
+    assert first["started_at"] == "2026-01-01T12:00:00Z"
+    # The whole line, so a field the format promises cannot go missing unnoticed.
+    assert second == {
+        "id": str(event.id),
+        "service": "youtube",
+        "started_at": "2026-01-01T12:00:01.123456Z",
+        "duration_ms": 1000,
+        "duration_basis": "measured",
+        "item": {
+            "id": str(item.id),
+            "kind": "video",
+            "title": title,
+            "detail": {"album": "\u00c6ther\nlines"},
+            "creators": [
+                {"id": str(creator.id), "kind": "channel", "name": creator.name, "role": "channel"}
+            ],
+        },
+        "observations": [
+            {
+                "source": "youtube-takeout",
+                "record_key": "key-1",
+                "item_ref": {"namespace": "youtube:video", "value": "v1"},
+                "started_at": "2026-01-01T12:00:01.123456Z",
+                "ended_at": "2026-01-01T12:00:03.123456Z",
+                "duration_ms": 2000,
+                "duration_basis": "measured",
+                "raw": {"t": title},
+            }
+        ],
+    }
 
 
 def test_an_empty_log_writes_an_empty_file(tmp_path, capsys):
