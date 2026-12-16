@@ -20,7 +20,9 @@ function Counts({ title, counts }: { title: string; counts: Record<string, numbe
 /** `/sources`: whether capture works, one card per source, a failing one marked. */
 export function Sources() {
   const sources = useSources();
-  const now = Date.now();
+  // The last answer's own time, not the clock's: reading it makes every refresh render, so an
+  // age moves on even when the answer is the same, as a stopped poller's is.
+  const now = sources.dataUpdatedAt;
   const { items, timezone } = sources.data ?? { items: [], timezone: "UTC" };
   return (
     <>

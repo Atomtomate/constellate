@@ -28,9 +28,9 @@ describe("parseFilters", () => {
 });
 
 describe("toSearch", () => {
-  it("writes one order, skipping what is unset, and round-trips", () => {
+  it("skips what is unset, and round-trips", () => {
     const filters = { item_id: ID, kind: "track" as const, service: "spotify", since: undefined };
-    expect(toSearch(filters).toString()).toBe(`service=spotify&kind=track&item_id=${ID}`);
+    expect(toSearch(filters).has("since")).toBe(false);
     expect(parseFilters(toSearch(filters))).toEqual({
       service: "spotify",
       kind: "track",

@@ -62,14 +62,7 @@ export function parseFilters(params: URLSearchParams): Filters {
   return filters;
 }
 
-const ORDER = ["service", "kind", "since", "until", "creator_id", "item_id"] as const;
-
-/** The filters in force as a query string, in one order, so a link and the URL agree. */
+/** The filters in force as a query string. */
 export function toSearch(filters: Filters): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const key of ORDER) {
-    const value = filters[key];
-    if (value !== undefined) params.set(key, value);
-  }
-  return params;
+  return new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined));
 }

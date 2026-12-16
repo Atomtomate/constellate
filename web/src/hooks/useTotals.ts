@@ -16,6 +16,9 @@ export function usePeriodTotals(bucket: "day" | "week" | "month", filters: Total
   });
 }
 
+/** How long a ranking is: the API has no pages here, so the screen says where it stops. */
+export const RANKING_LIMIT = 50;
+
 /** `GET /totals/creators` or `/totals/items`: a ranking, in the order the API ranked it. */
 export function useSubjectTotals(
   subject: "creators" | "items",
@@ -25,7 +28,7 @@ export function useSubjectTotals(
   return useQuery({
     queryKey: ["totals", subject, sort, filters],
     queryFn: async () => {
-      const params = { params: { query: { sort, ...filters } } };
+      const params = { params: { query: { sort, limit: RANKING_LIMIT, ...filters } } };
       return unwrap(
         subject === "creators"
           ? await api.GET("/totals/creators", params)

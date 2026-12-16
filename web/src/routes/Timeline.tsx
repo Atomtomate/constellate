@@ -36,13 +36,8 @@ export function Timeline() {
           ),
       )}
       {timeline.isPending && <p>Loading&hellip;</p>}
-      {timeline.isError && (
-        <ErrorNotice
-          error={timeline.error}
-          onRetry={() =>
-            void (timeline.isFetchNextPageError ? timeline.fetchNextPage() : timeline.refetch())
-          }
-        />
+      {timeline.isError && !timeline.isFetchNextPageError && (
+        <ErrorNotice error={timeline.error} onRetry={() => void timeline.refetch()} />
       )}
       {timeline.data && days.length === 0 && (
         <p>{filtered ? "No plays match these filters." : "No plays have been recorded yet."}</p>
@@ -79,6 +74,9 @@ export function Timeline() {
           </ul>
         </section>
       ))}
+      {timeline.isFetchNextPageError && (
+        <ErrorNotice error={timeline.error} onRetry={() => void timeline.fetchNextPage()} />
+      )}
       {timeline.hasNextPage && (
         <button
           type="button"

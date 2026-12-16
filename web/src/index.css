@@ -135,6 +135,12 @@ form button {
   overflow-wrap: anywhere;
 }
 
+.card h3 a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .failing {
   border-color: #b00020;
   border-width: 2px;

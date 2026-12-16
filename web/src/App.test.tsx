@@ -55,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   host.remove();
 });
@@ -110,6 +111,21 @@ const subjects = (omitted_count: number) => ({
     },
   ],
 });
+
+const total = (id: string, label: string) => ({
+  id,
+  label,
+  event_count: 9,
+  measured_ms: 60_000,
+  estimated_ms: 120_000,
+  upper_bound_ms: 180_000,
+  unknown_count: 4,
+});
+
+const refetch = async (key: string) => {
+  await act(() => queryClient.invalidateQueries({ queryKey: [key] }));
+  await turn();
+};
 
 const clickByText = (text: string) =>
   act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click());
@@ -201,6 +217,10 @@ it("pages by the cursor, keeps its rows when a page fails, and heads a day once"
   await clickByText("Load more");
   await shows("Could not reach the server");
   expect(host.querySelectorAll("li")).toHaveLength(2);
+  // Beside the button that failed, not above a list that has scrolled it off a phone.
+  const last = [...host.querySelectorAll("li")].at(-1)!;
+  const notice = host.querySelector('[role="alert"]')!;
+  expect(last.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
   wire.reply = real;
   await clickByText("Retry");
@@ -258,8 +278,68 @@ it("says where an undated period list starts, and claims no more when it is empt
   wire.reply = () => ({ bucket: "week", items: [], timezone: "UTC" });
   open("/totals?group=week");
   await shows("No plays in this range");
-  expect(host.textContent).toContain("from 30 weeks back");
+  expect(wire.calls.at(-1)).toEqual({ path: "/totals/periods", query: { bucket: "week" } });
+  expect(host.textContent).toContain("starts 30 weeks before today");
   expect(host.textContent).not.toContain("recorded yet");
+});
+
+it("counts an undated start back from the end date when there is one", async () => {
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  open("/totals?until=2025-01-31");
+  await shows("starts 30 days before the end date");
+});
+
+it("asks the ranking the URL describes, shows each figure as its own, keeps the group", async () => {
+  wire.reply = () => ({ items: [total(ID, "Song")], omitted_count: 0 });
+  open("/totals?group=items&sort=plays&kind=track&until=2026-10-31");
+  await shows("Song");
+  const query = { sort: "plays", limit: 50, kind: "track", until: "2026-10-31" };
+  expect(wire.calls.at(-1)).toEqual({ path: "/totals/items", query });
+  expect(host.querySelector("h3 a")!.getAttribute("href")).toBe(
+    `/timeline?kind=track&until=2026-10-31&item_id=${ID}`,
+  );
+  expect([...host.querySelectorAll("dd")].map((dd) => dd.textContent)).toEqual([
+    "9",
+    "1:00",
+    "about 2:00",
+    "up to 3:00",
+    "4 plays",
+  ]);
+  expect(host.textContent).not.toContain("top 50");
+
+  const select = host.querySelector<HTMLSelectElement>("#f-service")!;
+  act(() => {
+    select.value = "youtube";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await turn();
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/totals/items",
+    query: { ...query, service: "youtube" },
+  });
+});
+
+it("says when a ranking is cut, and keeps its rows through a failed refresh", async () => {
+  const rows = Array.from({ length: 50 }, (_, n) => total(`id-${n}`, `Song ${n}`));
+  wire.reply = () => ({ items: rows, omitted_count: 0 });
+  open("/totals?group=items");
+  await shows("This list stops at the top 50.");
+
+  wire.reply = () => "down";
+  await refetch("totals");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(host.querySelectorAll("li")).toHaveLength(50);
+});
+
+it("keeps the periods through a failed refresh", async () => {
+  const items = [{ ...total("", ""), period_start: "2026-10-01" }];
+  wire.reply = () => ({ bucket: "month", items, timezone: "UTC" });
+  open("/totals?group=month");
+  await shows("October 2026");
+  wire.reply = () => "down";
+  await refetch("totals");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(host.textContent).toContain("October 2026");
 });
 
 it("does not call the log empty when a ranking only left its plays out", async () => {
@@ -276,7 +356,7 @@ it("links a total's row to the timeline with its filters, and says what it left 
   await shows("Nina");
   expect(wire.calls.at(-1)).toEqual({
     path: "/totals/creators",
-    query: { sort: "time", service: "spotify", since: "2026-10-01" },
+    query: { sort: "time", limit: 50, service: "spotify", since: "2026-10-01" },
   });
   expect(host.querySelector("h3 a")!.getAttribute("href")).toBe(
     `/timeline?service=spotify&since=2026-10-01&creator_id=${ID}`,
@@ -286,7 +366,21 @@ it("links a total's row to the timeline with its filters, and says what it left 
   expect(host.textContent).toContain("1 play");
 });
 
-it("shows a source never run beside one that failed", async () => {
+it("ages a source by the last answer, even when the answer did not change", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-05T12:05:00Z") });
+  const source = { key: "lf", service: "spotify", last_run: null, recent_runs: [] };
+  wire.reply = () => ({
+    timezone: "UTC",
+    items: [{ ...source, last_success_at: "2026-10-05T12:00:00Z" }],
+  });
+  open("/sources");
+  await shows("5 min ago");
+  vi.setSystemTime(Date.parse("2026-10-05T20:05:00Z"));
+  await refetch("sources");
+  expect(host.textContent).toContain("8 h ago");
+});
+
+it("shows a source never run beside one that failed and one that ended partial", async () => {
   const source = (key: string, service: string, last_run: Schemas["RunOut"] | null) => ({
     key,
     service,
@@ -307,17 +401,28 @@ it("shows a source never run beside one that failed", async () => {
         counts: { new: 0 },
         dropped: { no_track: 2 },
       }),
+      source("tk", "youtube", {
+        id: ID,
+        started_at: "2026-10-05T12:00:00Z",
+        finished_at: "2026-10-05T12:00:05Z",
+        outcome: "partial",
+        error: null,
+        counts: { rejected: 1 },
+        dropped: {},
+      }),
     ],
   });
   open("/sources");
   await shows("quota exceeded");
   const cards = [...host.querySelectorAll("li")];
-  expect(cards).toHaveLength(2);
+  expect(cards).toHaveLength(3);
   expect(cards[0].textContent).toContain("Never run");
   expect(cards[1].textContent).toContain("lastfm");
   expect(cards[1].textContent).toContain("Failed");
   expect(cards[1].textContent).toContain("no_track: 2");
   expect(cards[1].className).toContain("failing");
+  expect(cards[2].textContent).toContain("Partial");
+  expect(cards[2].className).toContain("failing");
 });
 
 it("marks the current screen in the nav", async () => {

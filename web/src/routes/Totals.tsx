@@ -3,7 +3,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { FilterBar } from "../components/FilterBar";
 import { TotalFigures } from "../components/TotalFigures";
-import { usePeriodTotals, useSubjectTotals, type TotalsFilters } from "../hooks/useTotals";
+import {
+  RANKING_LIMIT,
+  usePeriodTotals,
+  useSubjectTotals,
+  type TotalsFilters,
+} from "../hooks/useTotals";
 import { parseFilters, toSearch } from "../lib/filters";
 import { formatPeriod } from "../lib/format";
 
@@ -72,13 +77,19 @@ function Periods({
   filters: TotalsFilters;
 }) {
   const totals = usePeriodTotals(bucket, filters);
-  if (totals.isPending) return <p>Loading&hellip;</p>;
-  if (totals.isError) {
-    return <ErrorNotice error={totals.error} onRetry={() => void totals.refetch()} />;
-  }
+  const failed = totals.isError && (
+    <ErrorNotice error={totals.error} onRetry={() => void totals.refetch()} />
+  );
+  if (!totals.data) return failed || <p>Loading&hellip;</p>;
   return (
     <>
-      {!filters.since && <p>No start date is set, so this list starts from 30 {bucket}s back.</p>}
+      {failed}
+      {!filters.since && (
+        <p>
+          No start date is set, so this list starts 30 {bucket}s before{" "}
+          {filters.until ? "the end date" : "today"}.
+        </p>
+      )}
       {/* Never "none recorded yet" on this screen: plays can exist that a list leaves out. */}
       {totals.data.items.length === 0 && <p>No plays in this range.</p>}
       <ul className="rows">
@@ -103,14 +114,16 @@ function Subjects({
   filters: TotalsFilters;
 }) {
   const totals = useSubjectTotals(subject, sort, filters);
-  if (totals.isPending) return <p>Loading&hellip;</p>;
-  if (totals.isError) {
-    return <ErrorNotice error={totals.error} onRetry={() => void totals.refetch()} />;
-  }
+  const failed = totals.isError && (
+    <ErrorNotice error={totals.error} onRetry={() => void totals.refetch()} />
+  );
+  if (!totals.data) return failed || <p>Loading&hellip;</p>;
   const { items, omitted_count } = totals.data;
   const filterKey = subject === "creators" ? "creator_id" : "item_id";
   return (
     <>
+      {failed}
+      {items.length === RANKING_LIMIT && <p>This list stops at the top {RANKING_LIMIT}.</p>}
       {omitted_count > 0 && (
         <p>
           Not in this list: {omitted_count}{" "}
