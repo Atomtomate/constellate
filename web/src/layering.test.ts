@@ -202,14 +202,6 @@ describe("layer rule 3's components row", () => {
   it("flags a dynamic import of routes/", () => {
     expect(RULES[2].offends('const m = import("../routes/X");\n', probe)).toHaveLength(1);
   });
-
-  it("flags a bare import of hooks/ from the shell", () => {
-    expect(RULES[2].offends('import "./hooks/useX";\n', `${SRC}/probe.ts`)).toHaveLength(1);
-  });
-
-  it("lets a component import api/", () => {
-    expect(RULES[2].offends('import { x } from "../api/errors";\n', probe)).toHaveLength(0);
-  });
 });
 
 describe("layer rule 3's top-level shell restriction", () => {

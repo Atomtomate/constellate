@@ -15,7 +15,11 @@ export function SignedInLayout() {
 
   switch (session.status) {
     case "pending":
-      return <p className="narrow">Checking session&hellip;</p>;
+      return (
+        <main className="narrow">
+          <p>Checking session&hellip;</p>
+        </main>
+      );
     case "signed-out":
       return (
         <Navigate

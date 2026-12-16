@@ -6,13 +6,14 @@ import { isUnauthenticated, unwrap } from "../api/errors";
 import { queryKeys } from "../api/queryKeys";
 import { watchSessionExpiry } from "../api/sessionExpiry";
 
-/** What the rest of the client needs to know about the session; `unavailable` is any failure but 401. */
+/** `unavailable` is any failure but a 401 while no session is known yet. */
 type SessionStatus = "pending" | "signed-in" | "signed-out" | "unavailable";
 
 /**
- * `GET /me`, and the one place the session is decided. An outage is `unavailable`, never
- * `signed-out`, so it cannot bounce a signed-in owner to the form. Mount it once, in the
- * signed-in layout: it also starts `watchSessionExpiry` for the whole app.
+ * `GET /me`, and the one place the session is decided. An outage never reads as
+ * `signed-out`, and a known session outlives a failed re-check, so a phone waking before its
+ * network keeps its screen. Mount it once, in the signed-in layout: it also starts
+ * `watchSessionExpiry` for the whole app.
  */
 export function useSession() {
   const queryClient = useQueryClient();
@@ -23,12 +24,12 @@ export function useSession() {
     queryFn: async () => unwrap(await api.GET("/me")),
     retry: false,
   });
-  const status: SessionStatus = query.isPending
-    ? "pending"
-    : query.isSuccess
+  const status: SessionStatus = isUnauthenticated(query.error)
+    ? "signed-out"
+    : query.data
       ? "signed-in"
-      : isUnauthenticated(query.error)
-        ? "signed-out"
+      : query.isPending
+        ? "pending"
         : "unavailable";
   return { status, error: query.error, refetch: query.refetch };
 }

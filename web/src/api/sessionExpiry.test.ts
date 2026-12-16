@@ -1,12 +1,15 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./errors";
 import { queryKeys } from "./queryKeys";
 import { watchSessionExpiry } from "./sessionExpiry";
 
 const unauthenticated = () => new ApiError({ code: "unauthenticated", message: "no session" });
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => vi.advanceTimersByTimeAsync(20);
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
 
 /** A client with a watched, observed session query whose answers are scripted by `answers`. */
 function setup(answers: Array<"ok" | "401">) {

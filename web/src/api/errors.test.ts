@@ -64,12 +64,7 @@ describe("describeError", () => {
     });
   });
 
-  it("falls through to the server's message for a code it has no wording for", () => {
-    const error = new ApiError({ code: "unexpected_response", message: "Bad Gateway" });
-    expect(describeError(error).message).toBe("Bad Gateway");
-  });
-
-  it("passes the request id through", () => {
+  it("passes the server's message and the request id through", () => {
     const error = new ApiError({ code: "not_found", message: "gone", requestId: "r-9" });
     expect(describeError(error)).toEqual({ message: "gone", requestId: "r-9" });
   });

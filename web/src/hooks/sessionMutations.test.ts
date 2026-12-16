@@ -40,8 +40,6 @@ describe("session mutations", () => {
   });
 
   it("forgets the finished session's 401 on sign-in, so the guard does not act on it", async () => {
-    // A session that was live and then ended keeps its data and the 401. Only marked stale, it
-    // still read as signed out when the layout mounted, and a second sign-in bounced back.
     await queryClient
       .fetchQuery({
         queryKey: queryKeys.session,

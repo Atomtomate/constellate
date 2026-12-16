@@ -134,21 +134,9 @@ export function isUnauthenticated(error: unknown): boolean {
   return error instanceof ApiError && error.code === "unauthenticated";
 }
 
-/**
- * What a screen shows for a failed call. Switches on `code` with a `default`, because the
- * class stands in for responses that never were envelopes; anything that is not an
- * `ApiError` is a fetch that got no answer at all.
- */
+/** What a screen shows for a failed call; no `ApiError` means the fetch got no answer at all. */
 export function describeError(error: unknown): { message: string; requestId: string | null } {
-  if (!(error instanceof ApiError)) {
-    return { message: "Could not reach the server", requestId: null };
-  }
-  switch (error.code) {
-    case "unauthenticated":
-      return { message: "You are not signed in", requestId: error.requestId };
-    case "internal_error":
-      return { message: "The server hit an error", requestId: error.requestId };
-    default:
-      return { message: error.message, requestId: error.requestId };
-  }
+  return error instanceof ApiError
+    ? { message: error.message, requestId: error.requestId }
+    : { message: "Could not reach the server", requestId: null };
 }

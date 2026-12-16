@@ -4,8 +4,7 @@
  * constant makes the mismatch a compile error rather than a missed refresh.
  *
  * Decision 4 (impl-director.md): this file exists from the scaffold so the layer test can
- * walk it, which is why `health` is here although one hook reads it. `session` is shared by
- * the hook that reads it and `sessionExpiry`, which invalidates it.
+ * walk it, which is why `health` is here although one hook reads it.
  */
 
 /** Shared query keys, one property per endpoint family. */

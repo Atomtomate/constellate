@@ -1,5 +1,4 @@
-/* Phone-first: written for 360-430 px, widened once at 48rem. Touch targets are 44 px and
-   inputs 16 px, below which iOS zooms the page on focus. */
+/* Phone-first: the target device is web/README.md's. */
 
 *,
 *::before,
@@ -15,8 +14,7 @@ body {
 
 main,
 .bar,
-.notice,
-p.narrow {
+.notice {
   padding: 0 1rem;
 }
 
@@ -65,8 +63,7 @@ form button {
 
 @media (min-width: 48rem) {
   main,
-  .bar,
-  p.narrow {
+  .bar {
     max-width: 48rem;
     margin-inline: auto;
   }

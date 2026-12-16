@@ -19,7 +19,7 @@ export function signOutOptions(queryClient: QueryClient) {
   };
 }
 
-/** `POST /auth/logout`; success and "already signed out" both end as `GET /me` answering 401. */
+/** `POST /auth/logout`, after which the session is asked for again. */
 export function useSignOut() {
   return useMutation(signOutOptions(useQueryClient()));
 }
