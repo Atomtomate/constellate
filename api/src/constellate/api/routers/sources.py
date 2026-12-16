@@ -36,7 +36,9 @@ class SourceStatus(BaseModel):
         description="When a run last ended ok; may be older than every recent run"
     )
     last_run: RunOut | None = Field(description="The newest run, null for a source never run")
-    recent_runs: list[RunOut] = Field(description="Up to 10 runs, newest first")
+    recent_runs: list[RunOut] = Field(
+        description=f"Up to {source_status.RECENT_RUNS} runs, newest first"
+    )
 
 
 class SourcesResponse(BaseModel):

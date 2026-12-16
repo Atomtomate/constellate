@@ -574,7 +574,7 @@
             "title": "Last Success At"
           },
           "recent_runs": {
-            "description": "Up to 10 runs, newest first",
+            "description": "Up to 30 runs, newest first",
             "items": {
               "$ref": "#/components/schemas/RunOut"
             },

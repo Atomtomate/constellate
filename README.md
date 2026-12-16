@@ -23,6 +23,31 @@ again?*
 [docs/adr/](docs/adr/) holds the decisions. [docs/investigations/](docs/investigations/)
 holds parked research.
 
+## First run
+
+Needs Docker, Python 3.13 and Node 24. Written for Windows; elsewhere `py -3.13` is `python3.13`
+and the venv's programs are in `.venv/bin/`. If a Postgres already runs on port 5432, skip the first
+line and follow `infra/README.md`. The last two print what `api/.env` wants; make the id only once.
+
+```
+docker compose up -d --wait
+cd api
+py -3.13 -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/alembic upgrade head
+.venv/Scripts/python -c "import uuid; print(uuid.uuid4())"
+.venv/Scripts/python -m constellate.sessions hash-password
+```
+
+```
+CONSTELLATE_OWNER_ID=<the id>
+CONSTELLATE_PASSWORD_HASH=<the hash>
+CONSTELLATE_COOKIE_SECURE=false
+```
+
+Start the API from `api/` with `.venv/Scripts/uvicorn constellate.main:app`. In a second shell, from
+`web/`, run `npm install`, then `npm run dev`, and sign in at http://localhost:5173.
+
 ## How work happens here
 
 A shared fleet of Claude Code agents, mounted at `.claude/agents/` and told about this

@@ -315,15 +315,15 @@ def test_sources_never_run_failing_and_running_with_the_dropped_split(client, se
     assert (ok["counts"], ok["dropped"], ok["error"]) == ({"seen": 3}, {}, None)
 
 
-def test_a_source_keeps_ten_runs(client, session_factory):
+def test_a_source_keeps_the_runs_of_a_whole_export(client, session_factory):
     def build(s):
         source = make_source(s)
-        for n in range(12):
+        for n in range(32):
             make_run(s, source_id=source.id, started_at=T0 + dt.timedelta(minutes=n))
 
     seed(session_factory, build)
     [source] = client.get("/sources").json()["items"]
-    assert len(source["recent_runs"]) == 10
+    assert len(source["recent_runs"]) == 30
 
 
 def test_a_mistyped_zone_stops_the_process_at_start():
