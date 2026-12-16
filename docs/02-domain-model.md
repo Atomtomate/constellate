@@ -334,8 +334,11 @@ services.** The owner chose no cross-service merging on 2026-09-23, with
 - **A Last.fm scrobble names a track by title and artist only**, so its ref is a name ref,
   `lastfm:track`. That ref points at the item an export already named with the same title and
   album artist, when exactly one did, and otherwise at a stand-in item. When the export arrives,
-  precedence gives the event the export's item, and a stand-in left with nothing is deleted. A
-  name ref never re-points a URI ref, so no two Spotify items are ever merged on a name.
+  precedence gives the event the export's item. The name ref moves there too, if that is still the
+  one item of the name, and takes its other scrobbles with it, so a track's totals do not depend
+  on which source came first; a stand-in left with nothing is deleted *(2026-12-16, from Lane 2b's
+  review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
+  name.
 - **A merge can be split.** Every observation keeps the ref it named, so a wrong merge is undone
   by re-pointing that ref and re-resolving its events. What does not split mechanically is an
   atlas row on the merged item (§8).
@@ -452,7 +455,10 @@ What the model does with that:
   then rest on the owner's own record (Spotify §6). The cost is the poller's more exact start and
   its playlist context. A live observation that an export covering its date does not match is
   kept and counted in the ingest run, because a miss is likelier a matching error than a play
-  Spotify forgot. Until the next export arrives, the weeks since the last one rest on live data.
+  Spotify forgot. A refused play leaves no trace, so when a short track loops where the export
+  ends, plays that arrive in separate batches can all be refused against one export play; the
+  next export restores them *(2026-12-16, from Lane 2b's review)*. Until the next export arrives,
+  the weeks since the last one rest on live data.
 - **Deletable as a set.** Every row a Spotify Web API source supplied is deleted in one
   transaction: its cache rows, its observations, and the events and items left with nothing else.
   That statement is the disconnect mechanism the terms require, and the answer to termination.
