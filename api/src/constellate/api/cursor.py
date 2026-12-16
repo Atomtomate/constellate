@@ -26,8 +26,11 @@ def decode(cursor: str) -> tuple[dt.datetime, uuid.UUID]:
     """Read a cursor back, or raise ``Malformed`` for anything ``encode`` would not have made."""
     try:
         pair = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
-        started_at = dt.datetime.fromisoformat(pair[0]).astimezone(dt.UTC)
-        position = started_at, uuid.UUID(pair[1])
+        started_at = dt.datetime.fromisoformat(pair[0])
+        if started_at.utcoffset() is None:
+            # Converting a naive instant asks the host's clock rules, which raise on Windows.
+            raise ValueError("a naive instant")
+        position = started_at.astimezone(dt.UTC), uuid.UUID(pair[1])
     except (ValueError, TypeError, AttributeError, IndexError, KeyError, OverflowError):
         raise Malformed("The cursor is not one this API issued") from None
     if encode(*position) != cursor:

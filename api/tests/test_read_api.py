@@ -79,9 +79,9 @@ def test_an_event_carries_its_item_credits_and_length_and_a_null_item_keeps_its_
             s, item_id=item.id, started_at=T0, duration_ms=None, duration_basis=DurationBasis.TO_END
         )
         make_event(s, service="youtube", started_at=T0 - dt.timedelta(hours=1))
-        return item.id
+        return item.id, first.id
 
-    item_id = seed(session_factory, build)
+    item_id, creator_id = seed(session_factory, build)
     body = client.get("/events").json()
     played, bare = body["items"]
     assert body["timezone"] == "UTC"
@@ -97,6 +97,8 @@ def test_an_event_carries_its_item_credits_and_length_and_a_null_item_keeps_its_
     assert ids(client.get("/events", params={"service": "youtube"})) == [bare["id"]]
     assert ids(client.get("/events", params={"kind": "track"})) == [played["id"]]
     assert ids(client.get("/events", params={"item_id": str(item_id)})) == [played["id"]]
+    assert ids(client.get("/events", params={"creator_id": str(creator_id)})) == [played["id"]]
+    assert ids(client.get("/events", params={"creator_id": str(item_id)})) == []
 
 
 def test_a_local_day_differs_from_the_utc_one_and_heading_and_bucket_agree(
@@ -153,16 +155,17 @@ def test_periods_default_to_thirty_buckets_back_and_refuse_ranges_out_of_bounds(
     seed(
         session_factory,
         lambda s: [
-            make_event(s, started_at=NOW),
-            make_event(s, started_at=NOW - dt.timedelta(days=40)),
+            make_event(s, started_at=NOW - dt.timedelta(days=days)) for days in (0, 29, 40, 1200)
         ],
     )
-    default = client.get("/totals/periods").json()
-    assert [p["event_count"] for p in default["items"]] == [1]
-    wide = client.get("/totals/periods", params={"since": (NOW - dt.timedelta(days=45)).date()})
-    assert [p["event_count"] for p in wide.json()["items"]] == [1, 1]
-    # 30 months back from a month bucket still reaches the older event.
-    assert len(client.get("/totals/periods", params={"bucket": "month"}).json()["items"]) >= 1
+
+    def counted(**params):
+        body = client.get("/totals/periods", params=params).json()
+        return sum(p["event_count"] for p in body["items"])
+
+    assert counted() == 2
+    assert counted(bucket="week") == counted(bucket="month") == 3
+    assert counted(since=(NOW - dt.timedelta(days=45)).date()) == 3
 
     def refused(path="/totals/periods", **params):
         response = client.get(path, params=params)
@@ -181,6 +184,32 @@ def test_periods_default_to_thirty_buckets_back_and_refuse_ranges_out_of_bounds(
     refused("/events", limit=201)
     ok = client.get("/totals/periods", params={"since": "2025-01-01", "until": "2026-02-04"})
     assert ok.status_code == 200
+
+
+@pytest.mark.parametrize("basis", [DurationBasis.TO_END, DurationBasis.START_ONLY])
+def test_a_play_with_no_known_length_counts_as_unknown_and_ranks_last(
+    client, session_factory, basis
+):
+    """A sum over only missing lengths is NULL: each read answered 500 for such a group."""
+
+    def build(s):
+        for title, day, measured in (("Timed", 1, True), ("Lengthless", 2, False)):
+            item = make_item(s, title=title)
+            make_link(s, item_id=item.id, creator_id=make_creator(s, name=title).id)
+            make_event(
+                s, item_id=item.id, started_at=at(f"2026-01-0{day}"),
+                duration_ms=10 if measured else None,
+                duration_basis=DurationBasis.MEASURED if measured else basis,
+            )  # fmt: skip
+
+    seed(session_factory, build)
+    for path in ("/totals/creators", "/totals/items", "/totals/periods"):
+        response = client.get(path, params={"since": "2026-01-01", "until": "2026-01-31"})
+        assert response.status_code == 200, path
+        timed, lengthless = response.json()["items"]
+        assert timed["measured_ms"] == 10
+        assert [lengthless[k] for k in ("measured_ms", "estimated_ms", "upper_bound_ms")] == [0] * 3
+        assert (lengthless["unknown_count"], lengthless["event_count"]) == (1, 1)
 
 
 def test_the_rankings_by_time_and_by_plays_and_what_they_omit(client, session_factory):
@@ -234,6 +263,7 @@ ID = "01900000-0000-7000-8000-000000000001"
         '["2026-01-01T12:00:00+00:00", 7]',
         f'["2026-01-01T12:00:00+00:00","{ID}"]',  # spaced unlike encode's
         f'["2026-01-01T12:00:00", "{ID}"]',  # naive
+        f'["1900-01-01T00:00:00", "{ID}"]',  # naive, and before what Windows can convert
         f'["2026-01-01T13:00:00+01:00", "{ID}"]',  # another offset
         f'["0001-01-01T00:00:00+23:59", "{ID}"]',  # before the first instant, in UTC
     ],

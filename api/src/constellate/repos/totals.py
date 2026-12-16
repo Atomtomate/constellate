@@ -50,10 +50,14 @@ class SubjectTotal:
 
 
 def _figure_columns(length_ms: ColumnElement[int]) -> list[ColumnElement]:
-    """The aggregate columns, spelt once for every grouping; ``length_ms`` may be null."""
+    """The aggregate columns, spelt once for every grouping; ``length_ms`` may be null.
+
+    A sum over only missing lengths is NULL, made zero here and not in Python: Postgres ranks a
+    NULL first, and measured time plus NULL is NULL.
+    """
 
     def total(basis: DurationBasis, ms: ColumnElement[int]) -> ColumnElement[int]:
-        return func.sum(case((Event.duration_basis == basis, ms), else_=0))
+        return func.coalesce(func.sum(case((Event.duration_basis == basis, ms), else_=0)), 0)
 
     unknown = case(
         (Event.duration_basis == DurationBasis.MEASURED, 0),
