@@ -28,6 +28,14 @@ that finds one empty reports it, as its definition says, rather than inventing t
 `scripts/mode.py` reads the key for both hooks; anything but `attended` is unattended. What waits
 for the owner in either mode is the root `CLAUDE.md`'s working agreement.
 
+| Size | When | Plan | Who builds |
+|------|------|------|-----------|
+| small | the fleet manual's **tiny** bar | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
+| large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
+
+A briefed lane answers to the coordinator, so in any mode it files an owner-only question as an
+issue with a leaning. One session carries one PR from its brief to ready, and ends.
+
 ## File ownership (the implementation specialists)
 
 The map was decided by ADR-0002, and this is its only living copy. The line between database and
@@ -83,7 +91,7 @@ and its installer — which is edited from the session, nor the record: `docs/`,
 - The per-layer rules in detail: `api/src/constellate/CLAUDE.md` — what belongs in which
   layer, the `SourceAdapter` seam, the entry points, the one sanctioned SQL, who configures
   logging.
-- The layering check `pr-architecture-review` runs: `python scripts/check_layering.py` from the
+- The layering check `pr-review` runs: `python scripts/check_layering.py` from the
   repository root, on a bare interpreter. It derives which modules outside the layers are
   leaves from what reaches them, sanctions the readiness probe's `select 1` by file and
   statement, and holds `sources/` to `docs/03`'s rule — its tests under `scripts/tests/` carry
@@ -95,7 +103,7 @@ and its installer — which is edited from the session, nor the record: `docs/`,
 ## Project docs and record
 
 Where the written direction lives, for the agents that read it — chiefly `impl-director`
-and `pr-direction-review`:
+and `pr-review`:
 
 - Vision and scope, with the out-of-scope table:
   [`docs/00-vision-and-scope.md`](../docs/00-vision-and-scope.md).
@@ -113,7 +121,7 @@ and `pr-direction-review`:
   request's files or issues; every session sees it at start through the hook there.
 
 **Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
-direction in ADR-0001 and on the agents board below, as `pr-direction-review` reads it.
+direction in ADR-0001 and on the agents board below, as `pr-review` reads it.
 
 The friction and handoff channels (`docs/friction/`, `docs/handoffs/`) are the fleet's own
 conventions; the fleet `CLAUDE.md` states them, and each directory's README states its
@@ -131,36 +139,23 @@ index on demand.
 
 ## Review reports
 
-PR readiness is the root [`CLAUDE.md`](../CLAUDE.md#working-agreement)'s rule; here it
-means `gh pr create --draft` when a brief says "open the PR", and `gh pr ready <n>` from
-the session once the pass below is folded and its reports are committed — or, while the
-PR's base has not merged, `gh pr edit <n> --add-label reviewable`, and `gh pr ready <n>`
-once it has.
-
-A reviewer's brief is `python scripts/review_briefs.py`'s output, never freehand; what a
-brief may carry — the head it was written at, the diff measured, the report's shape and
-cap — is that script's to fix, and `scripts/README.md`'s row for it is the fuller
-statement. An agent told to write its report to a file (fleet `CLAUDE.md`, "Every agent has
-its own context") writes it to `docs/reviews/<branch>/<agent>.md`, `<branch>` being the
-branch name with a leading `claude/` dropped, the spelling `scripts/reviews.py` derives.
-Plain Markdown naming files
-in backticks, never as links, since `scripts/check_docs.py` walks `docs/` and a relative
-link that does not resolve fails CI; its first line and its cap are the brief's, and
-`check_docs.py` holds it to them. The reports are committed after the fold or with it,
-never before; a commit after them that changes more than Markdown is work the pass never
-saw, and the PR is a draft until a second wave has seen it. A second wave over a change the
-first never saw is briefed `--since` the head the first read; the earlier report is renamed
-`<agent>-<ordinal>-wave.md` before the next runs, because `failure_ledger.py` reads the
-tree and not the history.
+`pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the
+caller puts the plan's size estimate and test-time budget in `--known`. Its one report is
+`docs/reviews/<branch>/pr-review.md`, `<branch>` being the branch name with a leading
+`claude/` dropped, committed after the fold or with it, never before; the implementation
+agents' plans sit beside it as `<agent>.md`, files in backticks and never links. A first report
+is renamed `pr-review-first-pass.md` before an earned second pass runs. The script briefs a
+diff only: for a plan, the prompt names the plan's file, and the report is `pr-review-plan.md`.
+"Open the PR" in a brief is `gh pr create --draft`.
 
 **The retro's ledger.** `python scripts/failure_ledger.py` prints, since the last retro
 handoff, the half of `retro.md`'s "Read first" list that this repo's files and git hold. A
 retro's predictions are a numbered list under a heading named exactly `Predictions`, and a
 review report's verdict line and `### N.` headings are what the script reads from it.
 
-## Domain invariants the reviewers enforce
+## Domain invariants the reviewer enforces
 
-A reviewer holds a change to the root [`CLAUDE.md`](../CLAUDE.md#standing-constraints)'s
+`pr-review` holds a change to the root [`CLAUDE.md`](../CLAUDE.md#standing-constraints)'s
 standing constraints, to [`docs/00-vision-and-scope.md`](../docs/00-vision-and-scope.md)'s
 scope and non-goals, and to the checklist below. The checklist is a derived copy, condensed
 from the documents each line names; they own the rules, and a change to one updates its line
@@ -189,6 +184,10 @@ here in the same PR.
   cache's refresh-or-delete window, the Web API's deletion as a set, Last.fm's cap and its
   deletion on termination, and the backups' short life. That section owns the numbers, and a
   change is checked against it.
+
+## Anti-patterns of this project
+
+None yet; `pr-review` proposes and the `retro` folds, in the fleet ledger's shape.
 
 ## The boards
 

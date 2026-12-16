@@ -15,7 +15,7 @@ into prose:
 
 What a PR waits on is derived from what ``gh`` already carries -- the draft flag, the base,
 the "merge after" its body states (``pr_body.py``, which also asks the other repository what
-became of a cross-repo dependency), and whether the four reports are among its changed files
+became of a cross-repo dependency), and whether the review report is among its changed files
 (``reviews.py``). A draft whose pass is folded and that states nothing is finished work
 waiting on a person, and says so rather than reading as work in progress.
 

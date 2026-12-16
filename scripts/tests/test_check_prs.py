@@ -31,10 +31,10 @@ import reviews  # noqa: E402
 import trunk  # noqa: E402
 
 SCRIPT = Path(check_prs.__file__)
-FOLDED = "## Review pass\n\nAll four ran. Acted on: tech 1, direction 2. Dismissed: parsimony 1.\n"
-PLACEHOLDER = "## Review pass\n\n_To be filled after the four reviewers run._\n\n## Decisions\n"
+FOLDED = "## Review pass\n\nActed on: 1, 2. Dismissed: 3.\n"
+PLACEHOLDER = "## Review pass\n\n_To be filled after the review runs._\n\n## Decisions\n"
 NOT_RUN = "## Review pass\n\nNot run: a docs-only record PR, the kind the session may merge.\n"
-REPORTS = [f"docs/reviews/x/{agent}.md" for agent in reviews.REVIEWERS]
+REPORT = "docs/reviews/x/pr-review.md"
 # A commit needs an author, and a CI runner carries no global identity -- the same reason
 # `test_check_docs.py` sets these for its repository fixture.
 _GIT_ENV = git_env()
@@ -56,8 +56,8 @@ def _git(root, *args):
 
 
 def pr(number, *, draft=False, base="main", body=FOLDED, title="a change", files=None):
-    """A PR as `gh pr list` returns it; the four reports are committed unless `files` says."""
-    paths = REPORTS if files is None else files
+    """A PR as `gh pr list` returns it; the report is committed unless `files` says."""
+    paths = [REPORT] if files is None else files
     return {
         "number": number, "title": title, "isDraft": draft, "baseRefName": base,
         "headRefName": "claude/x", "body": body, "files": [{"path": path} for path in paths],
@@ -148,28 +148,21 @@ class ReadyWithoutAFoldedPass(unittest.TestCase):
         self.assertEqual(check_prs.findings([pr(5, body=body)]), [])
 
 
-class ReadyWithoutCommittedReports(unittest.TestCase):
-    def test_folded_prose_without_the_reports_is_a_finding(self):
+class ReadyWithoutItsReport(unittest.TestCase):
+    def test_folded_prose_without_the_report_is_a_finding(self):
         found = check_prs.findings([pr(5, files=["web/src/App.tsx"])])
         self.assertEqual(len(found), 1)
         self.assertIn("commits no report", found[0])
 
-    def test_the_finding_names_the_missing_reviewer(self):
-        found = check_prs.findings([pr(5, files=REPORTS[:3])])
-        self.assertEqual(len(found), 1)
-        self.assertIn("pr-architecture-review", found[0])
-        self.assertNotIn("pr-tech-review", found[0])
-
-    def test_reports_under_the_full_branch_name_do_not_count(self):
+    def test_a_report_under_the_full_branch_name_does_not_count(self):
         # One spelling: `docs/reviews/<branch>` with `claude/` dropped, which the overlay
-        # prescribes, the brief sends reviewers to, and no pass in thirty has departed from.
+        # prescribes, the brief sends the reviewer to, and no pass in thirty has departed from.
         # Accepting the other excused only a report filed by hand in the wrong place (#193).
-        files = [f"docs/reviews/claude/x/{agent}.md" for agent in reviews.REVIEWERS]
-        found = check_prs.findings([pr(5, files=files)])
+        found = check_prs.findings([pr(5, files=["docs/reviews/claude/x/pr-review.md"])])
         self.assertEqual(len(found), 1)
         self.assertIn("commits no report", found[0])
 
-    def test_a_stated_reason_for_not_running_the_pass_needs_no_reports(self):
+    def test_a_stated_reason_for_not_running_the_pass_needs_no_report(self):
         self.assertEqual(check_prs.findings([pr(120, body=NOT_RUN, files=[])]), [])
 
 
@@ -446,7 +439,7 @@ class ReviewPassSection(unittest.TestCase):
 
     def test_ends_at_the_next_heading_of_the_same_level(self):
         section = reviews.review_pass_section(PLACEHOLDER)
-        self.assertEqual(section, "_To be filled after the four reviewers run._")
+        self.assertEqual(section, "_To be filled after the review runs._")
 
 
 class ExitCodes(unittest.TestCase):
@@ -604,8 +597,7 @@ class OutrunTest(unittest.TestCase):
         commit("README.md", "root")
         git("checkout", "-q", "-b", "claude/x")
         commit("web/a.ts", "code")
-        for agent in reviews.REVIEWERS:
-            commit(f"docs/reviews/x/{agent}.md", "reports")
+        commit(REPORT, "report")
         git("update-ref", "refs/remotes/origin/claude/x", "HEAD")
         self.git, self.commit = git, commit
 

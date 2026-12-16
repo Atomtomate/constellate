@@ -5,7 +5,7 @@ Runs from the `Stop` hook in `.claude/settings.json`, after every reply. It cann
 the task is over, so it blocks only on what is wrong at any point of one: a handoff, friction
 note or digest that exists in the tree and in no commit (the note a subagent left, the handoff
 written and forgotten, the manager's one output); a `check_docs.py` finding; and, since 2026-09-17, a review pass the branch has
-outrun -- commits after the reports that change more than Markdown -- or one that is owed: an
+outrun -- commits after the report that change more than Markdown -- or one that is owed: an
 open PR on the branch with no pass, or, in an unattended run, any code and no pass at all --
 a report in the tree uncommitted being a pass in flight, which owes nothing yet. In
 nine of thirty sessions the pass started only when the owner asked for it, and one unattended
@@ -74,7 +74,7 @@ def open_pr(root: Path, name: str, gh: str | None = None) -> dict | None:
 def pass_reason(root: Path, gh: str | None = None) -> str | None:
     """Why the pass stands in the way of this stop, or None when it does not.
 
-    A report of the pass in the tree and in no commit is a pass in flight -- reviewers writing,
+    A report of the pass in the tree and in no commit is a pass in flight -- the reviewer writing,
     or the session folding -- and nothing is owed until it is committed: the first run of this
     hook blocked every turn end of the pass it was waiting for (PR #238).
     """
@@ -85,25 +85,23 @@ def pass_reason(root: Path, gh: str | None = None) -> str | None:
     if state == "stale":
         return (
             f"The review pass on `{name}` is behind the branch: {len(commits)} commit(s) since "
-            f"its reports change more than Markdown -- {'; '.join(commits)}. A second wave sees "
-            "them (`python scripts/review_briefs.py ... --known <first wave's findings>`), and "
-            "the PR stays a draft until it has; the reports are committed after the fold, not "
-            "before it."
+            f"its report change more than Markdown -- {'; '.join(commits)}. The PR stays a "
+            f"draft meanwhile: {reviews.STALE_REMEDY}."
         )
     if state != "none":
         return None
     if mode.read(root) == mode.UNATTENDED:
         return (
             f"Unattended run: `{name}` has {len(commits)} commit(s) and no review pass. The "
-            "turn does not end with the pass unrun -- run all four reviewers now, fold, write "
+            "turn does not end with the pass unrun -- run `pr-review` now, fold, write "
             "the handoff, open the PR; a decision only the owner can take is filed as an issue, "
             "not waited on."
         )
     pr = open_pr(root, name, gh)
     if pr and not reviews.not_run_reason(pr):
         return (
-            f"PR #{pr['number']} is open on `{name}` and its review pass has not run. Run all "
-            "four reviewers before the turn ends; the PR stays a draft until the pass is "
+            f"PR #{pr['number']} is open on `{name}` and its review pass has not run. Run "
+            "`pr-review` before the turn ends; the PR stays a draft until the pass is "
             "folded, or its Review pass section says \"Not run: <why>\" for a record-only PR."
         )
     return None

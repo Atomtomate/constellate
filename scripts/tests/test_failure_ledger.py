@@ -173,7 +173,7 @@ class ReportSummaryTest(unittest.TestCase):
 
     def test_bold_verdict_line_and_numbered_findings(self):
         text = (
-            "# pr-tech-review — x\n\n**Verdict: changes requested.** One real miss.\n\n"
+            "# pr-review — x\n\n**Verdict: changes requested.** One real miss.\n\n"
             "## Findings\n\n### 1. `a.py:1` — bad\n\ntext\n\n### 2. `b.py:2` — worse\n"
         )
         verdict, findings = failure_ledger.report_summary(text)
@@ -241,8 +241,8 @@ class SinceTest(unittest.TestCase):
         # Added in the range but not an entry by the contract: never a handoff to the ledger.
         _write(root / "docs/handoffs/README.md", "# Handoffs\n\nProse.\n\n## Review pass\n\nnot one\n")
         _write(
-            root / "docs/reviews/x/pr-tech-review.md",
-            "# pr-tech-review — x\n\n**Verdict: changes requested.**\n\n### 1. `a.py:1` — bad\n",
+            root / "docs/reviews/x/pr-review.md",
+            "# pr-review — x\n\n**Verdict: changes requested.**\n\n### 1. `a.py:1` — bad\n",
         )
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "Act on the review pass: a, b")

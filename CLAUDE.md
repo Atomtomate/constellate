@@ -22,9 +22,11 @@ The owner wants control over what happens.
 - **Feature branch per task, PR at the end of it.** Never commit to `main`.
 - **A PR opens as a draft and stays one until it is ready to merge**, and ready is the one
   signal that it may be. Ready means the closing step's gates are met: CI green; the
-  standard pre-review pass below run on the branch, its four reports committed under
-  `docs/reviews/<branch>/` and its findings folded; the PR body's **Review pass** section
-  saying what was acted on and what was dismissed, with reasons; the handoff written. The
+  standard pre-review pass below run on the branch, its report committed at
+  `docs/reviews/<branch>/pr-review.md` and its findings folded; the PR body's **Review pass**
+  section saying what was acted on and what was dismissed, with reasons; its **Measured**
+  section setting lines added and each touched suite's wall time beside the plan's budgets;
+  the handoff written. The
   one exception is a PR with no behaviour or decision content — docs, tooling,
   bookkeeping — which may be marked ready with a Review pass section opening "Not run:" and
   saying why. A PR that stacks on another is based on that branch, says "merge
@@ -33,7 +35,7 @@ The owner wants control over what happens.
   deletes head branches on merge. **A PR waiting on one in another repository** — a fleet
   definition, typically — says "merge after `owner/repo#N`" and stays a draft the same
   way. Ready is a property of the commit the pass saw: a commit after the flag goes up
-  returns the PR to draft until a second wave has seen it. **A draft that is finished and
+  returns the PR to draft until the pass covers it. **A draft that is finished and
   still cannot go ready states `Blocked: <reason>` in its body**, on a line of its own —
   the one fact about a PR nothing can derive, and the line `scripts/close_report.py`
   reads. `python scripts/check_prs.py --fetch` at the closing step reports a ready PR that
@@ -71,20 +73,18 @@ Invoke them by name, and write a prompt that stands alone — every agent starts
 rest are reachable but not a menu this session chooses from: the implementation
 specialists (`impl-database`, `impl-backend`, `impl-frontend`) are briefed by the director,
 or directly **only when the owner asks for that agent by name**; `qa` walks the product
-against a stated goal, after a milestone or when the owner asks and never per PR; the reviewers
-(`pr-tech-review`, `pr-direction-review`, `pr-parsimony-review`, `pr-architecture-review`)
-have disjoint scopes and all four run on every PR. Their scopes, models and how to brief
+against a stated goal, after a milestone or when the owner asks and never per PR; `pr-review`
+runs once on every PR. Their scopes, models and how to brief
 one are in the fleet's [`.claude/agents/CLAUDE.md`](.claude/agents/CLAUDE.md); this
 project's answers to the generic fleet are in
 [`.claude/agents.local.md`](.claude/agents.local.md), the overlay (ADR-0001).
 
 ### The standard pre-review pass
 
-**Run all four review agents on every PR once its code is done — before the turn that
-reports it, not when asked — and act on what they find.** `scripts/hook_stop.py` holds a
-session to it. Run them in parallel — their scopes are deliberately disjoint, so expect
-little overlap, and where two reach the same conclusion from different directions treat
-that as the strongest signal available. A reviewer's brief is
+**Run `pr-review` once on every PR when its code is done — before the turn that reports it,
+not when asked — and act on what it finds.** `scripts/hook_stop.py` holds a session to it.
+A second pass runs only when a fix changed code non-trivially, over that fix's range
+(`--since`). A weight finding blocks like a defect. The brief is
 `python scripts/review_briefs.py`'s output, never freehand.
 
 **Verify before acting** — the fleet manual's "Using them" says what that means, for a
@@ -113,7 +113,7 @@ run them in. The convention, and the `manager`'s and `retro`'s cadence, are in
 | `docs/investigations/` | **Parked** research. Nothing here influences a design decision until deliberately unparked. |
 | `docs/handoffs/` | One file per finished task: what was done, verified, and left open. |
 | `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the `retro`. |
-| `docs/reviews/` | A branch's review pass: one report per reviewer, and the implementation agents' plans. |
+| `docs/reviews/` | A branch's review pass: its report, and the implementation agents' plans. |
 | `docs/digests/` | One file per `manager` run. |
 | `api/` | The API package, `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002) — the layers, the migrations, the tests, and `api/openapi.json`, the contract every client generates from. See `api/CLAUDE.md`. |
 | `web/` | The web client: React + Vite, TypeScript, a consumer of the client generated from the contract. See `web/README.md` and `web/CLAUDE.md`. |
