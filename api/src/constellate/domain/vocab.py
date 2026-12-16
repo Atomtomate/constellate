@@ -1,8 +1,7 @@
 """The closed vocabularies the log's columns hold, and the type of an entity's id.
 
-The values are ``docs/02-domain-model.md`` §7's ``CHECK`` lists. The database enforces the
-same lists as literals, and no test pushes the members through the ORM yet: the round-trip
-guard is Lane 1's, which builds its ``CHECK`` lists from these members.
+``models/`` builds each column's ``CHECK`` from these members. A migration spells the list out, so
+a new member needs one: ``tests/test_migrations.py`` fails until the two agree.
 """
 
 import uuid

@@ -1,4 +1,4 @@
-"""The draft event refuses what no column could hold, and the vocabularies match docs/02 §7."""
+"""The draft event refuses what no column could hold."""
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
@@ -36,13 +36,6 @@ def draft(**changes) -> DraftEvent:
         raw={"a": 1},
     )
     return replace(base, **changes)
-
-
-def test_vocab_members_match_the_literals_docs_02_section_7_lists_today():
-    assert [m.value for m in DurationBasis] == ["measured", "to_end", "start_only"]
-    assert [m.value for m in ItemKind] == ["track", "episode", "chapter", "video"]
-    assert [m.value for m in CreatorKind] == ["artist", "channel", "show"]
-    assert [m.value for m in CreatorRole] == ["artist", "album-artist", "channel", "show"]
 
 
 def test_valid_draft_builds():

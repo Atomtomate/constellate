@@ -31,10 +31,12 @@ says how the `constellate` database and role get onto it.
 Settings are `config.py`'s `Settings`, read from `CONSTELLATE_`-prefixed environment variables
 or an `.env` in `api/`: `CONSTELLATE_DATABASE_URL`, defaulting to the development database
 `infra/postgres/init-constellate.sql` creates (at `127.0.0.1`, never `localhost`, which on
-Windows resolves to `::1` first and waits out libpq's connect timeout), and
+Windows resolves to `::1` first and waits out libpq's connect timeout);
 `CONSTELLATE_LOG_LEVEL`, default `INFO`, a standard level name — an unknown one stops the
-process at startup. A setting belongs to whoever adds it (`.claude/agents.local.md`, file
-ownership).
+process at startup; and `CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-domain-model.md`
+§8), unset by default, stamped on every row the owner owns — set once per store and never
+changed, since a new value would start a second owner in the same log. A setting belongs to whoever
+adds it (`.claude/agents.local.md`, file ownership).
 
 ## What CI fails you on
 
@@ -49,8 +51,8 @@ lint and tests, each of these exists because it covers a way the project can rot
 - **`openapi.json` must match the code** — `python scripts/export_openapi.py --check`.
   Regenerate it in the same commit as the change, then `web/`'s client from it
   (`web/CLAUDE.md`).
-- **Migrations must match the models and every revision must revert** — the round trip and the
-  drift check, CI's alone because both need a live database (`alembic/CLAUDE.md`).
+- **Migrations must match the models and every revision must revert** — on Postgres in CI, and
+  on SQLite in the suite the hook runs (`alembic/CLAUDE.md`).
 - **The tests pass on Postgres too**, not only on the SQLite the hook runs (`tests/CLAUDE.md`).
 
 ## Python conventions

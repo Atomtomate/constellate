@@ -8,7 +8,8 @@ outside the layers; this is the detail it expands, and repeats none of it. Read 
 **No sanctioned skips.** There is no list here of routers allowed to reach `repos/` directly:
 the first router with genuinely no logic to put in a service brings the list back together with
 the rule that sanctions it, rather than an empty table waiting for one. `models/` may build a
-table expression — `text()` in a `server_default` — but never runs a query.
+table expression — `text()` in a `server_default` — but never runs a query. Every relationship is
+`lazy="raise"`, so a service reads only what the `repos/` function it called loaded.
 
 **`__init__.py` counts as a leaf**, since no import names it but every import runs it: a
 re-export added there would have `models/` load `services/` at import time. The request id's
