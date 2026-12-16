@@ -5,14 +5,14 @@ source. Validation is here, at the boundary an adapter's output crosses: a draft
 break a column constraint or a precedence rule cannot be built, and an adapter counts the
 ``ValueError`` as a rejected record. Nothing here reads a database or a clock.
 
-A draft carries no service. The adapter has one (``SourceAdapter.service``), and Lane 2b's
-ingestion gives the item, its creators and the event that one value, so an item of one service
+A draft carries no service. The adapter has one (``SourceAdapter.service``), and the ingestion
+service gives the item, its creators and the event that one value, so an item of one service
 on an event of another cannot be built (ADR-0003's revision).
 """
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -27,20 +27,16 @@ MAX_MS = 2**31 - 1
 
 
 def _contains_nul(value: object) -> bool:
-    """Say whether a string, or any key or string inside a mapping or list, holds U+0000."""
+    """Say whether a string, or anything inside a dataclass, mapping or list, holds U+0000."""
     if isinstance(value, str):
         return "\x00" in value
+    if is_dataclass(value) and not isinstance(value, type):
+        return any(_contains_nul(getattr(value, f.name)) for f in fields(value))
     if isinstance(value, Mapping):
         return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
     if isinstance(value, list | tuple):
         return any(_contains_nul(v) for v in value)
     return False
-
-
-def _refuse_nul(text: object, name: str) -> None:
-    # Postgres refuses U+0000 in text and jsonb; one such record must not fail its batch.
-    if _contains_nul(text):
-        raise ValueError(f"{name} must not contain U+0000")
 
 
 def _check_ms(value: int | None, name: str) -> None:
@@ -67,8 +63,7 @@ class CreatorHint:
     ref: Ref | None = None
 
     def __post_init__(self) -> None:
-        """Cap the name at the column's width (truncated, not rejected); refuse U+0000."""
-        _refuse_nul(self.name, "name")
+        """Cap the name at the column's width (truncated, not rejected)."""
         object.__setattr__(self, "name", self.name[:MAX_NAME_CHARS])
 
 
@@ -82,8 +77,13 @@ class ItemHint:
     creators: tuple[CreatorHint, ...] = ()
 
     def __post_init__(self) -> None:
-        """Cap the title at the column's width (truncated, not rejected); refuse U+0000."""
-        _refuse_nul(self.title, "title")
+        """Cap the title at the column's width; refuse a detail that is not text.
+
+        The read API promises text, and one null would fail its whole page. An adapter leaves
+        out a label its record does not have.
+        """
+        if not all(isinstance(text, str) for pair in self.detail.items() for text in pair):
+            raise ValueError("detail must map text to text")
         object.__setattr__(self, "title", self.title[:MAX_TITLE_CHARS])
 
 
@@ -128,7 +128,6 @@ class DraftEvent:
         """Refuse what no column could hold, so a bad record never reaches the service."""
         if not 0 < len(self.record_key) <= MAX_RECORD_KEY_CHARS:
             raise ValueError(f"record_key must be 1..{MAX_RECORD_KEY_CHARS} characters")
-        _refuse_nul(self.record_key, "record_key")
         if self.started_at.utcoffset() != timedelta(0):
             raise ValueError("started_at must be timezone-aware and in UTC")
         if self.ended_at is not None:
@@ -146,7 +145,9 @@ class DraftEvent:
             raw_bytes = len(json.dumps(self.raw, ensure_ascii=False, allow_nan=False).encode())
         except (TypeError, ValueError) as error:
             raise ValueError("raw must be JSON-serialisable") from error
-        _refuse_nul(self.raw, "raw")
+        if _contains_nul(self):
+            # Postgres refuses U+0000 in text and jsonb; one such record must not fail its batch.
+            raise ValueError("a draft must not contain U+0000")
         if raw_bytes > MAX_RAW_BYTES:
             raise ValueError(f"raw is {raw_bytes} bytes, over the {MAX_RAW_BYTES} cap")
         # An instant at offset zero is UTC whatever tzinfo object spells it.

@@ -143,16 +143,40 @@ def test_batch_carries_a_rejected_count():
     assert Batch((), rejected=2).rejected == 2
 
 
-def test_nul_in_key_title_name_or_raw_is_refused():
-    with pytest.raises(ValueError, match="record_key"):
-        draft(record_key="k\x00")
-    with pytest.raises(ValueError, match="title"):
-        ItemHint(ItemKind.TRACK, "a\x00b")
-    with pytest.raises(ValueError, match="name"):
-        CreatorHint("a\x00b", CreatorKind.ARTIST, CreatorRole.ARTIST)
-    for raw in ({"name": "a\x00b"}, {"a\x00": 1}, {"xs": [{"y": "\x00"}]}):
-        with pytest.raises(ValueError, match="raw"):
-            draft(raw=raw)
+@pytest.mark.parametrize("detail", [{"album": None}, {"track_number": 3}, {None: "LP"}])
+def test_an_item_detail_that_is_not_text_is_refused(detail):
+    with pytest.raises(ValueError, match="text to text"):
+        ItemHint(ItemKind.TRACK, "Song", detail=detail)
+
+
+def test_nul_anywhere_in_a_draft_is_refused():
+    nul = "a\x00b"
+    hint = ItemHint(ItemKind.TRACK, "Song", detail={"album": nul})
+    credited = ItemHint(
+        ItemKind.TRACK, "Song", creators=(CreatorHint(nul, CreatorKind.ARTIST, CreatorRole.ARTIST),)
+    )
+    reffed = ItemHint(
+        ItemKind.TRACK,
+        "Song",
+        creators=(CreatorHint("A", CreatorKind.ARTIST, CreatorRole.ARTIST, ref=Ref("n", nul)),),
+    )
+    bad = (
+        {"record_key": "k\x00"},
+        {"item_ref": Ref("spotify:track", nul)},
+        {"item_hint": ItemHint(ItemKind.TRACK, nul)},
+        {"item_hint": hint},
+        {"item_hint": credited},
+        {"item_hint": reffed},
+        {"catalogue": Catalogue(isrc=nul)},
+        {"catalogue": Catalogue(artists=("ok", nul))},
+        {"catalogue": Catalogue(payload={"x": [{"y": nul}]})},
+        {"raw": {"name": nul}},
+        {"raw": {nul: 1}},
+        {"raw": {"xs": [{"y": "\x00"}]}},
+    )
+    for changes in bad:
+        with pytest.raises(ValueError, match="U\\+0000"):
+            draft(**changes)
 
 
 def test_a_backslash_u0000_in_text_is_not_a_nul():

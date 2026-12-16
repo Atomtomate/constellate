@@ -5,6 +5,7 @@ Nothing here compares names: the same-title test of the name fallback is
 """
 
 import uuid
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from sqlalchemy import delete, exists, select
@@ -19,6 +20,7 @@ from constellate.models import (
     ItemCreator,
     ItemRef,
     Observation,
+    Source,
 )
 
 
@@ -82,22 +84,63 @@ def add_creator_ref(s: Session, creator_id: uuid.UUID, namespace: str, value: st
     return ref
 
 
-def link_creator(
-    s: Session, *, item_id: uuid.UUID, creator_id: uuid.UUID, role: CreatorRole, position: int = 0
-) -> ItemCreator:
-    """Credit a creator on an item; idempotent, and an existing credit keeps its position."""
-    link = s.get(ItemCreator, (item_id, creator_id, role))
-    if link is None:
-        link = ItemCreator(item_id=item_id, creator_id=creator_id, role=role, position=position)
-        s.add(link)
-        s.flush()
-    return link
+def replace_credits(
+    s: Session, item_id: uuid.UUID, credits: Sequence[tuple[uuid.UUID, CreatorRole, int]]
+) -> None:
+    """Make the item's credits in each role the credits given: creator and position.
+
+    Roles the credits do not mention are left alone, a creator repeated in a role counts once
+    at its first position, and creators this leaves with no credit anywhere are deleted.
+    """
+    wanted: dict[tuple[uuid.UUID, CreatorRole], int] = {}
+    for creator_id, role, position in credits:
+        wanted.setdefault((creator_id, role), position)
+    roles = {role for _, role in wanted}
+    current = s.scalars(
+        select(ItemCreator)
+        .where(ItemCreator.item_id == item_id, ItemCreator.role.in_(roles))
+        .execution_options(populate_existing=True)
+    )
+    dropped = []
+    for link in current:
+        if (link.creator_id, link.role) in wanted:
+            link.position = wanted.pop((link.creator_id, link.role))
+        else:
+            s.delete(link)
+            dropped.append(link.creator_id)
+    s.add_all(
+        ItemCreator(item_id=item_id, creator_id=creator_id, role=role, position=position)
+        for (creator_id, role), position in wanted.items()
+    )
+    s.flush()
+    _delete_uncredited(s, dropped)
+
+
+def repoint_ref(s: Session, ref: ItemRef, item_id: uuid.UUID) -> list[uuid.UUID]:
+    """Point an item ref at another item; return the events with an observation naming it.
+
+    The caller re-resolves those events, and prunes the item left behind with ``prune_item``.
+    """
+    ref.item_id = item_id
+    s.flush()
+    return list(
+        s.scalars(select(Observation.event_id).where(Observation.item_ref_id == ref.id).distinct())
+    )
 
 
 def items_of_creator(
-    s: Session, creator_id: uuid.UUID, *, service: str, kind: ItemKind, role: CreatorRole
+    s: Session,
+    creator_id: uuid.UUID,
+    *,
+    service: str,
+    kind: ItemKind,
+    role: CreatorRole,
+    source_keys: Collection[str],
 ) -> list[Item]:
     """Return the items of a service and kind this creator is credited on in this role.
+
+    Only items some observation from a source with one of ``source_keys`` names: a name ref may
+    find what that source's records made, never an item only another source has seen.
 
     The candidates for a name ref's lookup: the caller picks the one whose title matches by
     ``name_key``, so a name's equality is decided in one place and not in SQL. Oldest first.
@@ -111,6 +154,12 @@ def items_of_creator(
                 ItemCreator.role == role,
                 Item.service == service,
                 Item.kind == kind,
+                exists().where(
+                    ItemRef.item_id == Item.id,
+                    Observation.item_ref_id == ItemRef.id,
+                    Observation.source_id == Source.id,
+                    Source.key.in_(source_keys),
+                ),
             )
             .order_by(Item.id)
         )
@@ -132,6 +181,11 @@ def prune_item(s: Session, item_id: uuid.UUID) -> bool:
         return False
     credited = list(s.scalars(select(ItemCreator.creator_id).where(ItemCreator.item_id == item_id)))
     s.execute(delete(Item).where(Item.id == item_id))
-    still_credited = exists().where(ItemCreator.creator_id == Creator.id)
-    s.execute(delete(Creator).where(Creator.id.in_(credited), ~still_credited))
+    _delete_uncredited(s, credited)
     return True
+
+
+def _delete_uncredited(s: Session, creator_ids: Collection[uuid.UUID]) -> None:
+    """Delete those of the creators that no item credits any more."""
+    still_credited = exists().where(ItemCreator.creator_id == Creator.id)
+    s.execute(delete(Creator).where(Creator.id.in_(creator_ids), ~still_credited))

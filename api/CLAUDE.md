@@ -36,7 +36,8 @@ Windows resolves to `::1` first and waits out libpq's connect timeout);
 `CONSTELLATE_LOG_LEVEL`, default `INFO`, a standard level name — an unknown one stops the
 process at startup; and `CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-domain-model.md`
 §8), unset by default, stamped on every row the owner owns — set once per store and never
-changed, since a new value would start a second owner in the same log;
+changed, since a new value would start a second owner in the same log: ingestion refuses to run
+while it is unset or is not the owner of the source's row;
 `CONSTELLATE_PASSWORD_HASH`, the sign-in password's scrypt string (`hash-password` above makes
 one), unset by default, and sign-in refuses to run without it or the owner id;
 `CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false

@@ -5,11 +5,11 @@ import uuid
 from collections.abc import Collection
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from constellate.domain.vocab import DurationBasis
-from constellate.models import Observation
+from constellate.models import Observation, Source
 
 # Under SQLite's old 999-variable limit, which an older build still enforces.
 _KEY_CHUNK = 500
@@ -75,3 +75,23 @@ def delete_event_observations(
         )
     )
     return result.rowcount
+
+
+def count_observations_in_span(
+    s: Session, *, source_keys: Collection[str], lo: dt.datetime, hi: dt.datetime
+) -> int:
+    """Count stored observations of the sources with these keys that started in ``[lo, hi]``.
+
+    After an export run, the live observations (Last.fm, poller) left in its span are the ones no
+    export play matched: an event holding an export observation never holds a live one
+    (``docs/02-domain-model.md`` §4), so no join to events is needed.
+    """
+    return s.scalar(
+        select(func.count(Observation.id))
+        .join(Source, Source.id == Observation.source_id)
+        .where(
+            Source.key.in_(list(source_keys)),
+            Observation.started_at >= lo,
+            Observation.started_at <= hi,
+        )
+    )

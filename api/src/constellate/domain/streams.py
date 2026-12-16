@@ -6,6 +6,7 @@ in ``precedence.py``'s ``ITEM_ORDER`` and ``START_ORDER`` (``DURATION_ORDER`` to
 measures), and a window in ``matching.py`` if it pairs with another stream.
 """
 
+from collections.abc import Collection
 from enum import StrEnum
 
 
@@ -39,3 +40,13 @@ def stream_of(source: str) -> Stream:
         return _STREAM_OF_SOURCE[source]
     except KeyError:
         raise ValueError(f"source {source!r} belongs to no stream") from None
+
+
+# The streams the Spotify export replaces: an event holding an export observation holds none of
+# these, and one arriving after it is not stored (``docs/02-domain-model.md`` §4).
+LIVE_STREAMS = frozenset({Stream.LASTFM_SCROBBLES, Stream.SPOTIFY_POLLER})
+
+
+def sources_of(streams: Collection[Stream]) -> list[str]:
+    """Return the keys of every source that belongs to one of these streams."""
+    return sorted(key for key, stream in _STREAM_OF_SOURCE.items() if stream in streams)
