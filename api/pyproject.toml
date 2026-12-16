@@ -16,6 +16,8 @@ dependencies = [
     # HTTP layer.
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
+    # Windows ships no IANA database, so zoneinfo (config.timezone) finds none without it.
+    "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

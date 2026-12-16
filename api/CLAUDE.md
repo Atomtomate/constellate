@@ -39,8 +39,10 @@ process at startup; and `CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-d
 changed, since a new value would start a second owner in the same log;
 `CONSTELLATE_PASSWORD_HASH`, the sign-in password's scrypt string (`hash-password` above makes
 one), unset by default, and sign-in refuses to run without it or the owner id;
-`CONSTELLATE_SESSION_DAYS`, default 30; and `CONSTELLATE_COOKIE_SECURE`, default true, false
-only for the development http origin. A setting belongs to whoever
+`CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false
+only for the development http origin; and `CONSTELLATE_TIMEZONE`, an IANA zone name, default `UTC`,
+the one zone the log's local days are cut in (`docs/02-domain-model.md` §8) — a name `zoneinfo`
+cannot find stops the process at startup. A setting belongs to whoever
 adds it (`.claude/agents.local.md`, file ownership).
 
 ## What CI fails you on
