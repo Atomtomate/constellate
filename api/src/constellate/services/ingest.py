@@ -24,6 +24,7 @@ from constellate.domain.matching import (
     name_key,
     pair_in_order,
     play_from_draft,
+    same_play,
 )
 from constellate.domain.play import Play
 from constellate.domain.precedence import resolve
@@ -156,10 +157,10 @@ def _store_batch(
 
     touched: set[uuid.UUID] = set()
     orphans: set[uuid.UUID] = set()
-    for draft, ref, index in zip(drafts, refs, paired, strict=True):
+    moves: list[tuple[DraftEvent, ItemRef, list[ItemRef]]] = []
+    for draft, ref, play, index in zip(drafts, refs, plays, paired, strict=True):
         event = candidates[index] if index is not None else None
         stream = stream_of(draft.source)
-        name_refs: list[ItemRef] = []
         if event is not None and stream in LIVE_STREAMS and _holds_export(event):
             counts["refused"] += 1
             if ref is not None:
@@ -178,8 +179,10 @@ def _store_batch(
             counts["new"] += 1
         else:
             if stream is Stream.SPOTIFY_EXPORT:
-                removed, name_refs = _resource(s, event, orphans)
+                removed, name_refs = _resource(s, event, play, orphans)
                 counts["resourced"] += removed
+                if ref is not None:
+                    moves.append((draft, ref, name_refs))
             touched.add(event.id)
             counts["matched"] += 1
         observations.add_observation(
@@ -198,8 +201,10 @@ def _store_batch(
         )
         if ref is not None:
             _store_catalogue(s, source, ref, draft)
-            touched.update(_move_name_refs(s, adapter.service, draft, ref, name_refs))
 
+    # After the loop: whether a name has one exported item is known once the batch is stored.
+    for draft, ref, name_refs in moves:
+        touched.update(_move_name_refs(s, adapter.service, draft, ref, name_refs))
     for event_id in touched:
         _resolve_event(s, event_id)
     for item_id in orphans:
@@ -240,15 +245,26 @@ def _holds_export(event: Event) -> bool:
     return any(stream_of(o.source.key) is Stream.SPOTIFY_EXPORT for o in event.observations)
 
 
-def _resource(s: Session, event: Event, orphans: set[uuid.UUID]) -> tuple[int, list[ItemRef]]:
-    """Delete an event's live observations; return the count and the name refs they named."""
+def _resource(
+    s: Session, event: Event, play: Play, orphans: set[uuid.UUID]
+) -> tuple[int, list[ItemRef]]:
+    """Delete an event's live observations; return the count and the name refs to move.
+
+    Those are the refs of scrobbles that carry the export's own name for the ``play``: one that
+    joined the event through the poller's URI alone may name another item.
+    """
     live = [o for o in event.observations if stream_of(o.source.key) in LIVE_STREAMS]
-    refs = {o.item_ref.id: o.item_ref for o in live if o.item_ref is not None}
-    orphans.update(r.item_id for r in refs.values())
+    named = [o for o in live if o.item_ref is not None]
+    orphans.update(o.item_ref.item_id for o in named)
+    name_refs = [
+        o.item_ref
+        for o in named
+        if o.item_ref.namespace == NAME_REF_NAMESPACE and same_play(play, _play_of(o))
+    ]
     removed = observations.delete_event_observations(
         s, event.id, source_ids={o.source_id for o in live}
     )
-    return removed, [r for r in refs.values() if r.namespace == NAME_REF_NAMESPACE]
+    return removed, name_refs
 
 
 def _move_name_refs(
@@ -257,7 +273,7 @@ def _move_name_refs(
     """Point re-sourced scrobbles' name refs at the export's item; return events to re-resolve.
 
     Only when that item is the one name match (``docs/02`` §3), asked once the export's own
-    observation is stored; so a track's plays do not depend on which stream came first.
+    observations are stored.
     """
     moving = [r for r in name_refs if r.item_id != ref.item_id]
     target = _item_by_name(s, service, draft) if moving else None

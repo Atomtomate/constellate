@@ -216,13 +216,30 @@ def named_by(session, namespace="lastfm:track"):
     return session.scalar(select(ItemRef).where(ItemRef.namespace == namespace))
 
 
-def test_a_scrobbles_name_ref_stays_where_two_exported_items_share_the_name(session):
-    ingest(session, adapter_of(scrobble("c", 3), scrobble("d", 9000)))
-    ingest(session, adapter_of(export("b", 5000, uri="t2")))
-    ingest(session, adapter_of(export("a", 0, uri="t1")))
+@pytest.mark.parametrize("seen_on", [0, 20])
+def test_a_scrobbles_name_ref_stays_where_two_exported_items_share_the_name(session, seen_on):
+    ingest(session, adapter_of(scrobble("a", seen_on * DAY + 3), scrobble("b", 40 * DAY)))
+    ingest(session, adapter_of(export("a", 0, uri="t1"), export("b", 20 * DAY, uri="t2")))
     exported = {r.item_id for r in all_of(session, ItemRef) if r.namespace == "spotify:track"}
     assert len(exported) == 2
     assert named_by(session).item_id not in exported
+
+
+def test_a_pollers_uri_never_moves_to_an_exported_item_of_the_same_name(session):
+    ingest(session, adapter_of(poller("a", 2, uri="t2"), poller("b", 40 * DAY, uri="t2")))
+    ingest(session, adapter_of(export("a", 0, uri="t1")))
+    assert len(all_of(session, Item)) == 2
+    assert len({r.item_id for r in all_of(session, ItemRef)}) == 2
+
+
+@pytest.mark.parametrize("poller_saw_it", [False, True])
+def test_a_name_ref_never_moves_to_an_item_the_export_names_otherwise(session, poller_saw_it):
+    ingest(session, adapter_of(scrobble("a", 3)))
+    if poller_saw_it:
+        ingest(session, adapter_of(poller("a", 2)))
+    ingest(session, adapter_of(export("a", 0, title="Song - Remaster")))
+    ingest(session, adapter_of(scrobble("b", 40 * DAY)))
+    assert named_by(session).item_id != named_by(session, "spotify:track").item_id
 
 
 @pytest.mark.parametrize("poller_play_between", [False, True])
@@ -248,6 +265,15 @@ def test_the_exports_credit_replaces_a_pollers_on_the_same_uri(session):
         select(ItemCreator.role, Creator.name).join(Creator, ItemCreator.creator_id == Creator.id)
     ).all()
     assert credits == [(CreatorRole.ALBUM_ARTIST, "Band")]
+
+
+def test_an_export_credit_with_no_ref_leaves_the_pollers_credit_alone(session):
+    ingest(session, adapter_of(poller("a", 2)))
+    (before,) = all_of(session, Creator)
+    nameless = CreatorHint("Band", CreatorKind.ARTIST, CreatorRole.ALBUM_ARTIST)
+    stated = ItemHint(ItemKind.TRACK, "Song", {"album": "LP"}, (nameless,))
+    ingest(session, adapter_of(export("a", 0, item_hint=stated)))
+    assert [c.id for c in all_of(session, Creator)] == [before.id]
 
 
 def test_a_live_draft_does_not_overwrite_the_exports_title(session):

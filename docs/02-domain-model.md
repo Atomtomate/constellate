@@ -335,9 +335,9 @@ services.** The owner chose no cross-service merging on 2026-09-23, with
   `lastfm:track`. That ref points at the item an export already named with the same title and
   album artist, when exactly one did, and otherwise at a stand-in item. When the export arrives,
   precedence gives the event the export's item. The name ref moves there too, if that is still the
-  one item of the name, and takes its other scrobbles with it, so a track's totals do not depend
-  on which source came first; a stand-in left with nothing is deleted *(2026-12-16, from Lane 2b's
-  review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
+  one item of the name, and takes its other scrobbles with it; a stand-in left with nothing is
+  deleted. Until an export covers one of the track's scrobbles, they stay on the stand-in, apart
+  from the track's older exported plays *(2026-12-16, from Lane 2b's review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
   name.
 - **A merge can be split.** Every observation keeps the ref it named, so a wrong merge is undone
   by re-pointing that ref and re-resolving its events. What does not split mechanically is an
@@ -358,7 +358,9 @@ album artist's name (Spotify §1, S34), and artist URIs are cache (§1). So the 
 creator is that name, a ref of last resort, `spotify:artist-name`, and it is what totals by
 artist read. A featured artist is known only while the cache holds the track.
 Two artists who share a name are one creator; the owner can correct that by hand, because an
-item–creator link the owner sets is the owner's own record. A podcast's show is handled the same
+item–creator link the owner sets is the owner's own record. Nothing sets one yet, and no column
+says who set a credit, so until one does the next export play of the item replaces it
+*(2026-12-16, from Lane 2b's review)*. A podcast's show is handled the same
 way.
 
 ## 4. The enrichment cache, and what each service's terms allow
