@@ -228,6 +228,48 @@ it("sends the URL's filters, and a changed filter, with the request", async () =
   expect(wire.calls.at(-1)!.query).toMatchObject({ service: "youtube", kind: "video" });
 });
 
+it("asks nothing while a date is half typed, and keeps what was typed", async () => {
+  // Every digit of the year is a change: 0002, 0020 and 0202 were each sent and refused.
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  const asked = wire.calls.length;
+  const type = (value: string) => {
+    const input = host.querySelector<HTMLInputElement>("#f-since")!;
+    // React tracks the value it set, so the change has to go through the element's own setter.
+    const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+    act(() => {
+      set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return input;
+  };
+  for (const year of ["0002", "0020", "0202"]) {
+    expect(type(`${year}-12-14`).value).toBe(`${year}-12-14`);
+  }
+  expect(wire.calls).toHaveLength(asked);
+
+  type("2026-12-14");
+  await shows("No plays match these filters");
+  expect(wire.calls).toHaveLength(asked + 1);
+  expect(wire.calls.at(-1)!.query.since).toBe("2026-12-14");
+});
+
+it("says where an undated period list starts, and claims no more when it is empty", async () => {
+  wire.reply = () => ({ bucket: "week", items: [], timezone: "UTC" });
+  open("/totals?group=week");
+  await shows("No plays in this range");
+  expect(host.textContent).toContain("from 30 weeks back");
+  expect(host.textContent).not.toContain("recorded yet");
+});
+
+it("does not call the log empty when a ranking only left its plays out", async () => {
+  wire.reply = () => ({ items: [], omitted_count: 1 });
+  open("/totals?group=creators");
+  await shows("Not in this list: 1 play that names no item.");
+  expect(host.textContent).toContain("No creators to rank");
+  expect(host.textContent).not.toContain("recorded yet");
+});
+
 it("links a total's row to the timeline with its filters, and says what it left out", async () => {
   wire.reply = () => subjects(2);
   open("/totals?group=creators&service=spotify&since=2026-10-01&until=bogus");

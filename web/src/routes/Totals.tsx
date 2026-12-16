@@ -1,6 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
 
-import { EmptyNotice } from "../components/EmptyNotice";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { FilterBar } from "../components/FilterBar";
 import { TotalFigures } from "../components/TotalFigures";
@@ -29,7 +28,6 @@ export function Totals() {
   const raw = params.get("group") ?? "";
   const group: Group = Object.hasOwn(GROUPS, raw) ? (raw as Group) : "day";
   const sort: Sort = params.get("sort") === "plays" ? "plays" : "time";
-  const filtered = Object.values(filters).some((value) => value !== undefined);
 
   return (
     <>
@@ -57,10 +55,10 @@ export function Totals() {
             <option value="time">Time</option>
             <option value="plays">Plays</option>
           </select>
-          <Subjects subject={group} sort={sort} filters={filters} filtered={filtered} />
+          <Subjects subject={group} sort={sort} filters={filters} />
         </>
       ) : (
-        <Periods bucket={group} filters={filters} filtered={filtered} />
+        <Periods bucket={group} filters={filters} />
       )}
     </>
   );
@@ -69,27 +67,29 @@ export function Totals() {
 function Periods({
   bucket,
   filters,
-  filtered,
 }: {
   bucket: "day" | "week" | "month";
   filters: TotalsFilters;
-  filtered: boolean;
 }) {
   const totals = usePeriodTotals(bucket, filters);
   if (totals.isPending) return <p>Loading&hellip;</p>;
   if (totals.isError) {
     return <ErrorNotice error={totals.error} onRetry={() => void totals.refetch()} />;
   }
-  if (totals.data.items.length === 0) return <EmptyNotice filtered={filtered} />;
   return (
-    <ul className="rows">
-      {totals.data.items.map((row) => (
-        <li key={row.period_start} className="card">
-          <h3>{formatPeriod(row.period_start, bucket)}</h3>
-          <TotalFigures row={row} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {!filters.since && <p>No start date is set, so this list starts from 30 {bucket}s back.</p>}
+      {/* Never "none recorded yet" on this screen: plays can exist that a list leaves out. */}
+      {totals.data.items.length === 0 && <p>No plays in this range.</p>}
+      <ul className="rows">
+        {totals.data.items.map((row) => (
+          <li key={row.period_start} className="card">
+            <h3>{formatPeriod(row.period_start, bucket)}</h3>
+            <TotalFigures row={row} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -97,12 +97,10 @@ function Subjects({
   subject,
   sort,
   filters,
-  filtered,
 }: {
   subject: "creators" | "items";
   sort: Sort;
   filters: TotalsFilters;
-  filtered: boolean;
 }) {
   const totals = useSubjectTotals(subject, sort, filters);
   if (totals.isPending) return <p>Loading&hellip;</p>;
@@ -115,8 +113,8 @@ function Subjects({
     <>
       {omitted_count > 0 && (
         <p>
-          Not in this list: {omitted_count} {omitted_count === 1 ? "play" : "plays"} that name no
-          item.
+          Not in this list: {omitted_count}{" "}
+          {omitted_count === 1 ? "play that names" : "plays that name"} no item.
         </p>
       )}
       {subject === "creators" && (
@@ -126,15 +124,13 @@ function Subjects({
         </p>
       )}
       {items.length === 0 ? (
-        <EmptyNotice filtered={filtered} />
+        <p>No {subject} to rank.</p>
       ) : (
         <ul className="rows">
           {items.map((row) => (
             <li key={row.id} className="card">
               <h3>
-                <Link
-                  to={`/timeline?${toSearch({ ...filters, [filterKey]: row.id })}`}
-                >
+                <Link to={`/timeline?${toSearch({ ...filters, [filterKey]: row.id })}`}>
                   {row.label}
                 </Link>
               </h3>

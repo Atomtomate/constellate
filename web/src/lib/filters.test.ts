@@ -23,6 +23,7 @@ describe("parseFilters", () => {
     const query = `service=tidal&kind=podcast&since=2026-02-31&until=x&creator_id=7&item_id=${ID}x`;
     expect(parse(query)).toEqual({});
     expect(parse("service=&kind=constructor&since=2026-13-01")).toEqual({});
+    expect(parse("since=1899-12-31&until=3000-01-01")).toEqual({});
   });
 });
 

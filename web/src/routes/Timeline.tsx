@@ -1,6 +1,5 @@
 import { useSearchParams } from "react-router-dom";
 
-import { EmptyNotice } from "../components/EmptyNotice";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { FilterBar } from "../components/FilterBar";
 import { useTimeline } from "../hooks/useTimeline";
@@ -45,7 +44,9 @@ export function Timeline() {
           }
         />
       )}
-      {timeline.data && days.length === 0 && <EmptyNotice filtered={filtered} />}
+      {timeline.data && days.length === 0 && (
+        <p>{filtered ? "No plays match these filters." : "No plays have been recorded yet."}</p>
+      )}
       {days.map((day) => (
         <section key={day.date}>
           <h3>{formatDay(day.date)}</h3>

@@ -33,8 +33,9 @@ export const serviceName = (service: string): string => SERVICES.get(service) ??
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function realDate(value: string | null): string | undefined {
-  if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+/** The date if it is one the API takes: a real day from 1900 to 2999. */
+export function realDate(value: string | null): string | undefined {
+  if (value === null || !/^(19|2\d)\d{2}-\d{2}-\d{2}$/.test(value)) return undefined;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? value : undefined;

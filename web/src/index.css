@@ -34,7 +34,7 @@ input,
 select {
   width: 100%;
   font-size: 1rem;
-  padding: 0 0.75rem;
+  padding: 0 0.5rem;
 }
 
 button {
@@ -74,7 +74,7 @@ form button {
 
 .nav a,
 .tabs a {
-  flex: 1;
+  flex: 1 0 28%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +92,7 @@ form button {
 
 .filters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
@@ -108,6 +108,11 @@ form button {
   gap: 0.75rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid #ddd;
+}
+
+.row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .row .time {
@@ -152,7 +157,7 @@ main > button {
 
 @media (min-width: 48rem) {
   .filters {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .nav a,
