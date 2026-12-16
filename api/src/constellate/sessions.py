@@ -24,16 +24,33 @@ def _parser() -> argparse.ArgumentParser:
     revoke.add_argument("id", type=uuid.UUID)
     verbs.add_parser("revoke-all", help="end every session")
     verbs.add_parser("delete-expired", help="remove sessions already expired")
-    verbs.add_parser("hash-password", help="prompt for the password and print its hash")
+    verbs.add_parser("hash-password", help="print the hash of a typed or piped-in password")
     return parser
 
 
-def _hash_password() -> int:
-    password = getpass.getpass("Password: ")
-    if password != getpass.getpass("Again: "):
-        print("The passwords differ.", file=sys.stderr)
-        return 1
+def _piped_password() -> str:
+    """Read one line as UTF-8, what the browser sends at sign-in, whatever the console's code page.
+
+    A wrong decoding would print a hash the password never matches. A leading BOM is dropped:
+    PowerShell can put one in front of what it pipes.
+    """
+    print("Reading the password from standard input.", file=sys.stderr)
     try:
+        return sys.stdin.buffer.readline().decode("utf-8-sig").rstrip("\r\n")
+    except UnicodeDecodeError:
+        # from None: a decoding error quotes the bytes it could not read.
+        raise ValueError("the piped password is not UTF-8") from None
+
+
+def _hash_password() -> int:
+    try:
+        if sys.stdin.isatty():
+            password = getpass.getpass("Password: ")
+            if password != getpass.getpass("Again: "):
+                print("The passwords differ.", file=sys.stderr)
+                return 1
+        else:
+            password = _piped_password()
         print(auth.hash_password(password))
     except ValueError as exc:
         print(f"Refused: {exc}.", file=sys.stderr)

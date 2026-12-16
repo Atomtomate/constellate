@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import uuid
 
 import pytest
@@ -65,16 +66,27 @@ def test_delete_expired_keeps_live_sessions(session_factory):
     assert ids(session_factory) == {live}
 
 
+def stdin(monkeypatch, data: bytes = b"", *, tty: bool = False) -> None:
+    stream = io.TextIOWrapper(io.BytesIO(data), encoding="cp1252")
+    stream.isatty = lambda: tty
+    monkeypatch.setattr(sessions.sys, "stdin", stream)
+
+
+def types(monkeypatch, *answers: str) -> None:
+    given = iter(answers)
+    stdin(monkeypatch, tty=True)
+    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: next(given))
+
+
 def test_hash_password_prints_a_string_that_verifies(monkeypatch, capsys):
-    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: "s3cret")
+    types(monkeypatch, "s3cret", "s3cret")
     monkeypatch.setattr(auth, "_SCRYPT", {"n": 16, "r": 1, "p": 1})
     assert sessions.main(["hash-password"]) == 0
     assert auth._matches("s3cret", capsys.readouterr().out.strip())
 
 
 def test_hash_password_refuses_when_the_two_entries_differ(monkeypatch, capsys):
-    answers = iter(["one", "two"])
-    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: next(answers))
+    types(monkeypatch, "one", "two")
     assert sessions.main(["hash-password"]) == 1
     assert capsys.readouterr().out == ""
 
@@ -82,8 +94,28 @@ def test_hash_password_refuses_when_the_two_entries_differ(monkeypatch, capsys):
 @pytest.mark.parametrize("length", [0, auth.PASSWORD_MAX + 1])
 def test_hash_password_refuses_what_sign_in_would_refuse(monkeypatch, capsys, length):
     """A hash of a 257-character password was printed, and sign-in then answered 422 to it."""
-    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: "x" * length)
+    types(monkeypatch, "x" * length, "x" * length)
     assert sessions.main(["hash-password"]) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "1 to 256" in captured.err
+
+
+@pytest.mark.parametrize("sent", ["pässword\n", "pässword\r\n", "pässword", "\ufeffpässword\r\n"])
+def test_hash_password_reads_a_piped_line_without_prompting(monkeypatch, capsys, sent):
+    """It waited on the console for ever; a cp1252 reading would hash another password."""
+    stdin(monkeypatch, sent.encode())
+    monkeypatch.setattr(sessions.getpass, "getpass", lambda prompt: pytest.fail("prompted"))
+    monkeypatch.setattr(auth, "_SCRYPT", {"n": 16, "r": 1, "p": 1})
+    assert sessions.main(["hash-password"]) == 0
+    assert auth._matches("pässword", capsys.readouterr().out.strip())
+
+
+@pytest.mark.parametrize("sent", [b"", b"\n", b"s3cr\xe4t\n"])
+def test_hash_password_refuses_an_empty_or_unreadable_pipe(monkeypatch, capsys, sent):
+    stdin(monkeypatch, sent)
+    assert sessions.main(["hash-password"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Refused" in captured.err
+    assert "0xe4" not in captured.err
