@@ -20,6 +20,7 @@ python scripts/export_openapi.py        # after ANY change to the API surface; -
 uvicorn constellate.main:app --reload   # then http://127.0.0.1:8000/api/docs
 python -m constellate.poll              # the poller: logs that no source is configured, exits 0
 python -m constellate.importers.spotify_export <zip|folder|file>  # store a Spotify export
+python -m constellate.export <path>             # write the whole log to one plain file
 python -m constellate.sessions --help   # list and revoke sessions; hash-password makes the setting
 alembic upgrade head                    # needs Postgres: docker compose up -d, from the repo root
 ```
