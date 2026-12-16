@@ -181,9 +181,8 @@ otherwise. A router raises a service error and never an `HTTPException`, and att
 so the contract advertises the error statuses it can return — without that the spec claims 200
 and 422, and every 404 is invisible to codegen.
 
-**Cursor pagination.** The pattern, since no list endpoint ships with the scaffold. A list
-endpoint takes `cursor`, an opaque string absent on the first page, and `limit`, bounded, with a
-default the endpoint states (the sibling's: 50, at most 200), and returns
+**Cursor pagination.** A list endpoint takes `cursor`, an opaque string absent on the first page,
+and `limit`, bounded, with a default the endpoint states (the sibling's: 50, at most 200), and returns
 `{"items": [...], "next_cursor": ...}` — `next_cursor` is the string to pass back as `cursor`
 for the next page, and `null` on the last. Keyset, never offset: the cursor encodes the sort key
 of the last item returned (base64 of it, in a module beside the router, as the sibling's
@@ -193,7 +192,9 @@ behind it. A client never reads inside a cursor, and a malformed one is `invalid
 keyset cursor only works over an order the endpoint fixes, so the order of a returned list is
 the endpoint's, published in its description, and no client re-sorts it. This cursor is a page's
 position in a response and nothing else; the *source cursor* of `docs/02-domain-model.md` is a
-different thing with a shared word.
+different thing with a shared word. The one departure is a ranking: `/totals/creators` and
+`/totals/items` return the top N by `limit` and carry no cursor, because a keyset over a computed
+sum shifts as events arrive.
 
 **Times.** Every instant on the wire is ISO-8601 in UTC with a trailing `Z` —
 `2026-10-05T14:00:00Z` — in a response and in a request alike. In the package an instant is an

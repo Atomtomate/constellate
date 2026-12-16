@@ -9,6 +9,65 @@
       }
     },
     "schemas": {
+      "CreatorKind": {
+        "description": "What a creator is: nothing plays one, so it is never an item kind.",
+        "enum": [
+          "artist",
+          "channel",
+          "show"
+        ],
+        "title": "CreatorKind",
+        "type": "string"
+      },
+      "CreatorOut": {
+        "description": "A creator as credited on one item.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CreatorKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/CreatorRole"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "role"
+        ],
+        "title": "CreatorOut",
+        "type": "object"
+      },
+      "CreatorRole": {
+        "description": "How a creator stands to an item; a track has several artists, in order.",
+        "enum": [
+          "artist",
+          "album-artist",
+          "channel",
+          "show"
+        ],
+        "title": "CreatorRole",
+        "type": "string"
+      },
+      "DurationBasis": {
+        "description": "What an observation says about how long a play lasted.",
+        "enum": [
+          "measured",
+          "to_end",
+          "start_only"
+        ],
+        "title": "DurationBasis",
+        "type": "string"
+      },
       "ErrorBody": {
         "description": "The contents of an error: a machine-readable code and a human message.",
         "properties": {
@@ -61,6 +120,118 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EventOut": {
+        "description": "One play or watch.",
+        "properties": {
+          "duration_basis": {
+            "$ref": "#/components/schemas/DurationBasis"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time played; set only when `measured`",
+            "title": "Duration Ms"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no source names the item, as for a removed video"
+          },
+          "length_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The item's cached length, when one is fresh. Read by basis: an estimate of the time for `to_end`, an upper bound for `start_only`, unused for `measured`.",
+            "title": "Length Ms"
+          },
+          "local_date": {
+            "description": "The day of `started_at` in the response's zone",
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "service": {
+            "description": "The event's own service, set even when it names no item",
+            "title": "Service",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "started_at",
+          "local_date",
+          "duration_ms",
+          "duration_basis",
+          "length_ms",
+          "item"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "EventPage": {
+        "description": "A page of the timeline.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last",
+            "title": "Next Cursor"
+          },
+          "timezone": {
+            "description": "The IANA zone `local_date` is in",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "items",
+          "next_cursor"
+        ],
+        "title": "EventPage",
         "type": "object"
       },
       "FieldError": {
@@ -116,6 +287,63 @@
         "title": "HealthReadyResponse",
         "type": "object"
       },
+      "ItemKind": {
+        "description": "What an item is: a thing that is played or watched.",
+        "enum": [
+          "track",
+          "episode",
+          "chapter",
+          "video"
+        ],
+        "title": "ItemKind",
+        "type": "string"
+      },
+      "ItemOut": {
+        "description": "What an event played or watched; the creators are in credit order.",
+        "properties": {
+          "creators": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorOut"
+            },
+            "title": "Creators",
+            "type": "array"
+          },
+          "detail": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels no total reads, such as an album",
+            "title": "Detail",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "kind",
+          "title",
+          "detail",
+          "creators"
+        ],
+        "title": "ItemOut",
+        "type": "object"
+      },
       "LoginRequest": {
         "description": "The owner password; bounded so a huge body never reaches scrypt.",
         "properties": {
@@ -146,6 +374,323 @@
           "subject"
         ],
         "title": "MeResponse",
+        "type": "object"
+      },
+      "PeriodTotal": {
+        "description": "One bucket of the series.",
+        "properties": {
+          "estimated_ms": {
+            "description": "Cached lengths of `to_end` events: an estimate",
+            "title": "Estimated Ms",
+            "type": "integer"
+          },
+          "event_count": {
+            "description": "All events counted; the rows of a period read sum to it",
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "measured_ms": {
+            "description": "Time of `measured` events",
+            "title": "Measured Ms",
+            "type": "integer"
+          },
+          "period_start": {
+            "description": "The bucket's first day: itself, a Monday or the 1st",
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "unknown_count": {
+            "description": "Events no time can be read for: no fresh length, or no item",
+            "title": "Unknown Count",
+            "type": "integer"
+          },
+          "upper_bound_ms": {
+            "description": "Cached lengths of `start_only` events: a ceiling",
+            "title": "Upper Bound Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "measured_ms",
+          "estimated_ms",
+          "upper_bound_ms",
+          "unknown_count",
+          "event_count",
+          "period_start"
+        ],
+        "title": "PeriodTotal",
+        "type": "object"
+      },
+      "PeriodTotals": {
+        "description": "The series, ascending; a period with no event is left out.",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodTotal"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "timezone": {
+            "description": "The IANA zone the days are cut in",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "bucket",
+          "items"
+        ],
+        "title": "PeriodTotals",
+        "type": "object"
+      },
+      "RunOut": {
+        "description": "One run of a source.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "What the run counted; empty while it goes",
+            "title": "Counts",
+            "type": "object"
+          },
+          "dropped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Records it dropped, by reason",
+            "title": "Dropped",
+            "type": "object"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the run is going",
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the run is going"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "outcome",
+          "counts",
+          "dropped",
+          "error"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
+      "RunOutcome": {
+        "description": "How an ingest run ended; a run still going has none.\n\n``partial`` committed its batches but rejected a record (``docs/02-domain-model.md`` \u00a71).",
+        "enum": [
+          "ok",
+          "partial",
+          "failed"
+        ],
+        "title": "RunOutcome",
+        "type": "string"
+      },
+      "SourceStatus": {
+        "description": "A source and its latest runs.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest run, null for a source never run"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a run last ended ok; may be older than every recent run",
+            "title": "Last Success At"
+          },
+          "recent_runs": {
+            "description": "Up to 10 runs, newest first",
+            "items": {
+              "$ref": "#/components/schemas/RunOut"
+            },
+            "title": "Recent Runs",
+            "type": "array"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "service",
+          "last_success_at",
+          "last_run",
+          "recent_runs"
+        ],
+        "title": "SourceStatus",
+        "type": "object"
+      },
+      "SourcesResponse": {
+        "description": "Every source, by key.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceStatus"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "timezone": {
+            "description": "The IANA zone the owner reads these times in",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "items"
+        ],
+        "title": "SourcesResponse",
+        "type": "object"
+      },
+      "SubjectTotal": {
+        "description": "A creator's or an item's figures; `id` filters the timeline.",
+        "properties": {
+          "estimated_ms": {
+            "description": "Cached lengths of `to_end` events: an estimate",
+            "title": "Estimated Ms",
+            "type": "integer"
+          },
+          "event_count": {
+            "description": "All events counted; the rows of a period read sum to it",
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "The creator's name or the item's title",
+            "title": "Label",
+            "type": "string"
+          },
+          "measured_ms": {
+            "description": "Time of `measured` events",
+            "title": "Measured Ms",
+            "type": "integer"
+          },
+          "unknown_count": {
+            "description": "Events no time can be read for: no fresh length, or no item",
+            "title": "Unknown Count",
+            "type": "integer"
+          },
+          "upper_bound_ms": {
+            "description": "Cached lengths of `start_only` events: a ceiling",
+            "title": "Upper Bound Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "measured_ms",
+          "estimated_ms",
+          "upper_bound_ms",
+          "unknown_count",
+          "event_count",
+          "id",
+          "label"
+        ],
+        "title": "SubjectTotal",
+        "type": "object"
+      },
+      "SubjectTotals": {
+        "description": "The top of a ranking.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectTotal"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "omitted_count": {
+            "description": "Events with no item, in the same days and service whatever the `kind`: no row could hold them",
+            "title": "Omitted Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "omitted_count"
+        ],
+        "title": "SubjectTotals",
         "type": "object"
       }
     },
@@ -396,6 +941,276 @@
         "summary": "Logout",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/events": {
+      "get": {
+        "description": "The timeline, newest first: ordered by `started_at` then `id`, both descending.\n\nEvents change after they are written: a later import can move one, add its item or length,\nor merge it with another, so a page is a reading of the log now.",
+        "operationId": "list_events_events_get",
+        "parameters": [
+          {
+            "description": "Only this item's events",
+            "in": "query",
+            "name": "item_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this item's events",
+              "title": "Item Id"
+            }
+          },
+          {
+            "description": "Only events of items this creator is credited on",
+            "in": "query",
+            "name": "creator_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events of items this creator is credited on",
+              "title": "Creator Id"
+            }
+          },
+          {
+            "description": "`next_cursor` of the last page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` of the last page",
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Rows to return, at most 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Rows to return, at most 200.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+              "title": "Service"
+            }
+          },
+          {
+            "description": "Keep events of items of this kind; events with no item are dropped.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ItemKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep events of items of this kind; events with no item are dropped.",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Signed in, but not allowed",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unhandled server error",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Events",
+        "tags": [
+          "events"
         ]
       }
     },
@@ -752,6 +1567,802 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/sources": {
+      "get": {
+        "description": "Each source with when it last succeeded and how its recent runs went.",
+        "operationId": "list_sources_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Signed in, but not allowed",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unhandled server error",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Sources",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/totals/creators": {
+      "get": {
+        "description": "The top creators over the days given, all time when none are.\n\nAn event counts once for each creator credited, so rows do not sum to the whole. A ranking,\nnot a list: `limit` only, no cursor, since a keyset over a sum shifts as events arrive.",
+        "operationId": "creators_totals_creators_get",
+        "parameters": [
+          {
+            "description": "`time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "time",
+              "description": "`time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times",
+              "enum": [
+                "time",
+                "plays"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows to return, at most 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Rows to return, at most 200.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+              "title": "Service"
+            }
+          },
+          {
+            "description": "Keep events of items of this kind; events with no item are dropped.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ItemKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep events of items of this kind; events with no item are dropped.",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectTotals"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Signed in, but not allowed",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unhandled server error",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Creators",
+        "tags": [
+          "totals"
+        ]
+      }
+    },
+    "/totals/items": {
+      "get": {
+        "description": "The top items over the days given, all time when none are; ranked like creators.",
+        "operationId": "items_totals_items_get",
+        "parameters": [
+          {
+            "description": "`time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "time",
+              "description": "`time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times",
+              "enum": [
+                "time",
+                "plays"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows to return, at most 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Rows to return, at most 200.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+              "title": "Service"
+            }
+          },
+          {
+            "description": "Keep events of items of this kind; events with no item are dropped.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ItemKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep events of items of this kind; events with no item are dropped.",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectTotals"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Signed in, but not allowed",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unhandled server error",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Items",
+        "tags": [
+          "totals"
+        ]
+      }
+    },
+    "/totals/periods": {
+      "get": {
+        "description": "Totals per local day, week or month, ascending, with no paging.\n\n`until` defaults to today in the zone and `since` to the start of the bucket 30 buckets\nbefore it; a range over 400 buckets' worth of days (a bucket taken as 1, 7 or 31 days) is\nrefused. A bucket the range cuts counts only the days inside it. Figures change as lengths\nare cached and events are corrected.",
+        "operationId": "periods_totals_periods_get",
+        "parameters": [
+          {
+            "description": "Days, weeks starting Monday, or months",
+            "in": "query",
+            "name": "bucket",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "description": "Days, weeks starting Monday, or months",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Bucket",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First local day, inclusive, in the configured zone (1900 to 2999).",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last local day, inclusive, in the configured zone; not before `since`.",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep one service's events, such as `spotify`; events with no item stay.",
+              "title": "Service"
+            }
+          },
+          {
+            "description": "Keep events of items of this kind; events with no item are dropped.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ItemKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep events of items of this kind; events with no item are dropped.",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodTotals"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has ended",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Signed in, but not allowed",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unhandled server error",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Periods",
+        "tags": [
+          "totals"
         ]
       }
     }

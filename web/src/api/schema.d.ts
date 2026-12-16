@@ -44,6 +44,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description The timeline, newest first: ordered by `started_at` then `id`, both descending.
+         *
+         *     Events change after they are written: a later import can move one, add its item or length,
+         *     or merge it with another, so a page is a reading of the log now.
+         */
+        get: operations["list_events_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -108,10 +131,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Each source with when it last succeeded and how its recent runs went.
+         */
+        get: operations["list_sources_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/totals/creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Creators
+         * @description The top creators over the days given, all time when none are.
+         *
+         *     An event counts once for each creator credited, so rows do not sum to the whole. A ranking,
+         *     not a list: `limit` only, no cursor, since a keyset over a sum shifts as events arrive.
+         */
+        get: operations["creators_totals_creators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/totals/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Items
+         * @description The top items over the days given, all time when none are; ranked like creators.
+         */
+        get: operations["items_totals_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/totals/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Periods
+         * @description Totals per local day, week or month, ascending, with no paging.
+         *
+         *     `until` defaults to today in the zone and `since` to the start of the bucket 30 buckets
+         *     before it; a range over 400 buckets' worth of days (a bucket taken as 1, 7 or 31 days) is
+         *     refused. A bucket the range cuts counts only the days inside it. Figures change as lengths
+         *     are cached and events are corrected.
+         */
+        get: operations["periods_totals_periods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CreatorKind
+         * @description What a creator is: nothing plays one, so it is never an item kind.
+         * @enum {string}
+         */
+        CreatorKind: "artist" | "channel" | "show";
+        /**
+         * CreatorOut
+         * @description A creator as credited on one item.
+         */
+        CreatorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["CreatorKind"];
+            /** Name */
+            name: string;
+            role: components["schemas"]["CreatorRole"];
+        };
+        /**
+         * CreatorRole
+         * @description How a creator stands to an item; a track has several artists, in order.
+         * @enum {string}
+         */
+        CreatorRole: "artist" | "album-artist" | "channel" | "show";
+        /**
+         * DurationBasis
+         * @description What an observation says about how long a play lasted.
+         * @enum {string}
+         */
+        DurationBasis: "measured" | "to_end" | "start_only";
         /**
          * ErrorBody
          * @description The contents of an error: a machine-readable code and a human message.
@@ -133,6 +277,64 @@ export interface components {
          */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * EventOut
+         * @description One play or watch.
+         */
+        EventOut: {
+            duration_basis: components["schemas"]["DurationBasis"];
+            /**
+             * Duration Ms
+             * @description Time played; set only when `measured`
+             */
+            duration_ms: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description Null when no source names the item, as for a removed video */
+            item: components["schemas"]["ItemOut"] | null;
+            /**
+             * Length Ms
+             * @description The item's cached length, when one is fresh. Read by basis: an estimate of the time for `to_end`, an upper bound for `start_only`, unused for `measured`.
+             */
+            length_ms: number | null;
+            /**
+             * Local Date
+             * Format: date
+             * @description The day of `started_at` in the response's zone
+             */
+            local_date: string;
+            /**
+             * Service
+             * @description The event's own service, set even when it names no item
+             */
+            service: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /**
+         * EventPage
+         * @description A page of the timeline.
+         */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page; null on the last
+             */
+            next_cursor: string | null;
+            /**
+             * Timezone
+             * @description The IANA zone `local_date` is in
+             */
+            timezone: string;
         };
         /**
          * FieldError
@@ -170,6 +372,37 @@ export interface components {
             status: "ready";
         };
         /**
+         * ItemKind
+         * @description What an item is: a thing that is played or watched.
+         * @enum {string}
+         */
+        ItemKind: "track" | "episode" | "chapter" | "video";
+        /**
+         * ItemOut
+         * @description What an event played or watched; the creators are in credit order.
+         */
+        ItemOut: {
+            /** Creators */
+            creators: components["schemas"]["CreatorOut"][];
+            /**
+             * Detail
+             * @description Labels no total reads, such as an album
+             */
+            detail: {
+                [key: string]: string;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            /** Service */
+            service: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * LoginRequest
          * @description The owner password; bounded so a huge body never reaches scrypt.
          */
@@ -188,6 +421,197 @@ export interface components {
              * @description The signed-in owner's id
              */
             subject: string;
+        };
+        /**
+         * PeriodTotal
+         * @description One bucket of the series.
+         */
+        PeriodTotal: {
+            /**
+             * Estimated Ms
+             * @description Cached lengths of `to_end` events: an estimate
+             */
+            estimated_ms: number;
+            /**
+             * Event Count
+             * @description All events counted; the rows of a period read sum to it
+             */
+            event_count: number;
+            /**
+             * Measured Ms
+             * @description Time of `measured` events
+             */
+            measured_ms: number;
+            /**
+             * Period Start
+             * Format: date
+             * @description The bucket's first day: itself, a Monday or the 1st
+             */
+            period_start: string;
+            /**
+             * Unknown Count
+             * @description Events no time can be read for: no fresh length, or no item
+             */
+            unknown_count: number;
+            /**
+             * Upper Bound Ms
+             * @description Cached lengths of `start_only` events: a ceiling
+             */
+            upper_bound_ms: number;
+        };
+        /**
+         * PeriodTotals
+         * @description The series, ascending; a period with no event is left out.
+         */
+        PeriodTotals: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week" | "month";
+            /** Items */
+            items: components["schemas"]["PeriodTotal"][];
+            /**
+             * Timezone
+             * @description The IANA zone the days are cut in
+             */
+            timezone: string;
+        };
+        /**
+         * RunOut
+         * @description One run of a source.
+         */
+        RunOut: {
+            /**
+             * Counts
+             * @description What the run counted; empty while it goes
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Dropped
+             * @description Records it dropped, by reason
+             */
+            dropped: {
+                [key: string]: number;
+            };
+            /** Error */
+            error: string | null;
+            /**
+             * Finished At
+             * @description Null while the run is going
+             */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description Null while the run is going */
+            outcome: components["schemas"]["RunOutcome"] | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /**
+         * RunOutcome
+         * @description How an ingest run ended; a run still going has none.
+         *
+         *     ``partial`` committed its batches but rejected a record (``docs/02-domain-model.md`` §1).
+         * @enum {string}
+         */
+        RunOutcome: "ok" | "partial" | "failed";
+        /**
+         * SourceStatus
+         * @description A source and its latest runs.
+         */
+        SourceStatus: {
+            /** Key */
+            key: string;
+            /** @description The newest run, null for a source never run */
+            last_run: components["schemas"]["RunOut"] | null;
+            /**
+             * Last Success At
+             * @description When a run last ended ok; may be older than every recent run
+             */
+            last_success_at: string | null;
+            /**
+             * Recent Runs
+             * @description Up to 10 runs, newest first
+             */
+            recent_runs: components["schemas"]["RunOut"][];
+            /** Service */
+            service: string;
+        };
+        /**
+         * SourcesResponse
+         * @description Every source, by key.
+         */
+        SourcesResponse: {
+            /** Items */
+            items: components["schemas"]["SourceStatus"][];
+            /**
+             * Timezone
+             * @description The IANA zone the owner reads these times in
+             */
+            timezone: string;
+        };
+        /**
+         * SubjectTotal
+         * @description A creator's or an item's figures; `id` filters the timeline.
+         */
+        SubjectTotal: {
+            /**
+             * Estimated Ms
+             * @description Cached lengths of `to_end` events: an estimate
+             */
+            estimated_ms: number;
+            /**
+             * Event Count
+             * @description All events counted; the rows of a period read sum to it
+             */
+            event_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description The creator's name or the item's title
+             */
+            label: string;
+            /**
+             * Measured Ms
+             * @description Time of `measured` events
+             */
+            measured_ms: number;
+            /**
+             * Unknown Count
+             * @description Events no time can be read for: no fresh length, or no item
+             */
+            unknown_count: number;
+            /**
+             * Upper Bound Ms
+             * @description Cached lengths of `start_only` events: a ceiling
+             */
+            upper_bound_ms: number;
+        };
+        /**
+         * SubjectTotals
+         * @description The top of a ranking.
+         */
+        SubjectTotals: {
+            /** Items */
+            items: components["schemas"]["SubjectTotal"][];
+            /**
+             * Omitted Count
+             * @description Events with no item, in the same days and service whatever the `kind`: no row could hold them
+             */
+            omitted_count: number;
         };
     };
     responses: never;
@@ -300,6 +724,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Signed in, but not allowed */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unhandled server error */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_events_events_get: {
+        parameters: {
+            query?: {
+                /** @description Only this item's events */
+                item_id?: string | null;
+                /** @description Only events of items this creator is credited on */
+                creator_id?: string | null;
+                /** @description `next_cursor` of the last page */
+                cursor?: string | null;
+                /** @description Rows to return, at most 200. */
+                limit?: number;
+                /** @description First local day, inclusive, in the configured zone (1900 to 2999). */
+                since?: string | null;
+                /** @description Last local day, inclusive, in the configured zone; not before `since`. */
+                until?: string | null;
+                /** @description Keep one service's events, such as `spotify`; events with no item stay. */
+                service?: string | null;
+                /** @description Keep events of items of this kind; events with no item are dropped. */
+                kind?: components["schemas"]["ItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
             };
             /** @description Not signed in, or the session has ended */
             401: {
@@ -542,6 +1064,367 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Signed in, but not allowed */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unhandled server error */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sources_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesResponse"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Signed in, but not allowed */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unhandled server error */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    creators_totals_creators_get: {
+        parameters: {
+            query?: {
+                /** @description `time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times */
+                sort?: "time" | "plays";
+                /** @description Rows to return, at most 200. */
+                limit?: number;
+                /** @description First local day, inclusive, in the configured zone (1900 to 2999). */
+                since?: string | null;
+                /** @description Last local day, inclusive, in the configured zone; not before `since`. */
+                until?: string | null;
+                /** @description Keep one service's events, such as `spotify`; events with no item stay. */
+                service?: string | null;
+                /** @description Keep events of items of this kind; events with no item are dropped. */
+                kind?: components["schemas"]["ItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectTotals"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Signed in, but not allowed */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unhandled server error */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    items_totals_items_get: {
+        parameters: {
+            query?: {
+                /** @description `time` ranks by measured plus estimated time, then the upper bound, then plays; `plays` by event count, then those times */
+                sort?: "time" | "plays";
+                /** @description Rows to return, at most 200. */
+                limit?: number;
+                /** @description First local day, inclusive, in the configured zone (1900 to 2999). */
+                since?: string | null;
+                /** @description Last local day, inclusive, in the configured zone; not before `since`. */
+                until?: string | null;
+                /** @description Keep one service's events, such as `spotify`; events with no item stay. */
+                service?: string | null;
+                /** @description Keep events of items of this kind; events with no item are dropped. */
+                kind?: components["schemas"]["ItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectTotals"];
+                };
+            };
+            /** @description Not signed in, or the session has ended */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Signed in, but not allowed */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unhandled server error */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    periods_totals_periods_get: {
+        parameters: {
+            query?: {
+                /** @description Days, weeks starting Monday, or months */
+                bucket?: "day" | "week" | "month";
+                /** @description First local day, inclusive, in the configured zone (1900 to 2999). */
+                since?: string | null;
+                /** @description Last local day, inclusive, in the configured zone; not before `since`. */
+                until?: string | null;
+                /** @description Keep one service's events, such as `spotify`; events with no item stay. */
+                service?: string | null;
+                /** @description Keep events of items of this kind; events with no item are dropped. */
+                kind?: components["schemas"]["ItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodTotals"];
                 };
             };
             /** @description Not signed in, or the session has ended */

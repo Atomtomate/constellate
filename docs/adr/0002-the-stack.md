@@ -157,9 +157,11 @@ At this scale both are comfortable for decades; the question is which inconvenie
 
 *Postgres* is the sibling's and the fleet's ground — `impl-database`'s habits, the Alembic rules,
 `ops`. `timestamptz`, and `date_trunc` in the owner's time zone, are the tracker's central query —
-totals by local day, week and month — done in the database. Full-text and trigram search are
-there when the atlas asks "who were those creators again?". Concurrent writers (the poller, an
-extension, the website) need no thought. The cost is a server that must be running when the
+totals by local day, week and month — done in the database. *Revised 2026-12-16: the read API
+(PR #43) cuts the local day in the database, `date(timezone(zone, started_at))`, and folds weeks
+and months from those days in Python, so SQLite, which has no `date_trunc`, tests every total.*
+Full-text and trigram search are there when the atlas asks "who were those creators again?".
+Concurrent writers (the poller, an extension, the website) need no thought. The cost is a server that must be running when the
 poller fires. On the sibling's rig that server is a container under Docker Desktop, which that
 project's root `CLAUDE.md` records as "not always running"; a poll that meets a stopped database
 fails, and waits for the next firing.

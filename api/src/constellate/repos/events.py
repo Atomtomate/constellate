@@ -2,12 +2,37 @@
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass
 
-from sqlalchemy import Select, delete, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, delete, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from constellate.domain.vocab import DurationBasis
+from constellate.domain.vocab import DurationBasis, ItemKind
 from constellate.models import Event, Item, ItemCreator, ItemRef, Observation
+from constellate.repos.local_day import within_local_days
+
+
+@dataclass(frozen=True)
+class EventFilter:
+    """Which events a read covers: local days in [since, until] in ``tz``, service, item kind.
+
+    An event with no item has no kind, so a ``kind`` filter drops it; the others keep it.
+    """
+
+    tz: str
+    since: dt.date | None = None
+    until: dt.date | None = None
+    service: str | None = None
+    kind: ItemKind | None = None
+
+    def conditions(self) -> list[ColumnElement[bool]]:
+        """The WHERE terms, for the timeline and the totals alike."""
+        found = within_local_days(Event.started_at, self.tz, self.since, self.until)
+        if self.service is not None:
+            found.append(Event.service == self.service)
+        if self.kind is not None:
+            found.append(Event.item_id.in_(select(Item.id).where(Item.kind == self.kind)))
+        return found
 
 
 def _loaded(statement: Select[tuple[Event]]) -> Select[tuple[Event]]:

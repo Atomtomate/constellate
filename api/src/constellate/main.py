@@ -1,8 +1,8 @@
 """FastAPI application.
 
 Wires together the HTTP layer: the error envelope, the request-id middleware, the health
-router and sign-in. Every client — the website, any app — reaches the data through this
-application's endpoints on equal terms; no client gets privileged access
+router, sign-in and the read side of the log. Every client — the website, any app — reaches
+the data through this application's endpoints on equal terms; no client gets privileged access
 (see docs/03-architecture.md, "The contract is the only path to data").
 """
 
@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI
 
 from constellate.api import errors, request_id
 from constellate.api.deps import require_session
-from constellate.api.routers import auth, health
+from constellate.api.routers import auth, events, health, sources, totals
 from constellate.logging_config import configure_logging
 
 configure_logging()
@@ -41,4 +41,7 @@ app.include_router(auth.login_router)
 
 protected = APIRouter(dependencies=[Depends(require_session)])
 protected.include_router(auth.router)
+protected.include_router(events.router)
+protected.include_router(totals.router)
+protected.include_router(sources.router)
 app.include_router(protected)

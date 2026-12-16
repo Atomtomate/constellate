@@ -6,8 +6,9 @@ rather than the ini file so there is exactly one source of truth.
 """
 
 import uuid
+from zoneinfo import ZoneInfo
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +30,18 @@ class Settings(BaseSettings):
     session_days: int = Field(default=30, gt=0)
     # False only for the development http origin; a cookie without Secure travels in clear.
     cookie_secure: bool = True
+    # The zone that cuts the log into local days (docs/02-domain-model.md, section 8): one for
+    # the whole log, so a heading and a bucket agree. A typo stops the process at start.
+    timezone: str = "UTC"
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, name: str) -> str:
+        try:
+            ZoneInfo(name)
+        except (KeyError, ValueError, OSError):
+            raise ValueError(f"{name!r} is not an IANA time zone") from None
+        return name
 
 
 settings = Settings()

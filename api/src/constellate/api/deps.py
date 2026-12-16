@@ -1,19 +1,21 @@
 """Shared FastAPI dependencies.
 
 The database session all endpoints share, and ``require_session``, which makes an endpoint need
-a sign-in. Pagination cursors are added here as they arrive.
+a sign-in, and the query parameters the reads of the log share.
 """
 
 import datetime as dt
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Query
 from fastapi.security import APIKeyCookie
 from sqlalchemy.orm import Session
 
 from constellate.db import get_session
+from constellate.domain.vocab import ItemKind
 from constellate.models import AuthSession
 from constellate.services import auth
+from constellate.services.events import EventFilter, event_filter
 
 #: The session dependency. A router that needs the database declares a parameter of this
 #: type; FastAPI injects a request-scoped session from ``db.get_session``.
@@ -35,3 +37,32 @@ def require_session(
 
 #: The signed-in session; a route that wants to know who is calling declares a parameter of it.
 CurrentSession = Annotated[AuthSession, Depends(require_session)]
+
+
+def log_filter(
+    since: Annotated[
+        dt.date | None,
+        Query(description="First local day, inclusive, in the configured zone (1900 to 2999)."),
+    ] = None,
+    until: Annotated[
+        dt.date | None,
+        Query(description="Last local day, inclusive, in the configured zone; not before `since`."),
+    ] = None,
+    service: Annotated[
+        str | None,
+        Query(
+            pattern=r"^[a-z][a-z0-9_-]{0,31}$",
+            description="Keep one service's events, such as `spotify`; events with no item stay.",
+        ),
+    ] = None,
+    kind: Annotated[
+        ItemKind | None,
+        Query(description="Keep events of items of this kind; events with no item are dropped."),
+    ] = None,
+) -> EventFilter:
+    """Read the filter every read of the log takes, so they all spell it alike."""
+    return event_filter(since=since, until=until, service=service, kind=kind)
+
+
+FilterDep = Annotated[EventFilter, Depends(log_filter)]
+LimitParam = Annotated[int, Query(ge=1, le=200, description="Rows to return, at most 200.")]
