@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from constellate.config import settings
+from constellate.importers import files
 from constellate.importers import youtube_takeout as command
 from constellate.models import CreatorRef, Event, Item, ItemRef, Observation
 from constellate.sources import youtube_takeout as adapter
@@ -306,6 +307,19 @@ def test_a_takeout_zip_with_translated_names_needs_the_member_option(capsys, tmp
     assert "watch-history.json" in err
     status, out, _ = run([target, "--member", "Wiedergabeverlauf.json"], capsys)
     assert (status, out) == (0, "Wiedergabeverlauf.json: ok; new 5, dropped ad 1\n")
+
+
+def test_a_history_over_the_size_cap_is_a_failed_run_and_imports_once_it_can_be_read(
+    client, capsys, monkeypatch
+):
+    with monkeypatch.context() as capped:
+        capped.setattr(files, "MAX_FILE_BYTES", 50)
+        assert run([HISTORY], capsys)[0] == 1
+    (source,) = client.get("/sources").json()["items"]
+    assert (source["key"], source["service"]) == ("youtube-takeout", "youtube")
+    assert source["last_run"]["outcome"] == "failed"
+    assert source["last_run"]["error"] == "watch-history.json: over 50 bytes"
+    assert "ok; new 5" in run([HISTORY], capsys)[1]
 
 
 def test_a_folder_holding_the_history_imports(session_factory, capsys, tmp_path):

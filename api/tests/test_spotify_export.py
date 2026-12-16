@@ -292,22 +292,56 @@ def test_a_corrupt_file_fails_alone_and_the_good_one_beside_it_is_stored(
     assert counts(session_factory)[0] == 1
 
 
-def test_a_damaged_member_of_the_zip_fails_alone(session_factory, capsys, tmp_path):
+def test_a_damaged_member_of_the_zip_fails_alone_and_a_good_copy_is_still_stored(
+    client, session_factory, capsys, tmp_path
+):
     target = tmp_path / "export.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
         for n in range(3):
             play = {**GOOD, "ts": f"2026-03-05T1{n}:00:00Z", "platform": f"player-{n}"}
             archive.writestr(f"Streaming_History_Audio_{n}.json", json.dumps([play]))
-    target.write_bytes(target.read_bytes().replace(b"player-0", b"damage-0"))
+    good = target.read_bytes()
+    target.write_bytes(good.replace(b"player-0", b"damage-0"))
     status, out, err = run(target, capsys)
     assert status == 1
     assert "Streaming_History_Audio_0.json: failed (BadZipFile)" in err
     assert out.count("ok; new 1") == 2
     assert counts(session_factory)[0] == 2
+    (source,) = client.get("/sources").json()["items"]
+    runs = [(r["outcome"], r["error"], r["counts"].get("new")) for r in source["recent_runs"]]
+    failed = ("failed", "Streaming_History_Audio_0.json: BadZipFile", None)
+    assert runs == [("ok", None, 1), ("ok", None, 1), failed]
+    assert source["recent_runs"][-1]["finished_at"]
+
+    target.write_bytes(good)
+    assert "Streaming_History_Audio_0.json: ok; new 1" in run(target, capsys)[1]
+    assert counts(session_factory)[0] == 3
 
 
-def test_an_unset_owner_is_named_as_the_reason(monkeypatch, session_factory, capsys):
+# Bytes of the zip's table of contents: an entry's signature, and the version needed to read it.
+@pytest.mark.parametrize(("at", "why"), [(2, "BadZipFile"), (6, "NotImplementedError")])
+def test_a_zip_that_cannot_be_opened_leaves_a_failed_run(
+    client, monkeypatch, capsys, tmp_path, at, why
+):
+    target = tmp_path / "export.zip"
+    with zipfile.ZipFile(target, "w") as archive:
+        archive.writestr("Streaming_History_Audio_0.json", json.dumps([GOOD]))
+    damaged = bytearray(target.read_bytes())
+    damaged[damaged.index(b"PK\x01\x02") + at] = 0xFF
+    target.write_bytes(damaged)
+    assert run(target, capsys) == (1, "", f"export.zip: failed ({why})\n")
+    (source,) = client.get("/sources").json()["items"]
+    assert source["last_run"]["error"] == f"export.zip: {why}"
+
     monkeypatch.setattr(settings, "owner_id", None)
+    status, _, err = run(target, capsys)
+    assert (status, err.count("\n")) == (1, 1) and "CONSTELLATE_OWNER_ID" in err
+
+
+@pytest.mark.parametrize("cap", [files.MAX_FILE_BYTES, 1], ids=["readable", "unreadable"])
+def test_an_unset_owner_is_named_as_the_reason(monkeypatch, session_factory, capsys, cap):
+    monkeypatch.setattr(settings, "owner_id", None)
+    monkeypatch.setattr(files, "MAX_FILE_BYTES", cap)
     status, _, err = run(AUDIO, capsys)
     assert status == 1
     assert "CONSTELLATE_OWNER_ID" in err

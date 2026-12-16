@@ -202,7 +202,8 @@ requires to be stored and shown and which counts only `ok` runs; an import that 
 undone by deleting its observations and re-resolving their events; and a file offered twice is
 recognised by its hash before it is parsed, unless the run that read it was not `ok`. An import
 whose every file was recognised leaves one run, `ok` with nothing new and without a hash, which
-stays with the run that imported the file.
+stays with the run that imported the file. A file that could not be read at all leaves a `failed`
+run that names it, also without a hash, so a good copy of it is new.
 
 ## 2. The ingestion seam
 
