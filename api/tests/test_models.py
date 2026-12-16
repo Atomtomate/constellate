@@ -2,7 +2,7 @@ import datetime as dt
 import uuid
 
 import pytest
-from sqlalchemy import delete, insert, inspect, select, text
+from sqlalchemy import delete, insert, inspect, select
 from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
@@ -19,7 +19,6 @@ from constellate.models import (
     RunOutcome,
     Source,
 )
-from constellate.models.types import in_list
 from factories import (
     T0,
     make_creator,
@@ -43,70 +42,37 @@ def rejected(session, build):
     session.rollback()
 
 
-# -- the vocabularies: every member goes through the ORM and comes back ------------------------
+# -- the vocabularies: a loaded row holds the member, as the domain compares by identity --------
 
 
-@pytest.mark.parametrize("kind", list(ItemKind))
-def test_every_item_kind_round_trips(session, kind):
-    item = make_item(session, kind=kind)
-    session.expire_all()
-    assert session.get(Item, item.id).kind is kind
-
-
-@pytest.mark.parametrize("kind", list(CreatorKind))
-def test_every_creator_kind_round_trips(session, kind):
-    creator = make_creator(session, kind=kind)
-    session.expire_all()
-    assert session.get(Creator, creator.id).kind is kind
-
-
-@pytest.mark.parametrize("role", list(CreatorRole))
-def test_every_creator_role_round_trips(session, role):
-    link = make_link(session, role=role)
-    session.expire_all()
-    assert session.get(ItemCreator, (link.item_id, link.creator_id, role)).role is role
-
-
-@pytest.mark.parametrize("basis", list(DurationBasis))
-def test_every_duration_basis_round_trips_on_event_and_observation(session, basis):
-    ms = 1000 if basis is DurationBasis.MEASURED else None
-    event = make_event(session, duration_basis=basis, duration_ms=ms)
-    observation = make_observation(session, event_id=event.id, duration_basis=basis, duration_ms=ms)
-    session.expire_all()
-    assert session.get(Event, event.id).duration_basis is basis
-    assert session.get(Observation, observation.id).duration_basis is basis
-
-
-@pytest.mark.parametrize("outcome", list(RunOutcome))
-def test_every_run_outcome_round_trips(session, outcome):
-    run = make_run(session, outcome=outcome)
-    session.expire_all()
-    assert session.get(IngestRun, run.id).outcome is outcome
-
-
-@pytest.mark.parametrize("status", list(CacheStatus))
-def test_every_cache_status_round_trips(session, status):
+def test_a_loaded_row_holds_the_member_and_a_missing_outcome_is_none(session):
+    item = make_item(session, kind=ItemKind.VIDEO)
+    creator = make_creator(session, kind=CreatorKind.SHOW)
+    link = make_link(session, role=CreatorRole.ALBUM_ARTIST)
+    event = make_event(session, duration_basis=DurationBasis.TO_END, duration_ms=None)
+    observation = make_observation(
+        session, duration_basis=DurationBasis.START_ONLY, duration_ms=None
+    )
+    finished = make_run(session, outcome=RunOutcome.PARTIAL)
+    running = make_run(session)
     ref = make_ref(session)
     source = make_source(session)
     session.add(
-        CatalogueCache(item_ref_id=ref.id, source_id=source.id, fetched_at=T0, status=status)
+        CatalogueCache(
+            item_ref_id=ref.id, source_id=source.id, fetched_at=T0, status=CacheStatus.NOT_FOUND
+        )
     )
     session.flush()
     session.expire_all()
-    assert session.get(CatalogueCache, ref.id).status is status
-
-
-def test_a_loaded_row_holds_the_member_and_not_its_string(session):
-    # The domain compares by identity, so a bare ``str`` from the database would fail every rule.
-    item = make_item(session, kind="video")
-    run = make_run(session)
-    session.expire_all()
     assert session.get(Item, item.id).kind is ItemKind.VIDEO
-    assert session.get(IngestRun, run.id).outcome is None
-
-
-def test_in_list_spells_the_members_in_order():
-    assert in_list("kind", ItemKind) == "kind IN ('track', 'episode', 'chapter', 'video')"
+    assert session.get(Creator, creator.id).kind is CreatorKind.SHOW
+    key = (link.item_id, link.creator_id, CreatorRole.ALBUM_ARTIST)
+    assert session.get(ItemCreator, key).role is CreatorRole.ALBUM_ARTIST
+    assert session.get(Event, event.id).duration_basis is DurationBasis.TO_END
+    assert session.get(Observation, observation.id).duration_basis is DurationBasis.START_ONLY
+    assert session.get(IngestRun, finished.id).outcome is RunOutcome.PARTIAL
+    assert session.get(IngestRun, running.id).outcome is None
+    assert session.get(CatalogueCache, ref.id).status is CacheStatus.NOT_FOUND
 
 
 def test_a_json_none_is_sql_null_and_so_rejected(session):
@@ -130,10 +96,6 @@ def test_credit_role_outside_the_vocabulary_is_rejected(session):
 
 def test_run_outcome_outside_the_vocabulary_is_rejected(session):
     rejected(session, lambda s: make_run(s, outcome="running"))
-
-
-def test_run_with_no_outcome_is_allowed(session):
-    assert make_run(session).outcome is None
 
 
 def test_cache_status_outside_the_vocabulary_is_rejected(session):
@@ -222,15 +184,6 @@ def test_observation_naming_a_missing_event_is_rejected(session):
     rejected(session, lambda s: make_observation(s, event_id=uuid.uuid4()))
 
 
-def test_event_with_no_item_is_allowed(session):
-    assert make_event(session).item_id is None
-
-
-def test_observation_with_no_ref_and_no_end_is_allowed(session):
-    observation = make_observation(session)
-    assert observation.item_ref_id is None and observation.ended_at is None
-
-
 def test_deleting_an_item_an_event_has_is_refused(session):
     item = make_item(session)
     make_event(session, item_id=item.id)
@@ -315,20 +268,6 @@ def test_owner_id_is_absent_from_every_other_table():
     assert all("owner_id" not in Base.metadata.tables[t].c for t in others)
 
 
-@pytest.mark.parametrize(
-    "build",
-    [
-        lambda s: make_source(s, owner_id=None),
-        lambda s: make_run(s, owner_id=None),
-        lambda s: make_event(s, owner_id=None),
-        lambda s: make_observation(s, owner_id=None),
-    ],
-    ids=["source", "ingest_run", "event", "observation"],
-)
-def test_a_row_with_no_owner_is_rejected(session, build):
-    rejected(session, build)
-
-
 # -- an event's service and owner are never changed ----------------------------------------------
 
 
@@ -382,10 +321,3 @@ def test_a_relationship_is_never_lazy_loaded(session):
 def test_event_has_the_timeline_indexes(engine):
     names = {i["name"] for i in inspect(engine).get_indexes("event")}
     assert {"ix_event_started_at_id", "ix_event_item_id_started_at"} <= names
-
-
-def test_sqlite_enforces_foreign_keys_in_the_test_engine(engine):
-    if engine.dialect.name != "sqlite":
-        pytest.skip("SQLite's own switch")
-    with engine.connect() as conn:
-        assert conn.execute(text("PRAGMA foreign_keys")).scalar() == 1

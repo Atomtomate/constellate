@@ -10,8 +10,9 @@ Ten tables, cut from ``docs/02-domain-model.md`` §1 and §2 with the owner's de
 Every name below is spelled out, matching the naming convention in ``models/base.py``, so a
 later revision can drop or widen a constraint by name.
 
-The downgrade drops every table, so it is a way back only for a database that holds no log yet:
-the round trip CI runs, and nothing to run once the first poll has landed.
+The downgrade drops every table, so it refuses once ``observation`` holds a row: it is a way
+back only for a database that holds no log yet (the round trip CI runs), and nothing to run once
+the first poll has landed.
 """
 
 from collections.abc import Sequence
@@ -76,7 +77,7 @@ def upgrade() -> None:
         sa.Column("counts", _json(), nullable=True),
         sa.Column("error", sa.String(), nullable=True),
         sa.CheckConstraint(
-            "outcome IS NULL OR outcome IN ('ok', 'partial', 'failed')",
+            "outcome IN ('ok', 'partial', 'failed')",
             name=op.f("ck_ingest_run_outcome"),
         ),
         sa.ForeignKeyConstraint(
@@ -276,6 +277,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    stored = op.get_bind().execute(sa.text("SELECT count(*) FROM observation")).scalar_one()
+    if stored:
+        raise RuntimeError(
+            f"refusing to drop the core log: observation holds {stored} row(s), "
+            "and this downgrade would delete them"
+        )
     # Dropping a table drops its indexes; children go before their parents.
     for table in (
         "catalogue_cache",

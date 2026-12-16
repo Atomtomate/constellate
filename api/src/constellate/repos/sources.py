@@ -1,8 +1,4 @@
-"""Sources, their cursors and their runs (``docs/02-domain-model.md`` §1, §2).
-
-The caller commits where the unit of work completes, so a cursor moves in the same
-transaction as the observations it covers.
-"""
+"""Sources, their cursors and their runs (``docs/02-domain-model.md`` §1, §2)."""
 
 import datetime as dt
 import uuid
@@ -10,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from constellate.models import IngestRun, RunOutcome, Source
 
@@ -32,9 +29,12 @@ def get_or_create_source(s: Session, *, owner_id: uuid.UUID, key: str, service: 
 def set_cursor(s: Session, source: Source, cursor: dict[str, Any] | None) -> None:
     """Replace a source's cursor wholesale.
 
-    The caller commits it with the observations it covers; this never commits on its own.
+    The caller commits it with the observations it covers, never apart from them
+    (``docs/02-domain-model.md`` §2); this never commits on its own.
     """
     source.cursor = cursor
+    # A caller that edited the loaded dict changed what SQLAlchemy compares against too.
+    flag_modified(source, "cursor")
     s.flush()
 
 
@@ -80,7 +80,7 @@ def find_ok_run_by_hash(s: Session, source_id: uuid.UUID, file_sha256: str) -> I
     """Return the latest run of this source that imported this file and ended ok, if any.
 
     Asked before the file is parsed, so a file offered twice is recognised by its hash. A failed
-    or partial run does not count: the same file must be read again once the parser is fixed.
+    or partial run does not count: the same file is read again (``docs/02-domain-model.md`` §1).
     """
     return s.scalar(
         select(IngestRun)

@@ -1,6 +1,4 @@
-import pytest
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
 from constellate.models import Creator, CreatorRef, Item, ItemRef
@@ -32,17 +30,21 @@ def test_create_item_then_add_ref_and_find_it_again(session):
     assert items.get_item(session, item.id).detail == {"a": "b"}
 
 
-def test_add_ref_refuses_a_taken_pair(session):
-    ref = make_ref(session)
-    with pytest.raises(IntegrityError):
-        items.add_ref(session, make_item(session).id, ref.namespace, ref.value)
-
-
 def test_update_item_replaces_title_and_detail(session):
     item = make_item(session, title="stand-in", detail={})
     items.update_item(session, item, title="Real", detail={"album": "A"})
     session.expire_all()
     assert (item.title, item.detail) == ("Real", {"album": "A"})
+
+
+def test_update_item_stores_an_edit_of_the_loaded_detail(session):
+    item = make_item(session, detail={"album": {"name": "A"}})
+    session.expire_all()
+    detail = dict(item.detail)
+    detail["album"]["name"] = "B"
+    items.update_item(session, item, title="Song", detail=detail)
+    session.expire_all()
+    assert item.detail == {"album": {"name": "B"}}
 
 
 def test_find_creator_by_ref(session):

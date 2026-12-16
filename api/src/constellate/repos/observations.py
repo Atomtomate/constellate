@@ -66,9 +66,8 @@ def delete_event_observations(
 ) -> int:
     """Delete an event's observations from these sources; return how many.
 
-    The one deletion of an observation outside its run: the export replacing a play the poller
-    or Last.fm saw live (``docs/02-domain-model.md`` §4). The caller re-resolves the event, or
-    deletes it if this was its last.
+    For re-sourcing (``docs/02-domain-model.md`` §4). The caller re-resolves the event, or deletes
+    it if this was its last.
     """
     result = s.execute(
         delete(Observation).where(

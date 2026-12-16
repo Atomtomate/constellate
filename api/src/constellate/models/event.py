@@ -13,7 +13,7 @@ from constellate.domain.vocab import DurationBasis
 from constellate.models.base import Base, Owned, OwnerScoped
 from constellate.models.ingest import Source
 from constellate.models.item import Item, ItemRef
-from constellate.models.types import Json, UtcDateTime, Vocabulary, in_list
+from constellate.models.types import Json, UtcDateTime, vocabulary
 
 # A measured duration is exactly a stored one: the row cannot say "measured" with no
 # milliseconds, nor milliseconds under another basis. Both tables hold it.
@@ -31,7 +31,6 @@ class Event(Owned, OwnerScoped, Base):
 
     __tablename__ = "event"
     __table_args__ = (
-        CheckConstraint(in_list("duration_basis", DurationBasis), name="duration_basis"),
         CheckConstraint(_MEASURED_IFF_MS, name="measured_iff_duration"),
         Index("ix_event_started_at_id", "started_at", "id"),
         Index("ix_event_item_id_started_at", "item_id", "started_at"),
@@ -41,7 +40,9 @@ class Event(Owned, OwnerScoped, Base):
     service: Mapped[str]
     started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
     duration_ms: Mapped[int | None]
-    duration_basis: Mapped[DurationBasis] = mapped_column(Vocabulary(DurationBasis))
+    duration_basis: Mapped[DurationBasis] = mapped_column(
+        vocabulary(DurationBasis, "duration_basis")
+    )
 
     item: Mapped[Item | None] = relationship(lazy="raise")
     observations: Mapped[list["Observation"]] = relationship(
@@ -71,7 +72,6 @@ class Observation(Owned, OwnerScoped, Base):
 
     __tablename__ = "observation"
     __table_args__ = (
-        CheckConstraint(in_list("duration_basis", DurationBasis), name="duration_basis"),
         CheckConstraint(_MEASURED_IFF_MS, name="measured_iff_duration"),
         Index("ix_observation_event_id", "event_id"),
         Index("ix_observation_ingest_run_id", "ingest_run_id"),
@@ -92,7 +92,9 @@ class Observation(Owned, OwnerScoped, Base):
     started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
     ended_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
     duration_ms: Mapped[int | None]
-    duration_basis: Mapped[DurationBasis] = mapped_column(Vocabulary(DurationBasis))
+    duration_basis: Mapped[DurationBasis] = mapped_column(
+        vocabulary(DurationBasis, "duration_basis")
+    )
     raw: Mapped[dict[str, Any]] = mapped_column(Json)
 
     event: Mapped[Event] = relationship(lazy="raise", back_populates="observations")

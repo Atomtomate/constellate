@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
 from constellate.models import (
@@ -46,6 +47,8 @@ def update_item(s: Session, item: Item, *, title: str, detail: dict[str, Any]) -
     """Replace an item's title and detail: the export's name replaces a stand-in's."""
     item.title = title
     item.detail = detail
+    # A caller that edited the loaded dict changed what SQLAlchemy compares against too.
+    flag_modified(item, "detail")
     s.flush()
 
 

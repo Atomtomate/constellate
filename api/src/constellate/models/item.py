@@ -3,13 +3,13 @@
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from constellate.domain.draft import MAX_TITLE_CHARS
 from constellate.domain.vocab import ItemKind
 from constellate.models.base import Base, Owned
-from constellate.models.types import Json, Vocabulary, in_list
+from constellate.models.types import Json, vocabulary
 
 if TYPE_CHECKING:
     from constellate.models.creator import ItemCreator
@@ -25,10 +25,9 @@ class Item(Owned, Base):
     """
 
     __tablename__ = "item"
-    __table_args__ = (CheckConstraint(in_list("kind", ItemKind), name="kind"),)
 
     service: Mapped[str]
-    kind: Mapped[ItemKind] = mapped_column(Vocabulary(ItemKind))
+    kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
     title: Mapped[str] = mapped_column(String(MAX_TITLE_CHARS))
     detail: Mapped[dict[str, Any]] = mapped_column(Json, default=dict)
 

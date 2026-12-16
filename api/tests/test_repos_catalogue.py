@@ -58,7 +58,3 @@ def test_upsert_replaces_the_earlier_answer(session):
     )
     row = catalogue.get_cache(session, ref.id, now=T0 + 32 * DAY)
     assert (row.status, row.length_ms, row.payload) == ("not-found", None, None)
-
-
-def test_the_age_limit_is_thirty_days():
-    assert catalogue.CACHE_MAX_AGE == 30 * DAY

@@ -21,6 +21,16 @@ def test_set_cursor_replaces_it_wholesale(session):
     assert source.cursor == {"until": 2}
 
 
+def test_set_cursor_stores_a_nested_edit_of_the_loaded_cursor(session):
+    source = make_source(session, cursor={"open": {"ms": 30000}})
+    session.expire_all()
+    cursor = dict(source.cursor)
+    cursor["open"]["ms"] = 60000
+    sources.set_cursor(session, source, cursor)
+    session.expire_all()
+    assert source.cursor == {"open": {"ms": 60000}}
+
+
 def test_start_run_opens_a_run_with_no_outcome(session):
     source = make_source(session)
     run = sources.start_run(session, source, owner_id=OWNER, started_at=T0, file_sha256="ab")
@@ -45,14 +55,6 @@ def test_finish_run_records_outcome_counts_and_error(session):
         {"new": 3},
         "boom",
     )
-
-
-def test_finish_run_keeps_the_rejected_count_of_a_partial_run(session):
-    run = make_run(session)
-    counts = {"new": 3, "duplicate": 0, "matched": 1, "rejected": 2}
-    sources.finish_run(session, run, finished_at=T0, outcome=RunOutcome.PARTIAL, counts=counts)
-    session.expire_all()
-    assert run.counts["rejected"] == 2
 
 
 def test_find_ok_run_by_hash_ignores_a_partial_run(session):

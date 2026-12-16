@@ -12,17 +12,20 @@ the registry fails loudly so that a new migration cannot slip through untested.
 import pathlib
 
 import alembic.command
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import CheckConstraint, create_engine, inspect
+from sqlalchemy import CheckConstraint, create_engine, inspect, text
 
 from constellate.models import Base
 
 # ── Path constants ────────────────────────────────────────────────────────────
 _API_DIR = pathlib.Path(__file__).parent.parent  # api/
 _ALEMBIC_INI = _API_DIR / "alembic.ini"
+# A table CHECK spells its column bare, as the revision does; the default compile qualifies it.
+_LITERAL = {"literal_binds": True, "include_table": False}
 
 # ── Coverage registry ─────────────────────────────────────────────────────────
 #: Revisions that have at least one test case in this file.
@@ -103,14 +106,27 @@ def _migrate(tmp_path, *, then_downgrade=False):
     return engine
 
 
-def test_upgrade_head_creates_exactly_the_models_tables(tmp_path):
-    engine = _migrate(tmp_path)
-    assert set(inspect(engine).get_table_names()) - {"alembic_version"} == set(Base.metadata.tables)
-
-
 def test_downgrade_base_leaves_no_table(tmp_path):
     engine = _migrate(tmp_path, then_downgrade=True)
     assert set(inspect(engine).get_table_names()) - {"alembic_version"} == set()
+
+
+def test_downgrade_refuses_while_an_observation_is_stored(tmp_path):
+    engine = create_engine(f"sqlite:///{(tmp_path / 'm.db').as_posix()}")
+    cfg = _make_cfg()
+    with engine.begin() as connection:
+        cfg.attributes["connection"] = connection
+        alembic.command.upgrade(cfg, "head")
+        connection.execute(
+            text(
+                "INSERT INTO observation (id, owner_id, event_id, source_id, ingest_run_id,"
+                " record_key, started_at, duration_basis, raw)"
+                " VALUES ('o', 'w', 'e', 's', 'r', 'k', '2026-01-01', 'start_only', '{}')"
+            )
+        )
+        with pytest.raises(RuntimeError, match="holds 1 row"):
+            alembic.command.downgrade(cfg, "base")
+        assert set(inspect(connection).get_table_names()) >= set(Base.metadata.tables)
 
 
 def test_migrated_schema_has_no_drift_from_the_models(tmp_path):
@@ -121,12 +137,15 @@ def test_migrated_schema_has_no_drift_from_the_models(tmp_path):
 
 
 def test_every_check_constraint_in_the_revision_is_the_models(tmp_path):
-    """Autogenerate does not compare CHECKs, so a retyped list would drift unseen."""
+    """Autogenerate does not compare CHECKs, so a vocabulary the revision spells differently
+    from its enum would drift unseen. This is the test that holds each enum to the literals."""
     engine = _migrate(tmp_path)
     inspector = inspect(engine)
     for name, table in Base.metadata.tables.items():
         in_models = {
-            (c.name, str(c.sqltext)) for c in table.constraints if isinstance(c, CheckConstraint)
+            (c.name, str(c.sqltext.compile(dialect=engine.dialect, compile_kwargs=_LITERAL)))
+            for c in table.constraints
+            if isinstance(c, CheckConstraint)
         }
         in_database = {(c["name"], c["sqltext"]) for c in inspector.get_check_constraints(name)}
         assert in_database == in_models, name
