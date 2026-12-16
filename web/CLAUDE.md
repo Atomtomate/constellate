@@ -14,50 +14,48 @@ then this client, so a change to the API surface is regenerated here in the same
 `web` build goes red without a file under `web/` having changed.
 
 Everything typed against the contract goes through `src/api/`: `client.ts` is the one
-`openapi-fetch` client every screen calls through, and `errors.ts` owns the envelope —
-`ErrorBody` and `FieldError` imported *by name* from `components["schemas"]`, the request-id
-header from `components["headers"]`, which is why the API keeps those as named Pydantic models
-and declares the header once — and `ApiError`, which every query function throws through
-`unwrap` so a screen's error state has the envelope's `code` to switch on.
+`openapi-fetch` client every screen calls through, and `errors.ts` owns the envelope — `ErrorBody`
+and `FieldError` imported *by name* from `components["schemas"]`, the request-id header from
+`components["headers"]`, which is why the API keeps those as named Pydantic models and declares the
+header once — and `ApiError`, which every query function throws through `unwrap`, and every 204
+through `unwrapNoContent`, so a screen's error state has the envelope's `code` to switch on;
+`describeError` gives the text and request id a screen shows.
 
 ## Layer rule
 
-`routes/` calls `hooks/`; `hooks/` calls `api/`. Nothing imports upward: `api/` does not reach
-into `hooks/`, `routes/` or `components/`. `api/client` is imported only by `hooks/` and
-`api/`, and a `queryFn` is declared only there: a route that calls the client directly names a
-cache key no hook can invalidate — which is why the scaffold's health screen reaches
-`GET /health` through `hooks/useHealth.ts`. A route module exports only its entry component.
-The shell — `main.tsx` and `App.tsx` — routes, and imports `routes/` only; a screen is a route
-module, so M1's screens are files under `routes/`, not components in the shell. There is no
-pure section yet: `lib/`, `domain/` and `theme/`, when they arrive, import no runtime value
-from `hooks/`, `routes/` or `api/client`, and the `import type` allowance from `hooks/` and
-`routes/` that a pure section gets returns with the first one.
+`routes/` calls `hooks/`; `hooks/` calls `api/`; `components/` takes props and calls neither
+`hooks/` nor `routes/`, so the route fetches and the component renders. Nothing imports upward:
+`api/` does not reach into `hooks/`, `routes/` or `components/`. `api/client` is imported only by
+`hooks/` and `api/`, and a `queryFn` is declared only there: a route that calls the client directly
+names a cache key no hook can invalidate — which is why the timeline reaches `GET /events` through
+`hooks/useTimeline.ts`. A route module exports only its entry component. The shell — `main.tsx` and
+`App.tsx` — routes, and imports `routes/` only; a screen is a route module, so M1's screens are
+files under `routes/`, not components in the shell. `lib/` is the pure section (formatting, URL
+filters, day grouping): it imports nothing from `hooks/`, `routes/` or `components/`, types
+included, and never `api/client`; its types come from `api/schema`.
 
-`src/layering.test.ts` enforces the section rules at `npm test`, reading `src/` off the
-filesystem so a file added later is covered without being listed, and fails on any top-level
-directory under `src/` without a row in its `MAY_NOT_IMPORT` table — an empty row is still a
-row, recording that the section has nothing to forbid on purpose. A new section brings its row
-in the same commit. The shell has a row too, keyed `.` for the top-level files under `src/`,
-which forbids `hooks/`, `api/` and `components/`: that the shell imports `routes/` alone is
-held by the test, beside the rules that bind every file — no `api/client`, no `queryFn`. Test
-files are excluded from every per-file check: a test legitimately mocks the client, and the
-test file says why. The file-count threshold guards against the loops passing vacuously if the
-walk ever breaks; raise it as routes are added.
+`src/layering.test.ts` enforces the section rules at `npm test`, reading `src/` off the filesystem
+so a file added later is covered without being listed, and fails on any top-level directory under
+`src/` without a row in its `MAY_NOT_IMPORT` table — an empty row is still a row, recording that the
+section has nothing to forbid on purpose. A new section brings its row in the same commit. The shell
+has a row too, keyed `.` for the top-level files under `src/`, which forbids `hooks/`, `api/`,
+`components/` and `lib/`: that the shell imports `routes/` alone is held by the test, beside the
+rules that bind every file — no `api/client`, no `queryFn`. Test files are excluded from every
+per-file check: a test legitimately mocks the client, and the test file says why. A check that every
+directory a shallow listing finds has a file in the recursive walk guards against the loops passing
+vacuously if the walk ever breaks.
 
 A query key lives in `src/api/queryKeys.ts` as soon as a second module needs it; a key one
-module both reads and invalidates stays with that module. The `health` key is there from the
-start although one hook reads it: the file exists from the scaffold for the layer test to walk
-(the plan's decision 4), and one real key is a better row than an empty module.
+module both reads and invalidates stays with that module. Today that is `session` alone.
 
 ## Testing
 
-vitest, in Node by default: `vite.config.ts` carries no `test.environment`, and there should
-be no global `jsdom` — it would put every pure test (`api/`'s, the layering test) in a DOM it
-does not use, a slower run and a second way for a case to pass. A component test opts
-into a DOM per file, with `// @vitest-environment jsdom` as its first line, and the first one
-brings `jsdom` in as a devDependency in the same commit — nothing needs a DOM yet, so none is
-installed. Globals are off — every suite imports `describe`, `it` and `expect` — so a
-component test also cleans up its own renders between cases.
+vitest, in Node by default: `vite.config.ts` carries no `test.environment`, and there should be no
+global `jsdom` — it would put every pure test (`api/`'s, the layering test) in a DOM it does not
+use, a slower run and a second way for a case to pass. A component test opts into a DOM per file,
+with `// @vitest-environment jsdom` as its first line, as `src/App.test.tsx` does, which renders the
+real `<App/>` over a scripted `api/client`. Globals are off — every suite imports `describe`, `it`
+and `expect` — so a component test also cleans up its own renders between cases.
 
 What is worth a test: a branch no type catches, and a rule this client invented — the error
 helpers' fall-through, the layer table. What is not: that a component renders, or that a prop
