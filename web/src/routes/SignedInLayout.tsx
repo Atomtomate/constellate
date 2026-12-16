@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSession } from "../hooks/useSession";
@@ -43,6 +43,11 @@ export function SignedInLayout() {
               Sign out
             </button>
           </header>
+          <nav aria-label="Screens" className="nav">
+            <NavLink to="/timeline">Timeline</NavLink>
+            <NavLink to="/totals">Totals</NavLink>
+            <NavLink to="/sources">Sources</NavLink>
+          </nav>
           {signOut.isError && <ErrorNotice error={signOut.error} onRetry={() => signOut.mutate()} />}
           <main>
             <Outlet />

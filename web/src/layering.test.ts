@@ -51,11 +51,13 @@ function sectionKeyOf(relPath: string): string {
 const MAY_NOT_IMPORT: Record<string, readonly string[]> = {
   // Top-level src/ files (main.tsx, App.tsx, …) pass context down to routes/ only;
   // they may not reach into sub-layers directly.
-  ".": ["hooks", "api", "components"],
+  ".": ["hooks", "api", "components", "lib"],
   api: ["hooks", "routes", "components"],
   hooks: ["routes", "components"],
   // Props in, so the route fetches: a component reaches neither the hooks nor the routes.
   components: ["hooks", "routes"],
+  // Pure: formatting and parsing that import no runtime value from the layers above it.
+  lib: ["hooks", "routes", "components"],
   routes: [],
 };
 
@@ -201,6 +203,14 @@ describe("layer rule 3's components row", () => {
 
   it("flags a dynamic import of routes/", () => {
     expect(RULES[2].offends('const m = import("../routes/X");\n', probe)).toHaveLength(1);
+  });
+});
+
+describe("layer rule 3's lib row", () => {
+  it("flags lib/ importing hooks/ or components/", () => {
+    const probe = `${SRC}/lib/probe.ts`;
+    expect(RULES[2].offends('import { useX } from "../hooks/useX";\n', probe)).toHaveLength(1);
+    expect(RULES[2].offends('import { X } from "../components/X";\n', probe)).toHaveLength(1);
   });
 });
 

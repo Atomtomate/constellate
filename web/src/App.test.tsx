@@ -6,22 +6,33 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { queryKeys } from "./api/queryKeys";
+import type { components } from "./api/schema";
 import { App } from "./App";
 
 // Only the wire is scripted: the routes, the guard and the hooks are the real ones, so
-// unplugging any of them fails here.
-const { wire } = vi.hoisted(() => ({ wire: { me: "", health: "" } }));
+// unplugging any of them fails here. `reply` answers a path with data, "401" or "down".
+const { wire } = vi.hoisted(() => ({
+  wire: {
+    me: "",
+    reply: (_path: string, _query: Record<string, unknown>): unknown => "",
+    calls: [] as { path: string; query: Record<string, unknown> }[],
+  },
+}));
 vi.mock("./api/client", () => {
   const refusal = { error: { code: "unauthenticated", message: "Not signed in" } };
-  const answer = (how: string, data: unknown) => {
+  const answer = (how: unknown) => {
     if (how === "down") throw new TypeError("Failed to fetch");
     if (how === "401") return { response: new Response(null, { status: 401 }), error: refusal };
-    return { response: new Response(null, { status: 200 }), data };
+    return { response: new Response(null, { status: 200 }), data: how };
   };
   return {
     api: {
-      GET: async (path: string) =>
-        path === "/me" ? answer(wire.me, { subject: "o" }) : answer(wire.health, { status: "ok" }),
+      GET: async (path: string, init?: { params?: { query?: Record<string, unknown> } }) => {
+        const query = init?.params?.query ?? {};
+        wire.calls.push({ path, query });
+        if (path === "/me") return answer(wire.me === "ok" ? { subject: "o" } : wire.me);
+        return answer(wire.reply(path, query));
+      },
       POST: async (path: string) => {
         wire.me = path === "/auth/login" ? "ok" : "401";
         return { response: new Response(null, { status: 204 }) };
@@ -37,16 +48,87 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", health: "ok" });
+  Object.assign(wire, { me: "ok", reply: () => page([]), calls: [] });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   host.remove();
 });
+
+type Schemas = components["schemas"];
+const ID = "0190a3c2-7b1e-7000-8000-000000000001";
+
+function play(
+  id: string,
+  startedAt: string,
+  localDate: string,
+  title: string | null,
+): Schemas["EventOut"] {
+  return {
+    id,
+    started_at: startedAt,
+    local_date: localDate,
+    service: "spotify",
+    duration_basis: "measured",
+    duration_ms: 192_000,
+    length_ms: null,
+    item: title === null ? null : {
+      id: ID,
+      service: "spotify",
+      kind: "track",
+      title,
+      detail: { album: "never shown" },
+      creators: [
+        { id: ID, kind: "artist", name: "Nina", role: "artist" },
+        { id: ID, kind: "artist", name: "Nina", role: "album-artist" },
+      ],
+    },
+  };
+}
+
+const page = (items: Schemas["EventOut"][], next_cursor: string | null = null) => ({
+  items,
+  next_cursor,
+  timezone: "America/Los_Angeles",
+});
+
+const subjects = (omitted_count: number) => ({
+  omitted_count,
+  items: [
+    {
+      id: ID,
+      label: "Nina",
+      event_count: 3,
+      measured_ms: 192_000,
+      estimated_ms: 0,
+      upper_bound_ms: 0,
+      unknown_count: 1,
+    },
+  ],
+});
+
+const total = (id: string, label: string) => ({
+  id,
+  label,
+  event_count: 9,
+  measured_ms: 60_000,
+  estimated_ms: 120_000,
+  upper_bound_ms: 180_000,
+  unknown_count: 4,
+});
+
+const refetch = async (key: string) => {
+  await act(() => queryClient.invalidateQueries({ queryKey: [key] }));
+  await turn();
+};
+
+const clickByText = (text: string) =>
+  act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click());
 
 const form = () => host.querySelectorAll("form").length;
 
@@ -98,16 +180,255 @@ it("shows an outage at load as a notice, never the form", async () => {
 
 it("keeps the screen through a failed re-check, and ends the session on a screen's 401", async () => {
   open("/");
-  await shows("API status: ok");
+  await shows("No plays have been recorded yet");
 
   wire.me = "down";
   await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.session }));
   await turn();
   expect(queryClient.getQueryState(queryKeys.session)?.status).toBe("error");
-  expect(host.textContent).toContain("API status: ok");
+  expect(host.textContent).toContain("No plays have been recorded yet");
 
-  Object.assign(wire, { me: "401", health: "401" });
-  await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.health }));
+  Object.assign(wire, { me: "401", reply: () => "401" });
+  await act(() => queryClient.invalidateQueries({ queryKey: ["timeline"] }));
   await shows("Password");
   expect(form()).toBe(1);
+});
+
+it("pages by the cursor, keeps its rows when a page fails, and heads a day once", async () => {
+  wire.reply = (_path, query) =>
+    query.cursor === undefined
+      ? page(
+          [
+            play("a", "2026-10-06T03:30:00Z", "2026-10-05", "Song A"),
+            play("b", "2026-10-06T02:00:00Z", "2026-10-05", null),
+          ],
+          "c1",
+        )
+      : page([play("c", "2026-10-06T01:00:00Z", "2026-10-05", "Song C")]);
+  open("/timeline");
+  await shows("Song A");
+  expect(host.textContent).toContain("20:30");
+  expect(host.textContent).toContain("Unidentified play");
+  expect(host.textContent).not.toContain("never shown");
+  expect(host.querySelector("li")!.textContent!.match(/Nina/g)).toHaveLength(1);
+
+  const real = wire.reply;
+  wire.reply = () => "down";
+  await clickByText("Load more");
+  await shows("Could not reach the server");
+  expect(host.querySelectorAll("li")).toHaveLength(2);
+  // Beside the button that failed, not above a list that has scrolled it off a phone.
+  const last = [...host.querySelectorAll("li")].at(-1)!;
+  const notice = host.querySelector('[role="alert"]')!;
+  expect(last.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+  wire.reply = real;
+  await clickByText("Retry");
+  await shows("Song C");
+  expect(wire.calls.at(-1)!.query.cursor).toBe("c1");
+  expect(host.querySelectorAll("li")).toHaveLength(3);
+  expect(host.querySelectorAll("h3")).toHaveLength(1);
+  expect(host.textContent).not.toContain("Load more");
+});
+
+it("sends the URL's filters, and a changed filter, with the request", async () => {
+  open("/timeline?service=youtube&kind=nonsense");
+  await shows("No plays match these filters");
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/events",
+    query: { service: "youtube", cursor: undefined },
+  });
+
+  const select = host.querySelector<HTMLSelectElement>("#f-kind")!;
+  act(() => {
+    select.value = "video";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await turn();
+  expect(wire.calls.at(-1)!.query).toMatchObject({ service: "youtube", kind: "video" });
+});
+
+it("asks nothing while a date is half typed, and keeps what was typed", async () => {
+  // Every digit of the year is a change: 0002, 0020 and 0202 were each sent and refused.
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  const asked = wire.calls.length;
+  const type = (value: string) => {
+    const input = host.querySelector<HTMLInputElement>("#f-since")!;
+    // React tracks the value it set, so the change has to go through the element's own setter.
+    const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+    act(() => {
+      set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return input;
+  };
+  for (const year of ["0002", "0020", "0202"]) {
+    expect(type(`${year}-12-14`).value).toBe(`${year}-12-14`);
+  }
+  expect(wire.calls).toHaveLength(asked);
+
+  type("2026-12-14");
+  await shows("No plays match these filters");
+  expect(wire.calls).toHaveLength(asked + 1);
+  expect(wire.calls.at(-1)!.query.since).toBe("2026-12-14");
+});
+
+it("says where an undated period list starts, and claims no more when it is empty", async () => {
+  wire.reply = () => ({ bucket: "week", items: [], timezone: "UTC" });
+  open("/totals?group=week");
+  await shows("No plays in this range");
+  expect(wire.calls.at(-1)).toEqual({ path: "/totals/periods", query: { bucket: "week" } });
+  expect(host.textContent).toContain("starts 30 weeks before today");
+  expect(host.textContent).not.toContain("recorded yet");
+});
+
+it("counts an undated start back from the end date when there is one", async () => {
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  open("/totals?until=2025-01-31");
+  await shows("starts 30 days before the end date");
+});
+
+it("asks the ranking the URL describes, shows each figure as its own, keeps the group", async () => {
+  wire.reply = () => ({ items: [total(ID, "Song")], omitted_count: 0 });
+  open("/totals?group=items&sort=plays&kind=track&until=2026-10-31");
+  await shows("Song");
+  const query = { sort: "plays", limit: 50, kind: "track", until: "2026-10-31" };
+  expect(wire.calls.at(-1)).toEqual({ path: "/totals/items", query });
+  expect(host.querySelector("h3 a")!.getAttribute("href")).toBe(
+    `/timeline?kind=track&until=2026-10-31&item_id=${ID}`,
+  );
+  expect([...host.querySelectorAll("dd")].map((dd) => dd.textContent)).toEqual([
+    "9",
+    "1:00",
+    "about 2:00",
+    "up to 3:00",
+    "4 plays",
+  ]);
+  expect(host.textContent).not.toContain("top 50");
+
+  const select = host.querySelector<HTMLSelectElement>("#f-service")!;
+  act(() => {
+    select.value = "youtube";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await turn();
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/totals/items",
+    query: { ...query, service: "youtube" },
+  });
+});
+
+it("says when a ranking is cut, and keeps its rows through a failed refresh", async () => {
+  const rows = Array.from({ length: 50 }, (_, n) => total(`id-${n}`, `Song ${n}`));
+  wire.reply = () => ({ items: rows, omitted_count: 0 });
+  open("/totals?group=items");
+  await shows("This list stops at the top 50.");
+
+  wire.reply = () => "down";
+  await refetch("totals");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(host.querySelectorAll("li")).toHaveLength(50);
+});
+
+it("keeps the periods through a failed refresh", async () => {
+  const items = [{ ...total("", ""), period_start: "2026-10-01" }];
+  wire.reply = () => ({ bucket: "month", items, timezone: "UTC" });
+  open("/totals?group=month");
+  await shows("October 2026");
+  wire.reply = () => "down";
+  await refetch("totals");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(host.textContent).toContain("October 2026");
+});
+
+it("does not call the log empty when a ranking only left its plays out", async () => {
+  wire.reply = () => ({ items: [], omitted_count: 1 });
+  open("/totals?group=creators");
+  await shows("Not in this list: 1 play that names no item.");
+  expect(host.textContent).toContain("No creators to rank");
+  expect(host.textContent).not.toContain("recorded yet");
+});
+
+it("links a total's row to the timeline with its filters, and says what it left out", async () => {
+  wire.reply = () => subjects(2);
+  open("/totals?group=creators&service=spotify&since=2026-10-01&until=bogus");
+  await shows("Nina");
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/totals/creators",
+    query: { sort: "time", limit: 50, service: "spotify", since: "2026-10-01" },
+  });
+  expect(host.querySelector("h3 a")!.getAttribute("href")).toBe(
+    `/timeline?service=spotify&since=2026-10-01&creator_id=${ID}`,
+  );
+  expect(host.textContent).toContain("Not in this list: 2 plays that name no item.");
+  expect(host.textContent).toContain("do not add up to the whole");
+  expect(host.textContent).toContain("1 play");
+});
+
+it("ages a source by the last answer, even when the answer did not change", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-05T12:05:00Z") });
+  const source = { key: "lf", service: "spotify", last_run: null, recent_runs: [] };
+  wire.reply = () => ({
+    timezone: "UTC",
+    items: [{ ...source, last_success_at: "2026-10-05T12:00:00Z" }],
+  });
+  open("/sources");
+  await shows("5 min ago");
+  vi.setSystemTime(Date.parse("2026-10-05T20:05:00Z"));
+  await refetch("sources");
+  expect(host.textContent).toContain("8 h ago");
+});
+
+it("shows a source never run beside one that failed and one that ended partial", async () => {
+  const source = (key: string, service: string, last_run: Schemas["RunOut"] | null) => ({
+    key,
+    service,
+    last_success_at: null,
+    last_run,
+    recent_runs: [],
+  });
+  wire.reply = () => ({
+    timezone: "UTC",
+    items: [
+      source("yt", "youtube", null),
+      source("lf", "lastfm", {
+        id: ID,
+        started_at: "2026-10-05T12:00:00Z",
+        finished_at: "2026-10-05T12:00:05Z",
+        outcome: "failed",
+        error: "quota exceeded",
+        counts: { new: 0 },
+        dropped: { no_track: 2 },
+      }),
+      source("tk", "youtube", {
+        id: ID,
+        started_at: "2026-10-05T12:00:00Z",
+        finished_at: "2026-10-05T12:00:05Z",
+        outcome: "partial",
+        error: null,
+        counts: { rejected: 1 },
+        dropped: {},
+      }),
+    ],
+  });
+  open("/sources");
+  await shows("quota exceeded");
+  const cards = [...host.querySelectorAll("li")];
+  expect(cards).toHaveLength(3);
+  expect(cards[0].textContent).toContain("Never run");
+  expect(cards[1].textContent).toContain("lastfm");
+  expect(cards[1].textContent).toContain("Failed");
+  expect(cards[1].textContent).toContain("no_track: 2");
+  expect(cards[1].className).toContain("failing");
+  expect(cards[2].textContent).toContain("Partial");
+  expect(cards[2].className).toContain("failing");
+});
+
+it("marks the current screen in the nav", async () => {
+  open("/totals");
+  await shows("Totals");
+  const current = host.querySelectorAll('nav[aria-label="Screens"] [aria-current="page"]');
+  expect(current).toHaveLength(1);
+  expect(current[0].textContent).toBe("Totals");
 });
