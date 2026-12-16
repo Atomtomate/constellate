@@ -4,7 +4,7 @@ React + Vite + TypeScript (ADR-0002), scaffolded here and built out screen by sc
 here on. Everything in this directory is the web client's; it never touches `api/`
 directly -- see the root `CLAUDE.md`'s standing constraints.
 
-What is there is under Routing; M1 brings the timeline, totals and sources.
+What is there is under Routing.
 
 **Target device: a phone, held upright.** Base styles are written for 360-430 px wide,
 widened once at `48rem`; touch targets are at least 44 px and inputs 16 px so iOS does not
@@ -49,5 +49,16 @@ later is covered without being listed.
 
 The one-origin rule that the dev proxy implements is in "Running it" above. `/sign-in` is
 public; every other path is inside the signed-in layout, which asks `GET /me` and sends a
-signed-out visitor to `/sign-in`, remembering where they were going: `/` (health status),
-`*` (NotFound).
+signed-out visitor to `/sign-in`, remembering where they were going. Inside it:
+
+| Path | Screen | Endpoint |
+|------|--------|----------|
+| `/` | redirects to `/timeline` | |
+| `/timeline` | what was played, newest first, "Load more" by cursor | `GET /events` |
+| `/totals` | time per day, week, month, creator or item (`?group=`, `?sort=`) | `GET /totals/*` |
+| `/sources` | whether capture works, a card per source | `GET /sources` |
+| `*` | NotFound | |
+
+Filters live in the URL under the API's own names (`service`, `kind`, `since`, `until`, and on
+the timeline `creator_id`, `item_id`); a value that is not valid is dropped. Clock times are
+shown in the zone each response names, never the browser's.

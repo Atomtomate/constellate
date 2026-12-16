@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { NotFound } from "./routes/NotFound";
 import { SignIn } from "./routes/SignIn";
 import { SignedInLayout } from "./routes/SignedInLayout";
+import { Sources } from "./routes/Sources";
 import { Timeline } from "./routes/Timeline";
 import { Totals } from "./routes/Totals";
 
@@ -19,6 +20,7 @@ export function App() {
         <Route index element={<Navigate to="/timeline" replace />} />
         <Route path="/timeline" element={<Timeline />} />
         <Route path="/totals" element={<Totals />} />
+        <Route path="/sources" element={<Sources />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

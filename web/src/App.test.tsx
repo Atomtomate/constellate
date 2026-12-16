@@ -243,3 +243,45 @@ it("links a total's row to the timeline with its filters, and says what it left 
   expect(host.textContent).toContain("do not add up to the whole");
   expect(host.textContent).toContain("1 play");
 });
+
+it("shows a source never run beside one that failed", async () => {
+  const source = (key: string, service: string, last_run: Schemas["RunOut"] | null) => ({
+    key,
+    service,
+    last_success_at: null,
+    last_run,
+    recent_runs: [],
+  });
+  wire.reply = () => ({
+    timezone: "UTC",
+    items: [
+      source("yt", "youtube", null),
+      source("lf", "lastfm", {
+        id: ID,
+        started_at: "2026-10-05T12:00:00Z",
+        finished_at: "2026-10-05T12:00:05Z",
+        outcome: "failed",
+        error: "quota exceeded",
+        counts: { new: 0 },
+        dropped: { no_track: 2 },
+      }),
+    ],
+  });
+  open("/sources");
+  await shows("quota exceeded");
+  const cards = [...host.querySelectorAll("li")];
+  expect(cards).toHaveLength(2);
+  expect(cards[0].textContent).toContain("Never run");
+  expect(cards[1].textContent).toContain("lastfm");
+  expect(cards[1].textContent).toContain("Failed");
+  expect(cards[1].textContent).toContain("no_track: 2");
+  expect(cards[1].className).toContain("failing");
+});
+
+it("marks the current screen in the nav", async () => {
+  open("/totals");
+  await shows("Totals");
+  const current = host.querySelectorAll('nav[aria-label="Screens"] [aria-current="page"]');
+  expect(current).toHaveLength(1);
+  expect(current[0].textContent).toBe("Totals");
+});
