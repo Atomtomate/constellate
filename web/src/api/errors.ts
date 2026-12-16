@@ -119,3 +119,36 @@ export function unwrap<T>(result: FetchResult<T>): T {
   return result.data;
 }
 
+/**
+ * Like `unwrap` for an endpoint that answers 204: any 2xx is success and the body is not
+ * read, which `unwrap` would reject as "success with no body".
+ */
+export function unwrapNoContent(result: Omit<FetchResult<unknown>, "data">): void {
+  if (!result.response.ok) {
+    throw new ApiError(toErrorBody(result.error, result.response));
+  }
+}
+
+/** True for the API's "not signed in, or the session has ended" answer. */
+export function isUnauthenticated(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "unauthenticated";
+}
+
+/**
+ * What a screen shows for a failed call. Switches on `code` with a `default`, because the
+ * class stands in for responses that never were envelopes; anything that is not an
+ * `ApiError` is a fetch that got no answer at all.
+ */
+export function describeError(error: unknown): { message: string; requestId: string | null } {
+  if (!(error instanceof ApiError)) {
+    return { message: "Could not reach the server", requestId: null };
+  }
+  switch (error.code) {
+    case "unauthenticated":
+      return { message: "You are not signed in", requestId: error.requestId };
+    case "internal_error":
+      return { message: "The server hit an error", requestId: error.requestId };
+    default:
+      return { message: error.message, requestId: error.requestId };
+  }
+}

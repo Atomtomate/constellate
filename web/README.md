@@ -4,9 +4,12 @@ React + Vite + TypeScript (ADR-0002), scaffolded here and built out screen by sc
 here on. Everything in this directory is the web client's; it never touches `api/`
 directly -- see the root `CLAUDE.md`'s standing constraints.
 
-At scaffold time there are no product screens. The shell shows the API health status at
-`/` and a not-found fallback at every other path. M1 brings the timeline and totals;
-sign-in arrives with M1's sign-in decision.
+The shell has a sign-in screen at `/sign-in`, and behind it the API health status at `/`
+and a not-found fallback at every other path. M1 brings the timeline, totals and sources.
+
+**Target device: a phone, held upright.** Base styles are written for 360-430 px wide,
+widened once at `48rem`; touch targets are at least 44 px and inputs 16 px so iOS does not
+zoom on focus. Check at 390x844, 360x740 and 1280x800.
 
 ## Running it
 
@@ -45,5 +48,7 @@ later is covered without being listed.
 
 ## Routing
 
-The one-origin rule that the dev proxy implements is in "Running it" above. At scaffold
-time: `/` (health status), `*` (NotFound).
+The one-origin rule that the dev proxy implements is in "Running it" above. `/sign-in` is
+public; every other path is inside the signed-in layout, which asks `GET /me` and sends a
+signed-out visitor to `/sign-in`, remembering where they were going: `/` (health status),
+`*` (NotFound).

@@ -7,10 +7,13 @@ import { App } from "./App";
 import "./index.css";
 
 /**
- * The application root: QueryClient, BrowserRouter, App. Sign-in, and what it adds here,
- * arrives with M1's sign-in decision and is not in scope for the scaffold.
+ * The application root: QueryClient, BrowserRouter, App. No retries: the default's three
+ * backed-off ones hold a 401 on a spinner for seven seconds, and the UI has Retry. A
+ * 30 s `staleTime` keeps a window focus from re-requesting every page of a list.
  */
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -9,11 +9,6 @@ import { describe, expect, it } from "vitest";
  * file. Reads `src/` off the filesystem -- a file added later is covered without being
  * listed. Test files are excluded: a test legitimately mocks `api/client` (`vi.mock`),
  * and a `queryFn` in a fixture is not a layering breach.
- *
- * Threshold is 5 at scaffold time (nine non-test files exist: main.tsx, App.tsx,
- * api/client.ts, api/errors.ts, api/queryKeys.ts, api/schema.d.ts, routes/NotFound.tsx,
- * routes/Health.tsx, hooks/useHealth.ts). Raised each time a route is added until the
- * test is no longer the binding constraint.
  */
 
 const SRC = dirname(fileURLToPath(import.meta.url));
@@ -49,11 +44,9 @@ function sectionKeyOf(relPath: string): string {
  * outside `hooks/` and `api/`, more strictly, so a duplicate clause could never fire on
  * its own.
  *
- * Scaffold contains three sections: `api`, `hooks`, `routes`. A new directory added
- * without a row here fails the "every top-level directory has a row" check below rather
- * than going unruled -- an empty row is still a row, so a directory with nothing to
- // A pure section's row arrives with it (web/CLAUDE.md, Layer rule).
- * `theme/`) add their rows here when they arrive.
+ * A new directory added without a row here fails the "every top-level directory has a row"
+ * check below rather than going unruled -- an empty row is still a row, so a directory with
+ * nothing to forbid says so on purpose. A pure section's row arrives with it.
  */
 const MAY_NOT_IMPORT: Record<string, readonly string[]> = {
   // Top-level src/ files (main.tsx, App.tsx, …) pass context down to routes/ only;
@@ -61,8 +54,13 @@ const MAY_NOT_IMPORT: Record<string, readonly string[]> = {
   ".": ["hooks", "api", "components"],
   api: ["hooks", "routes", "components"],
   hooks: ["routes", "components"],
+  // Props in, so the route fetches: a component reaches neither the hooks nor the routes.
+  components: ["hooks", "routes"],
   routes: [],
 };
+
+/** The module specifier of an import line: `from "x"`, `import("x")` or a bare `import "x"`. */
+const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/;
 
 type LayerRule = {
   name: string;
@@ -81,7 +79,7 @@ const RULES: LayerRule[] = [
     // any extension from the specifier before testing rather than enumerate extensions.
     offends: (src, _fp) =>
       src.split("\n").filter((line) => {
-        const m = line.match(/from\s+['"]([^'"]+)['"]/);
+        const m = line.match(IMPORT_SPECIFIER);
         if (!m) return false;
         return /\/api\/client$/.test(m[1].replace(/\.(tsx?|js)$/, ""));
       }),
@@ -103,9 +101,10 @@ const RULES: LayerRule[] = [
     title: (r) => `${r} does not import from ${MAY_NOT_IMPORT[sectionKeyOf(r)].join(", ")}`,
     offends: (src, fp) => {
       const targets = MAY_NOT_IMPORT[sectionKeyOf(rel(fp))] ?? [];
-      return src.split("\n").filter((line) =>
-        targets.some((target) => new RegExp(`from\\s+['"][^'"]*\\/${target}\\/`).test(line)),
-      );
+      return src.split("\n").filter((line) => {
+        const specifier = line.match(IMPORT_SPECIFIER)?.[1] ?? "";
+        return targets.some((target) => specifier.includes(`/${target}/`));
+      });
     },
   },
   {
@@ -126,10 +125,14 @@ const RULES: LayerRule[] = [
 ];
 
 describe("src/ has files to check", () => {
-  it("finds at least five non-test source files", () => {
-    // Without this, the rule loops pass vacuously if the walk is ever broken.
-    // Threshold is 5 at scaffold time; raise it as routes are added.
-    expect(allFiles.length).toBeGreaterThanOrEqual(5);
+  it("finds a file in every directory a shallow listing finds", () => {
+    // Without this, the rule loops pass vacuously if the recursive walk is ever broken; it
+    // never needs raising, because it compares the walk with a second, independent listing.
+    const dirs = readdirSync(SRC, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const dir of dirs) {
+      expect(allFiles.some((fp) => inSection(fp, dir.name)), dir.name).toBe(true);
+    }
   });
 
   it("gives every top-level directory a row in MAY_NOT_IMPORT", () => {
@@ -174,6 +177,38 @@ describe("layer rule 1's api/client pattern", () => {
       probe("routes"),
     );
     expect(offending).toHaveLength(1);
+  });
+});
+
+describe("layer rule 1's other import spellings", () => {
+  const probe = `${SRC}/routes/probe.ts`;
+
+  it("flags a dynamic import of api/client", () => {
+    expect(RULES[0].offends('const m = await import("../api/client");\n', probe)).toHaveLength(1);
+  });
+
+  it("flags a bare import of api/client", () => {
+    expect(RULES[0].offends('import "../api/client";\n', probe)).toHaveLength(1);
+  });
+});
+
+describe("layer rule 3's components row", () => {
+  const probe = `${SRC}/components/probe.tsx`;
+
+  it("flags a component importing hooks/", () => {
+    expect(RULES[2].offends('import { useX } from "../hooks/useX";\n', probe)).toHaveLength(1);
+  });
+
+  it("flags a dynamic import of routes/", () => {
+    expect(RULES[2].offends('const m = import("../routes/X");\n', probe)).toHaveLength(1);
+  });
+
+  it("flags a bare import of hooks/ from the shell", () => {
+    expect(RULES[2].offends('import "./hooks/useX";\n', `${SRC}/probe.ts`)).toHaveLength(1);
+  });
+
+  it("lets a component import api/", () => {
+    expect(RULES[2].offends('import { x } from "../api/errors";\n', probe)).toHaveLength(0);
   });
 });
 

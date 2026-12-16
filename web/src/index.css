@@ -1,4 +1,5 @@
-/* Minimal reset. Product styles arrive with the first screen (M1). */
+/* Phone-first: written for 360-430 px, widened once at 48rem. Touch targets are 44 px and
+   inputs 16 px, below which iOS zooms the page on focus. */
 
 *,
 *::before,
@@ -9,4 +10,72 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+main,
+.bar,
+.notice,
+p.narrow {
+  padding: 0 1rem;
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+button,
+input {
+  min-height: 44px;
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0 0.75rem;
+}
+
+button {
+  padding: 0 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+form button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notice {
+  margin: 1rem;
+  padding-block: 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+}
+
+@media (min-width: 48rem) {
+  main,
+  .bar,
+  p.narrow {
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+
+  .narrow {
+    max-width: 24rem;
+  }
+
+  form button {
+    width: auto;
+  }
 }
