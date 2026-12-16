@@ -45,6 +45,7 @@ export function SignedInLayout() {
           </header>
           <nav aria-label="Screens" className="nav">
             <NavLink to="/timeline">Timeline</NavLink>
+            <NavLink to="/totals">Totals</NavLink>
           </nav>
           {signOut.isError && <ErrorNotice error={signOut.error} onRetry={() => signOut.mutate()} />}
           <main>

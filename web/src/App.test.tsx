@@ -96,6 +96,21 @@ const page = (items: Schemas["EventOut"][], next_cursor: string | null = null) =
   timezone: "America/Los_Angeles",
 });
 
+const subjects = (omitted_count: number) => ({
+  omitted_count,
+  items: [
+    {
+      id: ID,
+      label: "Nina",
+      event_count: 3,
+      measured_ms: 192_000,
+      estimated_ms: 0,
+      upper_bound_ms: 0,
+      unknown_count: 1,
+    },
+  ],
+});
+
 const clickByText = (text: string) =>
   act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click());
 
@@ -211,4 +226,20 @@ it("sends the URL's filters, and a changed filter, with the request", async () =
   });
   await turn();
   expect(wire.calls.at(-1)!.query).toMatchObject({ service: "youtube", kind: "video" });
+});
+
+it("links a total's row to the timeline with its filters, and says what it left out", async () => {
+  wire.reply = () => subjects(2);
+  open("/totals?group=creators&service=spotify&since=2026-10-01&until=bogus");
+  await shows("Nina");
+  expect(wire.calls.at(-1)).toEqual({
+    path: "/totals/creators",
+    query: { sort: "time", service: "spotify", since: "2026-10-01" },
+  });
+  expect(host.querySelector("h3 a")!.getAttribute("href")).toBe(
+    `/timeline?service=spotify&since=2026-10-01&creator_id=${ID}`,
+  );
+  expect(host.textContent).toContain("Not in this list: 2 plays that name no item.");
+  expect(host.textContent).toContain("do not add up to the whole");
+  expect(host.textContent).toContain("1 play");
 });

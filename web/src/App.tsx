@@ -4,6 +4,7 @@ import { NotFound } from "./routes/NotFound";
 import { SignIn } from "./routes/SignIn";
 import { SignedInLayout } from "./routes/SignedInLayout";
 import { Timeline } from "./routes/Timeline";
+import { Totals } from "./routes/Totals";
 
 /**
  * The routed shell. The API answers only under `/api`, so this app owns every other path.
@@ -17,6 +18,7 @@ export function App() {
       <Route element={<SignedInLayout />}>
         <Route index element={<Navigate to="/timeline" replace />} />
         <Route path="/timeline" element={<Timeline />} />
+        <Route path="/totals" element={<Totals />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
