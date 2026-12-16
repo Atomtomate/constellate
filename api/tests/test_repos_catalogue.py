@@ -44,6 +44,17 @@ def test_no_row_is_none(session):
     assert catalogue.get_cache(session, make_ref(session).id, now=T0) is None
 
 
+def test_upsert_stores_an_edit_of_the_loaded_payload(session):
+    ref, source = make_ref(session), make_source(session)
+    row = _put(session, ref, source, T0, payload={"album": {"name": "A"}})
+    session.expire_all()
+    payload = dict(row.payload)
+    payload["album"]["name"] = "B"
+    _put(session, ref, source, T0 + 20 * DAY, payload=payload)
+    session.expire_all()
+    assert row.payload == {"album": {"name": "B"}}
+
+
 def test_upsert_replaces_the_earlier_answer(session):
     ref, source = make_ref(session), make_source(session)
     _put(session, ref, source, T0)

@@ -6,7 +6,6 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
 from constellate.models import IngestRun, RunOutcome, Source
 
@@ -33,8 +32,6 @@ def set_cursor(s: Session, source: Source, cursor: dict[str, Any] | None) -> Non
     (``docs/02-domain-model.md`` §2); this never commits on its own.
     """
     source.cursor = cursor
-    # A caller that edited the loaded dict changed what SQLAlchemy compares against too.
-    flag_modified(source, "cursor")
     s.flush()
 
 
