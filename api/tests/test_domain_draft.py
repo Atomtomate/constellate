@@ -143,6 +143,12 @@ def test_batch_carries_a_rejected_count():
     assert Batch((), rejected=2).rejected == 2
 
 
+@pytest.mark.parametrize("detail", [{"album": None}, {"track_number": 3}, {None: "LP"}])
+def test_an_item_detail_that_is_not_text_is_refused(detail):
+    with pytest.raises(ValueError, match="text to text"):
+        ItemHint(ItemKind.TRACK, "Song", detail=detail)
+
+
 def test_nul_anywhere_in_a_draft_is_refused():
     nul = "a\x00b"
     hint = ItemHint(ItemKind.TRACK, "Song", detail={"album": nul})

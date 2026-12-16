@@ -77,7 +77,13 @@ class ItemHint:
     creators: tuple[CreatorHint, ...] = ()
 
     def __post_init__(self) -> None:
-        """Cap the title at the column's width (truncated, not rejected)."""
+        """Cap the title at the column's width; refuse a detail that is not text.
+
+        The read API promises text, and one null would fail its whole page. An adapter leaves
+        out a label its record does not have.
+        """
+        if not all(isinstance(text, str) for pair in self.detail.items() for text in pair):
+            raise ValueError("detail must map text to text")
         object.__setattr__(self, "title", self.title[:MAX_TITLE_CHARS])
 
 
