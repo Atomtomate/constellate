@@ -11,3 +11,15 @@ __pycache__/
 .claude/worktrees/
 # The `sessions` skill's dump of the app's session listing: per-machine, never committed.
 .claude/sessions.json
+# The owner's own data never enters this public repository: a service's export, the log's plain
+# export, a scratch database. Fixtures are invented and live under api/tests/fixtures/.
+*.jsonl
+*.zip
+*.sqlite
+*.sqlite3
+*.db
+Streaming_History_*.json
+watch-history.json
+my_spotify_data/
+Takeout/
+!api/tests/fixtures/**
