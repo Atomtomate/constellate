@@ -313,19 +313,19 @@ it.
 
 **How the poller's play opens and closes** *(2026-12-23, Lane 4d; the numbers are worked through in
 `docs/reviews/m1-lane-4d/impl-backend.md`)*. It opens at the first sample that finds its item
-playing, and began as long before as its position says, but never before the last sample. An
-item further in than the time since then, with five seconds allowed for a slow answer, was resumed
-in its middle: at Spotify's `timestamp`, when the playback last changed, if that lies between the
-two samples, else at this one, with nothing heard yet. After a sample at which nothing played, a
+playing, and began as long before as its position says, but never before the last sample. An item
+further in than the time since then, with five seconds allowed for a slow answer, was resumed in its
+middle: at Spotify's `timestamp`, when the playback last changed, if that lies between the two
+samples, else at this one, with nothing heard yet. After a sample at which nothing played, a
 `timestamp` later than the start its position gives means the same. Between two samples it grows by
 what its position moved, never by more than the clock did, so a pause adds nothing and a jump adds
 only the time that passed. A pause, however long, leaves it open; if the position moved in one, that
-counts as played where there was time to play it, and as a jump, which adds nothing, where not. It closes when another item plays, when nothing does, or when
-the same item starts again near its end, and it is stored then, once. Two samples more than six
-minutes apart did not watch what lay between, as when the PC slept: the play closes at the last
-moment it was seen, and what plays now is a new one. If it went on elsewhere meanwhile, the export
-has one record where the poller has two plays; it replaces the later one, and the earlier stays as
-a miss (§4).
+counts as played where there was time to play it, and as a jump, which adds nothing, where not. It
+closes when another item plays, when nothing does, or when the same item starts again near its end,
+and it is stored then, once. Two samples more than six minutes apart did not watch what lay between,
+as when the PC slept: the play closes at the last moment it was seen, and what plays now is a new
+one. If it went on elsewhere meanwhile, the export has one record where the poller has two plays; it
+replaces the later one, and the earlier stays as a miss (§4).
 
 The Spotify sign-in date, which starts a six-month clock (Spotify §2, S13), is kept with the tokens.
 Those are secrets and belong in none of these tables: they live in a file beside `.env`.
