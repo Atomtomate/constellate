@@ -1,0 +1,519 @@
+diff --git a/api/src/constellate/domain/matching.py b/api/src/constellate/domain/matching.py
+index 3185ff8..90469f9 100644
+--- a/api/src/constellate/domain/matching.py
++++ b/api/src/constellate/domain/matching.py
+@@ -7,8 +7,7 @@ Pairing is one-to-one and *in order*: each incoming play, oldest first, takes th
+ unclaimed stored play it could be. Nearest-first is wrong for a track played twice back to
+ back, where one stream's end of the first play sits close to the other's start of the second.
+ 
+-A stored play's ``ended_at`` is the observation's column, and the export-poller pair compares
+-it on both sides: a play stored or built without one never pairs on that window.
++An export is never paired: it replaces the live plays that ran while its own did (``is_exported``).
+ """
+ 
+ import itertools
+@@ -16,9 +15,8 @@ import unicodedata
+ from collections.abc import Iterable, Sequence
+ from dataclasses import dataclass
+ from datetime import datetime, timedelta
+-from enum import StrEnum
+ 
+-from constellate.domain.draft import DraftEvent
++from constellate.domain.draft import DraftEvent, Ref
+ from constellate.domain.play import Play
+ from constellate.domain.streams import Stream
+ from constellate.domain.vocab import CreatorRole, EntityId
+@@ -37,65 +35,23 @@ def name_key(text: str) -> str:
+     return unicodedata.normalize("NFKC", text).casefold().strip()
+ 
+ 
+-class Moment(StrEnum):
+-    """Which instant of a play a pair of streams compares."""
+-
+-    START = "start"
+-    END = "end"
+-
+-
+-@dataclass(frozen=True)
+-class PairWindow:
+-    """How close two streams' instants must be to be the same play, and which instants.
+-
+-    Symmetric by default. With ``skewed`` set, that stream's instant is derived and a pause
+-    makes it later than the true one, never earlier: it may follow the other's by up to
+-    ``allowance`` and precede it by ``tolerance``.
+-    """
+-
+-    tolerance: timedelta
+-    moment: Moment
+-    skewed: Stream | None = None
+-    allowance: timedelta = timedelta(0)
+-
+-    def admits(self, stream_a: Stream, instant_a: datetime, instant_b: datetime) -> bool:
+-        """Say whether ``stream_a``'s instant and the other stream's instant can be one play."""
+-        if self.skewed is None:
+-            return abs(instant_a - instant_b) <= self.tolerance
+-        late = instant_a - instant_b if stream_a is self.skewed else instant_b - instant_a
+-        return -self.tolerance <= late <= self.allowance
+-
+-
+ @dataclass(frozen=True)
+ class MatchWindows:
+-    """The windows of ``docs/02-domain-model.md`` §2's table; all inferences, tuned on real data.
++    """How far apart two streams may put the start of one play (``docs/02-domain-model.md`` §2).
+ 
+-    ``poll_interval`` is the poller's Δ, which two of the windows are written in.
+-    ``export_pause_allowance`` is how far before the export's derived start (``ts - ms_played``)
+-    a scrobble may start: every pause moves the derived start later than the true one.
++    ``poll_interval`` is the poller's Δ. All inferences, tuned on real data.
+     """
+ 
+     poll_interval: timedelta = timedelta(seconds=30)
+-    export_lastfm: timedelta = timedelta(minutes=1)
+     google_extension: timedelta = timedelta(minutes=5)
+-    export_pause_allowance: timedelta = timedelta(minutes=5)
+ 
+-    def between(self, stream_a: Stream, stream_b: Stream) -> PairWindow | None:
++    def between(self, stream_a: Stream, stream_b: Stream) -> timedelta | None:
+         """Return the window for a pair of streams, or None if they are never paired."""
+         pair = {stream_a, stream_b}
+-        if pair == {Stream.SPOTIFY_EXPORT, Stream.LASTFM_SCROBBLES}:
+-            return PairWindow(
+-                self.export_lastfm,
+-                Moment.START,
+-                Stream.SPOTIFY_EXPORT,
+-                self.export_pause_allowance,
+-            )
+-        if pair == {Stream.SPOTIFY_EXPORT, Stream.SPOTIFY_POLLER}:
+-            return PairWindow(2 * self.poll_interval + timedelta(minutes=1), Moment.END)
+         if pair == {Stream.LASTFM_SCROBBLES, Stream.SPOTIFY_POLLER}:
+-            return PairWindow(self.poll_interval + timedelta(minutes=1), Moment.START)
++            return self.poll_interval + timedelta(minutes=1)
+         if pair == {Stream.GOOGLE_HISTORY, Stream.YOUTUBE_EXTENSION}:
+-            return PairWindow(self.google_extension, Moment.START)
++            return self.google_extension
+         return None
+ 
+     def partners(self, stream: Stream) -> set[Stream]:
+@@ -104,13 +60,44 @@ class MatchWindows:
+ 
+     @property
+     def widest(self) -> timedelta:
+-        """The largest gap at which two instants can still be one play.
+-
+-        What a span read pads by so no stored play a window could admit lies outside it; derived
+-        from ``between`` so a new window widens it with no second edit.
+-        """
++        """The largest gap at which two starts can still be one play: what a span read pads by."""
+         windows = (self.between(a, b) for a, b in itertools.combinations(Stream, 2))
+-        return max(max(w.tolerance, w.allowance) for w in windows if w is not None)
++        return max(w for w in windows if w is not None)
++
++
++# What two neighbours can share: a crossfade, a slow answer.
++NEIGHBOURS_SHARE = timedelta(seconds=15)
++# A scrobble says no end, and Last.fm takes none of a song that ran for less.
++SCROBBLED = timedelta(seconds=30)
++# How long a song can lie paused and still be one exported play: a night.
++PAUSED = timedelta(hours=12)
++
++
++def is_exported(play: Play, exported: Iterable[Play]) -> bool:
++    """Say whether an export holds a live play: a play of its own ran while it did, or is its rest.
++
++    One account plays one thing at a time, so time decides, whatever the two call the item. An
++    export dates a play by its end, so what ran before a pause lies ahead of it: there the next
++    exported play is the same song.
++    """
++    heard = SCROBBLED if play.duration_ms is None else timedelta(milliseconds=play.duration_ms)
++    start, end = play.started_at, play.ended_at or play.started_at + heard
++    enough = min(NEIGHBOURS_SHARE, heard / 2)
++    rest = None
++    for other in exported:
++        ends = other.started_at + timedelta(milliseconds=other.duration_ms)
++        if min(end, ends) - max(start, other.started_at) > enough:
++            return True
++        if ends > end and (rest is None or ends < rest[0]):
++            rest = ends, other
++    if rest is None or rest[1].started_at - end > PAUSED:
++        return False
++    return same_play(play, rest[1])
++
++
++def name_ref(creator: str, title: str) -> Ref:
++    """The ref of a track known by its names alone, as Last.fm gives it."""
++    return Ref(NAME_REF_NAMESPACE, f"{name_key(creator)}|{name_key(title)}")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -165,21 +152,15 @@ def play_from_draft(draft: DraftEvent, item_id: EntityId | None) -> Play:
+     )
+ 
+ 
+-def _instant(play: Play, moment: Moment) -> datetime | None:
+-    """Return the play's start or its observed end; None for an end the source never saw."""
+-    return play.started_at if moment is Moment.START else play.ended_at
+-
+-
+ def _meeting(draft: Play, slot: Slot, windows: MatchWindows) -> datetime | None:
+-    """Return the stored instant at which a draft meets a slot, or None if it cannot."""
++    """Return the stored start at which a draft meets a slot, or None if it cannot."""
+     meets = []
+     for stored in slot.plays:
+         window = windows.between(draft.stream, stored.stream)
+         if window is None or not same_play(draft, stored):
+             continue
+-        ours, theirs = _instant(draft, window.moment), _instant(stored, window.moment)
+-        if ours is not None and theirs is not None and window.admits(draft.stream, ours, theirs):
+-            meets.append(theirs)
++        if abs(draft.started_at - stored.started_at) <= window:
++            meets.append(stored.started_at)
+     return min(meets) if meets else None
+ 
+ 
+diff --git a/api/src/constellate/repos/events.py b/api/src/constellate/repos/events.py
+index 8679d8e..7bb4e3d 100644
+--- a/api/src/constellate/repos/events.py
++++ b/api/src/constellate/repos/events.py
+@@ -168,12 +168,8 @@ def set_event_columns(
+     s.flush()
+ 
+ 
+-def delete_event_if_empty(s: Session, event_id: uuid.UUID) -> bool:
+-    """Delete an event no observation backs; say whether it was deleted.
+-
+-    An event with no observation has nothing to resolve from, and exists only because the
+-    re-sourcing delete took its last one.
+-    """
+-    has_observation = exists().where(Observation.event_id == event_id)
+-    deleted = s.execute(delete(Event).where(Event.id == event_id, ~has_observation)).rowcount
+-    return deleted > 0
++def delete_events(s: Session, event_ids: Collection[uuid.UUID]) -> None:
++    """Delete events with every observation of theirs."""
++    ids = list(event_ids)
++    s.execute(delete(Observation).where(Observation.event_id.in_(ids)))
++    s.execute(delete(Event).where(Event.id.in_(ids)))
+diff --git a/api/src/constellate/repos/observations.py b/api/src/constellate/repos/observations.py
+index 1abbd2f..6a738d3 100644
+--- a/api/src/constellate/repos/observations.py
++++ b/api/src/constellate/repos/observations.py
+@@ -1,11 +1,11 @@
+-"""Observations: the drop-by-key check, the insert and the re-sourcing delete."""
++"""Observations: the drop-by-key check and the insert."""
+ 
+ import datetime as dt
+ import uuid
+ from collections.abc import Collection
+ from typing import Any
+ 
+-from sqlalchemy import delete, func, select
++from sqlalchemy import select
+ from sqlalchemy.orm import Session
+ 
+ from constellate.domain.vocab import DurationBasis
+@@ -77,39 +77,3 @@ def add_observation(
+     s.add(observation)
+     s.flush()
+     return observation
+-
+-
+-def delete_event_observations(
+-    s: Session, event_id: uuid.UUID, *, source_ids: Collection[uuid.UUID]
+-) -> int:
+-    """Delete an event's observations from these sources; return how many.
+-
+-    For re-sourcing (``docs/02-domain-model.md`` §4). The caller re-resolves the event, or deletes
+-    it if this was its last.
+-    """
+-    result = s.execute(
+-        delete(Observation).where(
+-            Observation.event_id == event_id, Observation.source_id.in_(list(source_ids))
+-        )
+-    )
+-    return result.rowcount
+-
+-
+-def count_observations_in_span(
+-    s: Session, *, source_keys: Collection[str], lo: dt.datetime, hi: dt.datetime
+-) -> int:
+-    """Count stored observations of the sources with these keys that started in ``[lo, hi]``.
+-
+-    After an export run, the live observations (Last.fm, poller) left in its span are the ones no
+-    export play matched: an event holding an export observation never holds a live one
+-    (``docs/02-domain-model.md`` §4), so no join to events is needed.
+-    """
+-    return s.scalar(
+-        select(func.count(Observation.id))
+-        .join(Source, Source.id == Observation.source_id)
+-        .where(
+-            Source.key.in_(list(source_keys)),
+-            Observation.started_at >= lo,
+-            Observation.started_at <= hi,
+-        )
+-    )
+diff --git a/api/src/constellate/services/ingest.py b/api/src/constellate/services/ingest.py
+index 5a6b296..8d42c2d 100644
+--- a/api/src/constellate/services/ingest.py
++++ b/api/src/constellate/services/ingest.py
+@@ -11,7 +11,7 @@ from collections import defaultdict
+ from collections.abc import Sequence
+ from copy import deepcopy
+ from dataclasses import dataclass
+-from datetime import UTC, datetime
++from datetime import UTC, datetime, timedelta
+ from typing import Any
+ 
+ from sqlalchemy.orm import Session
+@@ -20,13 +20,15 @@ from constellate.config import settings
+ from constellate.domain.draft import Batch, CreatorHint, DraftEvent, identifier_in
+ from constellate.domain.matching import (
+     NAME_REF_NAMESPACE,
++    PAUSED,
+     MatchWindows,
+     Slot,
+     credited_creator,
++    is_exported,
+     name_key,
++    name_ref,
+     pair_in_order,
+     play_from_draft,
+-    same_play,
+ )
+ from constellate.domain.play import Play
+ from constellate.domain.precedence import resolve
+@@ -90,10 +92,9 @@ def ingest(
+     )
+     session.commit()
+ 
+-    keys = "new duplicate repeated named_later matched refused rejected resourced unmatched_live"
++    keys = "new duplicate repeated named_later matched refused rejected replaced"
+     counts: dict[str, Any] = {**dict.fromkeys(keys.split(), 0), "dropped": {}}
+     given: dict[str, datetime] = {}
+-    span: list[datetime] = []
+     try:
+         for batch in adapter.fetch(source.cursor):
+             # Counted on a copy, so a batch that rolls back leaves no count behind.
+@@ -101,11 +102,6 @@ def ingest(
+             _store_batch(session, adapter, source, run, batch, counted, given)
+             session.commit()
+             counts = counted
+-            span.extend(d.started_at for d in batch.drafts)
+-        if stream_of(adapter.key) is Stream.SPOTIFY_EXPORT and span:
+-            counts["unmatched_live"] = observations.count_observations_in_span(
+-                session, source_keys=sources_of(LIVE_STREAMS), lo=min(span), hi=max(span)
+-            )
+         outcome = RunOutcome.PARTIAL if counts["rejected"] else RunOutcome.OK
+         source_repo.finish_run(session, run, finished_at=_now(), outcome=outcome, counts=counts)
+         session.commit()
+@@ -190,28 +186,25 @@ def _store_batch(
+         counts["dropped"][reason] = counts["dropped"].get(reason, 0) + count
+ 
+     drafts = _undelivered(s, adapter, batch.drafts, counts, given)
++    if stream_of(adapter.key) in LIVE_STREAMS:
++        drafts = _unexported(s, adapter, drafts, counts)
+     refs = [_resolve_item(s, adapter.service, d) for d in drafts]
+     plays = [
+         play_from_draft(d, ref.item_id if ref else None)
+         for d, ref in zip(drafts, refs, strict=True)
+     ]
+-    candidates = _candidates(s, adapter, drafts)
++    candidates = _near(s, adapter, drafts, WINDOWS.partners(stream_of(adapter.key)))
+     paired = pair_in_order(
+         [Slot(tuple(map(_play_of, e.observations))) for e in candidates], plays, WINDOWS
+     )
+ 
+     touched: set[uuid.UUID] = set()
+-    orphans: set[uuid.UUID] = set()
+-    moves: list[tuple[DraftEvent, ItemRef, list[ItemRef]]] = []
+-    for draft, ref, play, index in zip(drafts, refs, plays, paired, strict=True):
+-        event = candidates[index] if index is not None else None
+-        stream = stream_of(draft.source)
+-        if event is not None and stream in LIVE_STREAMS and _holds_export(event):
+-            counts["refused"] += 1
+-            if ref is not None:
+-                orphans.add(ref.item_id)
+-            continue
+-        if event is None:
++    for draft, ref, index in zip(drafts, refs, paired, strict=True):
++        if index is not None:
++            event = candidates[index]
++            touched.add(event.id)
++            counts["matched"] += 1
++        else:
+             event = events.create_event(
+                 s,
+                 owner_id=run.owner_id,
+@@ -222,14 +215,6 @@ def _store_batch(
+                 duration_basis=draft.duration_basis,
+             )
+             counts["new"] += 1
+-        else:
+-            if stream is Stream.SPOTIFY_EXPORT:
+-                removed, name_refs = _resource(s, event, play, orphans)
+-                counts["resourced"] += removed
+-                if ref is not None:
+-                    moves.append((draft, ref, name_refs))
+-            touched.add(event.id)
+-            counts["matched"] += 1
+         observations.add_observation(
+             s,
+             owner_id=run.owner_id,
+@@ -247,13 +232,11 @@ def _store_batch(
+         if ref is not None:
+             _store_catalogue(s, source, ref, draft)
+ 
+-    # After the loop: whether a name has one exported item is known once the batch is stored.
+-    for draft, ref, name_refs in moves:
+-        touched.update(_move_name_refs(s, adapter.service, draft, ref, name_refs))
+     for event_id in touched:
+         _resolve_event(s, event_id)
+-    for item_id in orphans:
+-        items.prune_item(s, item_id)
++    if stream_of(adapter.key) is Stream.SPOTIFY_EXPORT:
++        counts["replaced"] += _replace_live(s, adapter, drafts, plays)
++        _claim_names(s, adapter.service, drafts, refs)
+     if batch.cursor is not None:
+         source_repo.set_cursor(s, source, dict(batch.cursor))
+ 
+@@ -307,24 +290,86 @@ def _undelivered(
+     return left
+ 
+ 
+-def _candidates(s: Session, adapter: SourceAdapter, drafts: list[DraftEvent]) -> list[Event]:
+-    """Read the events a draft could also be of: near one in time, by a stream it pairs with.
++def _near(
++    s: Session,
++    adapter: SourceAdapter,
++    drafts: Sequence[DraftEvent],
++    streams: set[Stream],
++    pad: timedelta = WINDOWS.widest,
++) -> list[Event]:
++    """Read the events these streams saw near a draft in time, and no others.
+ 
+-    No others: one batch can span years, as the export's video file does, and would load every
+-    play its own stream ever recorded, to pair with none of them.
++    One batch can span years, as the export's video file does.
+     """
+     instants = [t for d in drafts for t in (d.started_at, d.ended_at) if t is not None]
+-    if not instants:
++    if not instants or not streams:
+         return []
+     return events.events_in_span(
+         s,
+         service=adapter.service,
+-        source_keys=sources_of(WINDOWS.partners(stream_of(adapter.key))),
+-        lo=min(instants) - WINDOWS.widest,
+-        hi=max(instants) + WINDOWS.widest,
++        source_keys=sources_of(streams),
++        lo=min(instants) - pad,
++        hi=max(instants) + pad,
+     )
+ 
+ 
++def _unexported(
++    s: Session, adapter: SourceAdapter, drafts: list[DraftEvent], counts: dict[str, Any]
++) -> list[DraftEvent]:
++    """Drop the live plays an export already holds: they arrived after it (``docs/02`` §4)."""
++    near = _near(s, adapter, drafts, {Stream.SPOTIFY_EXPORT}, PAUSED)
++    held = [_play_of(o) for e in near for o in e.observations if o.item_ref is not None]
++    kept = []
++    for draft in drafts:
++        ref = (
++            items.find_ref(s, draft.item_ref.namespace, draft.item_ref.value)
++            if draft.item_ref
++            else None
++        )
++        if not is_exported(play_from_draft(draft, ref.item_id if ref else None), held):
++            kept.append(draft)
++    counts["refused"] += len(drafts) - len(kept)
++    return kept
++
++
++def _replace_live(
++    s: Session, adapter: SourceAdapter, drafts: Sequence[DraftEvent], plays: Sequence[Play]
++) -> int:
++    """Delete the live plays these exported ones hold, with the items nothing else names."""
++    held = [play for play in plays if play.item_id is not None]
++    gone = [
++        event
++        for event in _near(s, adapter, drafts, set(LIVE_STREAMS), PAUSED)
++        if any(is_exported(_play_of(o), held) for o in event.observations)
++    ]
++    named = {o.item_ref.item_id for e in gone for o in e.observations if o.item_ref is not None}
++    events.delete_events(s, [event.id for event in gone])
++    for item_id in named:
++        items.prune_item(s, item_id)
++    return len(gone)
++
++
++def _claim_names(
++    s: Session, service: str, drafts: Sequence[DraftEvent], refs: Sequence[ItemRef | None]
++) -> None:
++    """Give a scrobbled song the item an export names alike, if there is one (``docs/02`` §3)."""
++    for draft, ref in {
++        r.id: (d, r) for d, r in zip(drafts, refs, strict=True) if r and d.item_hint
++    }.values():
++        hint = draft.item_hint
++        creator = credited_creator((c.role, c.position, c.name) for c in hint.creators)
++        wanted = name_ref(creator, hint.title) if creator else None
++        named = items.find_ref(s, wanted.namespace, wanted.value) if wanted else None
++        if named is None or named.item_id == ref.item_id:
++            continue
++        target = _item_by_name(s, service, draft)
++        if target is not None and target.id == ref.item_id:
++            left = named.item_id
++            for event_id in items.repoint_ref(s, named, ref.item_id):
++                _resolve_event(s, event_id)
++            items.prune_item(s, left)
++
++
+ def _play_of(observation: Observation) -> Play:
+     """Read a stored observation as the domain's value, names included for matching."""
+     ref = observation.item_ref
+@@ -344,47 +389,6 @@ def _play_of(observation: Observation) -> Play:
+     )
+ 
+ 
+-def _holds_export(event: Event) -> bool:
+-    return any(stream_of(o.source.key) is Stream.SPOTIFY_EXPORT for o in event.observations)
+-
+-
+-def _resource(
+-    s: Session, event: Event, play: Play, orphans: set[uuid.UUID]
+-) -> tuple[int, list[ItemRef]]:
+-    """Delete an event's live observations; return the count and the name refs to move.
+-
+-    Those are the refs of scrobbles that carry the export's own name for the ``play``: one that
+-    joined the event through the poller's URI alone may name another item.
+-    """
+-    live = [o for o in event.observations if stream_of(o.source.key) in LIVE_STREAMS]
+-    named = [o for o in live if o.item_ref is not None]
+-    orphans.update(o.item_ref.item_id for o in named)
+-    name_refs = [
+-        o.item_ref
+-        for o in named
+-        if o.item_ref.namespace == NAME_REF_NAMESPACE and same_play(play, _play_of(o))
+-    ]
+-    removed = observations.delete_event_observations(
+-        s, event.id, source_ids={o.source_id for o in live}
+-    )
+-    return removed, name_refs
+-
+-
+-def _move_name_refs(
+-    s: Session, service: str, draft: DraftEvent, ref: ItemRef, name_refs: list[ItemRef]
+-) -> set[uuid.UUID]:
+-    """Point re-sourced scrobbles' name refs at the export's item; return events to re-resolve.
+-
+-    Only when that item is the one name match (``docs/02`` §3), asked once the export's own
+-    observations are stored.
+-    """
+-    moving = [r for r in name_refs if r.item_id != ref.item_id]
+-    target = _item_by_name(s, service, draft) if moving else None
+-    if target is None or target.id != ref.item_id:
+-        return set()
+-    return {e for r in moving for e in items.repoint_ref(s, r, target.id)}
+-
+-
+ def _resolve_event(s: Session, event_id: uuid.UUID) -> None:
+     """Set an event's columns from every observation it now holds, re-read from the store."""
+     event = events.get_event(s, event_id)
