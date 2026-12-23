@@ -16,6 +16,7 @@ const { wire } = vi.hoisted(() => ({
   wire: {
     me: "",
     logout: "",
+    afterLogout: "",
     reply: (_path: string, _query: Record<string, unknown>): unknown => "",
     calls: [] as { path: string; query: Record<string, unknown> }[],
   },
@@ -37,7 +38,7 @@ vi.mock("./api/client", () => {
       },
       POST: async (path: string) => {
         if (path === "/auth/logout" && wire.logout === "down") throw new TypeError("Failed to fetch");
-        wire.me = path === "/auth/login" ? "ok" : "401";
+        wire.me = path === "/auth/login" ? "ok" : wire.afterLogout;
         return { response: new Response(null, { status: 204 }) };
       },
     },
@@ -51,7 +52,7 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", logout: "ok", reply: () => page([]), calls: [] });
+  Object.assign(wire, { me: "ok", logout: "ok", afterLogout: "401", reply: () => page([]), calls: [] });
   queryClient = createQueryClient();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -196,6 +197,21 @@ it("keeps the screen through a failed re-check, and ends the session on a screen
   await act(() => queryClient.invalidateQueries({ queryKey: ["timeline"] }));
   await shows("Password");
   expect(form()).toBe(1);
+});
+
+it("clears the screen once signed out, even when the session cannot be asked for again", async () => {
+  wire.reply = () => page([play("a", "2026-10-06T03:30:00Z", "2026-10-05", "Song A")]);
+  wire.afterLogout = "down";
+  open("/timeline");
+  await shows("Song A");
+  await clickByText("Sign out");
+  await shows("Could not reach the server");
+  expect(host.textContent).not.toContain("Song A");
+  expect(host.textContent).not.toContain("Sign out");
+
+  wire.me = "401";
+  await clickByText("Retry");
+  await shows("Password");
 });
 
 it("says at once that signing out failed while offline, and can be asked again", async () => {
