@@ -5,8 +5,9 @@
 ## What was done
 
 A start hook of its own for cloud machines, `uv` as the source of Python 3.13 where that is missing,
-a fleet address that works without an SSH key, and a CI job that starts a session this way on Ubuntu.
-`infra/README.md`, "Build sessions in the cloud", says how it fits together; the PR body has the rest.
+a fleet address that works without an SSH key, and a CI job that starts a session this way on
+Ubuntu. `infra/README.md`, "Build sessions in the cloud", says how it fits together; the PR body has
+the rest.
 
 The first version had a setup script for the owner to put into the cloud environment. It went: the
 environment `Constellate` existed by then, with plain `python` and full network access, so nothing
@@ -20,9 +21,10 @@ has to be installed before Claude starts.
 - The same run found two defects, both mended since: Docker's init script fails there, and the
   fleet is out of reach until its repository is attached.
 - CI on Ubuntu 24.04 without Python 3.13: git hooks, API environment and web packages in 14 s.
-- On the PC the hook takes under 0.1 s and prints nothing.
-- Not run: a session that starts with this branch's settings. `main`'s start hook did fire in a cloud
-  session, and its stop hook too, after the fleet was attached.
+- On the PC a real session started on this branch ran both start hooks without a fault; the new one
+  printed nothing and takes about half a second while the PC is busy.
+- Not run: a cloud session that starts with this branch's settings. `main`'s start hook did fire in
+  one, and its stop hook too, after the fleet was attached.
 
 ## What remains open
 
