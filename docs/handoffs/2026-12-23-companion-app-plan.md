@@ -20,7 +20,7 @@ file's table says how far each holds. Nothing was tried on a device.
   stay, but only to choose from, and nothing records what is played. `docs/00-vision-and-scope.md`,
   `docs/07-roadmap.md` and Q-D and Q-E in `docs/08-open-questions.md` follow in a pull request of
   their own.
-- PR #60 waits, finished but for one fault at the border between two files; #59, #62 and #64 wait.
+- PR #60 is merged; #59, #62 and #64 are closed without merging, and their branches stay.
 
 ## What carried it
 
