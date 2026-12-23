@@ -23,5 +23,14 @@ takes that place, and the work was going much too fast.
 ## 4. The front page, three ways, 2026-12-23
 
 The owner asked why the front page is not looked at before the details of any section. Three rough
-ones were shown, differing in what comes first: finding, the sections, or what was written last. No
-answer yet.
+ones were shown, differing in what comes first: finding, the sections, or what was written last.
+
+Their answer: a mix of the sections and what came last. Not a log of the last edited items, but
+something that reflects the last few days of interest, combining all logged activity, abstracted
+and shown through diagrams. The sections and the search stay prominent.
+
+## 5. The front page with a picture of the last seven days, 2026-12-23
+
+One front page: search, then the sections, then the picture. Three kinds of picture from one
+invented week: a grid of sections by day, the week's few things as ranked bars, and the same things
+as a map grouped by theme. No answer yet.

@@ -11,6 +11,9 @@ What the owner said, paraphrased.
 - Everything is private until they hand a chosen part to somebody.
 - Each section gets a design of its own, as deep as the music one.
 - The front page is looked at first, then music is finished, then YouTube.
+- The front page keeps search and the sections prominent. With them it shows the last few days of
+  interest as a picture, drawn from everything logged: abstracted, with diagrams, and not as a list
+  of the last edits.
 - No general framework for now. Shared code and data may well come later.
 - Decided earlier, and in [`07`](../07-roadmap.md): artists and channels come first, added with the
   phone's Share button; what an entry asks for can be added to and taken away, and nothing written
@@ -22,9 +25,15 @@ What the owner said, paraphrased.
 
 ## Not clear yet
 
-- How the whole fits together, and what is seen first.
+- Which kind of picture the front page shows: by day, ranked, or a map by theme.
+- What the picture is drawn from, and how fresh that can be.
 
 ## For the coordinator
 
 The storage proposal waiting in pull request #74 gives every kind one shape of tables. Check it
 against "no general framework for now" before it is accepted.
+
+A picture of the last few days needs activity that is fresh. The Spotify and YouTube files arrive
+only on request, and nothing is recorded (`00`, 2026-12-23). Whether the picture shows only what is
+added and written here, or listening and watching as well, is the owner's to decide. It has been
+pointed out to them and not asked.
