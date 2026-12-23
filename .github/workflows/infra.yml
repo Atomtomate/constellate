@@ -5,9 +5,9 @@ name: Infra
 # once in scripts/gates.py's AREAS, and scripts/tests/test_gates.py fails when this file
 # and that list disagree.
 #
-# Only the compose file is checked while Q-E is open. ADR-0002's appendix gives this area
-# the stack script's tests and a Caddyfile that validates; both files carry Q-E's answer
-# (the host, the public name) and arrive with it, and so do their steps here.
+# ADR-0002's appendix gives this area the stack script's tests and a Caddyfile that validates
+# as well; both files carry Q-E's answer (the host, the public name) and arrive with it, and
+# so do their steps here.
 
 on:
   pull_request:
@@ -41,3 +41,15 @@ jobs:
         # init script it mounts is checked by the database the day it is first run, not
         # here.
         run: docker compose config --quiet
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: The setup command's tests
+        run: python -m unittest discover infra/tests
+
+      - name: The setup command makes a clean checkout ready
+        # The one run of it on Linux. The fleet is left out: it is a private repository, and
+        # this job's token reads this one alone.
+        run: python infra/ready.py hooks api web

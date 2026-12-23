@@ -1,7 +1,8 @@
 # `infra/` — what runs the stack
 
-What is here now is the development database's bootstrap, and nothing else:
+What is here now:
 
+- `ready.py` — makes a checkout ready to work in, below.
 - `postgres/init-constellate.sql` — creates the `constellate` database and the role that owns
   it on the Postgres that `compose.yaml` at the repository root describes. That file says how
   one server on port 5432 is shared with the sibling project; this one says how the database
@@ -10,9 +11,21 @@ What is here now is the development database's bootstrap, and nothing else:
 The serving rig follows Q-E (`docs/08-open-questions.md`), whose store half is answered: the stack
 script, the Caddyfile, the scheduled task's definition and its installer arrive with the PR that
 brings that host up, and ADR-0002's Consequences say they belong here when they do. Until then the
-`infra` gate area (`scripts/gates.py`, `infra.yml`) checks only `compose.yaml`; the
+`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and `ready.py`; the
 Caddyfile-validate and stack-script checks the ADR's appendix names arrive with that same PR. No
 specialist owns this directory; it is edited from the session (`.claude/agents.local.md`).
+
+## Making a checkout ready
+
+```
+python infra/ready.py          # git hooks, agent fleet, api/.venv, web/node_modules
+python infra/ready.py api      # only the parts named: hooks, fleet, api, web
+```
+
+Run it in a new worktree or a new clone, on Windows or Linux, with any recent `python`; the API's
+environment is made with Python 3.13, which has to be installed. Run it again after a pull: it moves
+the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
+`web/package-lock.json` asks for anew.
 
 ## Creating the database
 

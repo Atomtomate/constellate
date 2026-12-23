@@ -204,8 +204,8 @@ fleet's to state, and the commands that drive both boards are `scripts/README.md
 
 - The record scripts under `scripts/` run on a bare Python 3.13, and their commands are
   `scripts/README.md`'s.
-- The API package's venv is `api/.venv`, one per worktree; making it is `api/CLAUDE.md`'s
-  "Running it".
+- `python infra/ready.py` makes a new worktree ready: the hooks, the fleet, `api/.venv` and
+  `web/node_modules`, one of each per worktree (`infra/README.md`).
 - The API's commands — tests, lint, the contract export — are `api/CLAUDE.md`'s "Running it".
 - The web client's commands are `web/README.md`'s.
 - `scripts/gates.py` runs whichever of these the change calls for from the hooks, and a
