@@ -8,9 +8,11 @@ import datetime as dt
 
 from sqlalchemy.orm import Session
 
-from constellate.domain.streams import LIVE_STREAMS, sources_of, stream_of
+from constellate.domain.matching import NAME_REF_NAMESPACE
+from constellate.domain.streams import LIVE_STREAMS, Stream, sources_of, stream_of
 from constellate.repos import events, items, observations
 from constellate.repos import sources as source_repo
+from constellate.services.ingest import resolve_event
 from constellate.services.sources import SourceAdapter
 
 
@@ -47,3 +49,26 @@ def refuse_over_cap(s: Session, source: type[SourceAdapter]) -> None:
             f"the log holds {cap // 2**20} MB of it, the most it may; "
             "import a newer export, which replaces it"
         )
+
+
+def forget_lastfm(s: Session) -> int:
+    """Delete every scrobble and all that was made from one; return how many there were.
+
+    What Last.fm's terms require at once when the Pro account or the agreement ends. A play another
+    source also saw stays, resolved again from that source. The name refs go too, those on an item
+    an export also names included, and so do the source and its runs. Commits.
+    """
+    source = source_repo.find_source(s, Stream.LASTFM_SCROBBLES)
+    if source is None:
+        return 0
+    events.lock_service(s, source.service)
+    deleted = observations.delete_source_observations(s, source.id)
+    for event_id in {event_id for event_id, _ in deleted}:
+        if not events.delete_event_if_empty(s, event_id):
+            resolve_event(s, event_id)
+    for item_id in {item_id for _, item_id in deleted if item_id is not None}:
+        items.prune_item(s, item_id)
+    items.delete_refs_in(s, NAME_REF_NAMESPACE)
+    source_repo.delete_source(s, source)
+    s.commit()
+    return len(deleted)
