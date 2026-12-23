@@ -10,7 +10,7 @@
 > with no item (§1), the key type, the owner column and the import choices (§8). What stays open
 > is the rest of §8.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
 
 ## The model in brief
 
@@ -99,12 +99,16 @@ on an event is of one service, and its item, when it has one, is of that service
 is therefore set when the event is created, from the draft's source, and never re-resolved, and a
 total per service reads it, since an event with no item could not read it through the item.
 
-**An event with no item.** A removed or private video appears in Takeout with a generic title and
-no usable URL or channel (`01-data-sources-youtube.md` §2, S9). The watch happened, at a known
-time, so it is an event, with a null item. The timeline shows it, per-item totals cannot, and a
-total says how many such events it left out. A play the Spotify export names by a URI but no title
-is such an event too, because an item's title is the owner's own record's; it stays one, since a
-later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
+**An event with no item.** A removed or private video appears in Takeout titled by its own URL, with
+no channel, or with a generic title and no URL (`01-data-sources-youtube.md` §2). The watch
+happened, at a known time, so it is an event, with a null item, unless there is a URL and the log
+already has the video it names: then it is that item (§3). A watch stored before the log knows the
+video keeps no ref and is not repaired later; its `record_key` holds the id. The URL is not taken as
+a title, because a YouTube item keeps its first one. The timeline shows an event with no item,
+per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a
+URI but no title is such an event too, because an item's title is the owner's own record's; it stays
+one, since a later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked
+"An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
 column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
 instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
@@ -131,10 +135,10 @@ A track, a podcast episode, an audiobook chapter, a video; later a web page. Fie
 name).
 
 The **title** comes from the owner's own records: the export's track name, or Takeout's title with
-the localised "Watched" stripped (`01-data-sources-youtube.md` §2). It never comes from a
-catalogue lookup, because a catalogue's data expires (§4). The one stand-in: a Spotify track the
-Web API or Last.fm reported before any export named it carries that title until the export's
-replaces it.
+its verb stripped, "Watched" or the German "angesehen" (`01-data-sources-youtube.md` §2). It never
+comes from a catalogue lookup, because a catalogue's data expires (§4). The one stand-in: a Spotify
+track the Web API or Last.fm reported before any export named it carries that title until the
+export's replaces it.
 
 The **length** is not a field of the item. It is a cached fact with a fetch date (§4).
 
@@ -224,7 +228,7 @@ service needs, so the service never has to go back to the source.
 | `source` | Which adapter produced it. |
 | `record_key` | The upstream record's identity, in that record's namespace (below). |
 | `item_ref` | Namespace and value, or none when the record names no item. |
-| `item_hint` | Kind, title, album, creator refs and names, as the record gives them. |
+| `item_hint` | Kind, title, album, creator refs and names, as the record gives them; none when it gives no title. |
 | `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`. |
 | `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
 | `duration_ms` | The time measured, or none. |
@@ -245,7 +249,7 @@ In one transaction per draft, or per batch of them:
 
 1. **Drop it** if its `record_key` is already stored: the same record, delivered again.
 2. **Resolve the item**: find the ref, or create the ref and its item from `item_hint`; the same
-   for the creators.
+   for the creators. A ref with no hint creates nothing.
 3. **Find the event it also sees** (below), or create one, its `service` from the draft's source.
 4. **Store the observation**, and re-resolve the event's columns from all its observations.
 5. **Write `catalogue` to the cache**, never to the log (§4).
@@ -263,7 +267,7 @@ reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles o
 not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
 it like any other miss (§4).
 
-**A record that names no item has no identifier to key on.** Takeout's keys on its time,
+**A record with no URI or video id has no identifier to key on.** Takeout's keys on its time,
 `google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b). The export's `ts` is
 only to the second (Spotify §1), so its row with no URI needs more than `ts`: two such rows ending
 in the same second would share a key, and step 1 would drop the second as delivered again. What
@@ -345,8 +349,8 @@ services.** The owner chose no cross-service merging on 2026-09-23, with
   deleted. Until an export covers one of the track's scrobbles, they stay on the stand-in, apart
   from the track's older exported plays *(2026-12-16, from Lane 2b's review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
   name.
-- **A merge can be split.** Every observation keeps the ref it named, so a wrong merge is undone
-  by re-pointing that ref and re-resolving its events. What does not split mechanically is an
+- **A merge can be split.** Every observation keeps the ref it was stored with, so a wrong merge is
+  undone by re-pointing that ref and re-resolving its events. What does not split mechanically is an
   atlas row on the merged item (§8).
 
 **Kept as two:**

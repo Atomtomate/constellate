@@ -105,8 +105,11 @@ class Catalogue:
 class DraftEvent:
     """One source's record of one play, in the shape ``docs/02-domain-model.md`` §2 lists.
 
-    ``item_ref`` and ``item_hint`` come together or not at all: a record that names no item
-    has neither. ``started_at`` is already derived (the export's is ``ts - ms_played``), and
+    A record that names no item has neither ``item_ref`` nor ``item_hint``. One that identifies an
+    item but does not say what it is has the ref alone, which finds an item the log already has and
+    never creates one; a hint needs its ref.
+
+    ``started_at`` is already derived (the export's is ``ts - ms_played``), and
     ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
     ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
     closing sample), none for a scrobble or a watch; matching compares it, never
@@ -138,8 +141,8 @@ class DraftEvent:
         _check_ms(self.duration_ms, "duration_ms")
         if (self.duration_basis is DurationBasis.MEASURED) != (self.duration_ms is not None):
             raise ValueError("duration_ms is set exactly when the basis is 'measured'")
-        if (self.item_ref is None) != (self.item_hint is None):
-            raise ValueError("item_ref and item_hint come together or not at all")
+        if self.item_hint is not None and self.item_ref is None:
+            raise ValueError("an item_hint needs an item_ref")
         try:
             # NaN and Infinity are not JSON, and jsonb refuses them.
             raw_bytes = len(json.dumps(self.raw, ensure_ascii=False, allow_nan=False).encode())

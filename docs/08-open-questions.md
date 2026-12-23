@@ -101,7 +101,7 @@ for measured listened time, its policy risk accepted. The log never depends on t
 backfill, the Data Portability API the daily capture (scheduled Takeout if its spike fails),
 `videos.list` gives lengths as a cache refreshed within 30 days, and a browser extension comes
 later, only for seconds watched on desktop — sooner if the spike fails, since scheduled Takeout runs
-up to two months late (Q-F). "How long" is time actually played where a source measures it, and each
+up to a month late (Q-F). "How long" is time actually played where a source measures it, and each
 event's basis says when it is not (`02-domain-model.md` §1). No ADR: each path is a source adapter
 under ADR-0003's seam.
 

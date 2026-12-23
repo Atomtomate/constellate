@@ -76,7 +76,7 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 |----------|-------------------------|
 | Favourites, ratings, themes, constellations, recommendation lists | The atlas layer; M2 and M4. The log's item model has to leave room for them, and that is the whole cost today. |
 | A calendar of concerts and releases | Its own milestone, M3, after the collection, whose favourites and bookmarks it reads *(the owner, 2026-10-06)*. |
-| A browser extension for YouTube | Later, and only for the seconds watched on desktop, if the Data Portability spike passes: the history's other paths then capture what and when without one. If it fails, scheduled Takeout runs up to two months late, and the extension is the same-day signal (Q-D; Q-F). |
+| A browser extension for YouTube | Later, and only for the seconds watched on desktop, if the Data Portability spike passes: the history's other paths then capture what and when without one. If it fails, scheduled Takeout runs up to a month late, and the extension is the same-day signal (Q-D; Q-F). |
 | Websites and browsing history | Named in the brief, but not in the first priority. An item that is a website is one more source once the model exists. |
 | Playback of anything | The item links out; the source plays it. |
 | Automatic recommendations | The owner is the recommender; the tool remembers. A model can be laid over a well-tagged log later and constrains nothing now. |

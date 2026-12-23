@@ -97,13 +97,12 @@ def test_raw_that_is_not_json_is_a_value_error_not_a_type_error():
         draft(raw={"when": T0})
 
 
-def test_item_ref_without_hint_is_refused():
-    with pytest.raises(ValueError, match="together"):
-        draft(item_hint=None)
+def test_item_ref_without_hint_builds():
+    assert draft(item_hint=None).item_ref is not None
 
 
 def test_hint_without_item_ref_is_refused():
-    with pytest.raises(ValueError, match="together"):
+    with pytest.raises(ValueError, match="needs an item_ref"):
         draft(item_ref=None)
 
 
