@@ -28,7 +28,9 @@ the real files: the roadmap says why.
   collection is in use.
 - ADR-0003 needs a dated revision for #60: an offline play starts at the device's stamp, and a
   record whose identifier changed is known by its start and length.
-- Where it runs, and on which store (Q-E).
+- Where it runs (Q-E). The store stays Postgres.
+- Since 2026-12-23 a technical fact in an instruction file may follow the code without a question.
+  What changes a rule, the project's aim or what a session may do still goes to the owner first.
 
 ## What carried it
 
