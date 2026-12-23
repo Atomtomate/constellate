@@ -6,7 +6,7 @@ import uuid
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
-from constellate.api.deps import COOKIE_NAME, CurrentSession, SessionDep
+from constellate.api.deps import COOKIE_NAME, NO_STORE, CurrentSession, SessionDep
 from constellate.api.errors import RESPONSES
 from constellate.config import settings
 from constellate.services import auth as service
@@ -53,7 +53,7 @@ def login(body: LoginRequest, session: SessionDep) -> Response:
 def logout(session: SessionDep, current: CurrentSession) -> Response:
     """End this session and clear its cookie."""
     service.revoke_session(session, current.id)
-    response = Response(status_code=204)
+    response = Response(status_code=204, headers=NO_STORE)
     response.delete_cookie(**_cookie_attrs())
     return response
 

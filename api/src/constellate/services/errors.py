@@ -16,7 +16,7 @@ class NotFound(ServiceError):
 
 
 class Conflict(ServiceError):
-    """The request collides with something that already exists."""
+    """The request collides with something that already exists or is under way."""
 
 
 class Malformed(ServiceError):

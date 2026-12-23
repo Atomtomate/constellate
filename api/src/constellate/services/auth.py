@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import hmac
 import secrets
+import threading
 import uuid
 
 from sqlalchemy.orm import Session
@@ -11,12 +12,16 @@ from sqlalchemy.orm import Session
 from constellate.config import settings
 from constellate.models import AuthSession
 from constellate.repos import auth as repo
-from constellate.services.errors import Unauthenticated
+from constellate.services.errors import Conflict, Unauthenticated
 
 #: Longer is refused both at sign-in and when a hash is made, so no hash locks its owner out.
 PASSWORD_MAX = 256
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 5}
+
+# One permit per password being checked. A check is slow on purpose and holds a worker thread, so
+# a sign-in past these is refused at once: one that waited would hold a thread as well.
+_CHECKS = threading.BoundedSemaphore(2)
 
 
 def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
@@ -52,17 +57,22 @@ def sign_in(s: Session, password: str, *, now: dt.datetime) -> tuple[str, dt.dat
 
     Raises ``RuntimeError`` (a 500, never a 401) when the password hash or owner is not
     configured or the hash is unreadable: that is the operator's fault, not the caller's.
+    Raises ``Conflict``, checking nothing, while two other passwords are being checked.
     Expired rows are swept here, so the table needs no job of its own.
     """
     owner_id, configured = settings.owner_id, settings.password_hash
     if owner_id is None or configured is None:
         raise RuntimeError("sign-in is not configured: owner id or password hash is unset")
+    if not _CHECKS.acquire(blocking=False):
+        raise Conflict("Another sign-in is being checked. Try again.")
     try:
         ok = _matches(password, configured.get_secret_value())
     except ValueError:
         # from None: a parse error quotes what it could not read, which would put part of the
         # configured hash in the log.
         raise RuntimeError("sign-in is not configured: the password hash is unreadable") from None
+    finally:
+        _CHECKS.release()
     if not ok:
         raise Unauthenticated("Not signed in")
     repo.delete_expired_sessions(s, now=now)
