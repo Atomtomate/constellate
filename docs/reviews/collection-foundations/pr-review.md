@@ -51,3 +51,7 @@ Fix: keep the reason that holds (the database refuses to lose a detail in use), 
 
 **What carried it**
 `docs/02-domain-model.md` §3, "creators known only by name", read against ADR-0005's "comparing links": finding 1.
+
+**After the pass** (the author's note): `1caaf4f` folds the findings, in Markdown only. `ee63e7c`
+merges `main` (#72, #75) without a conflict; what is not Markdown in it was reviewed and merged there,
+and the branch itself still adds documents only. Neither earns a second pass.
