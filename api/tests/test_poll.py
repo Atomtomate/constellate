@@ -23,10 +23,14 @@ from factories import OWNER
 
 
 @pytest.fixture(scope="module")
-def poll_run() -> subprocess.CompletedProcess[str]:
-    """One run of the command for the module's tests to read."""
+def poll_run(tmp_path_factory) -> subprocess.CompletedProcess[str]:
+    """One run of the command, where no ``.env`` can hand it the key of a real service."""
     return subprocess.run(
-        [sys.executable, "-m", "constellate.poll"], capture_output=True, text=True, check=False
+        [sys.executable, "-m", "constellate.poll"],
+        cwd=tmp_path_factory.mktemp("no_env"),
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
 
@@ -45,11 +49,21 @@ SECRET = "0123456789abcdef"
 
 
 class FakeSource:
-    """An adapter that yields one batch per cursor it is given, then runs ``then``."""
+    """An adapter's class and the adapter in one: calling it builds it, as calling a class would.
 
-    def __init__(self, key, cursors=(None,), then=None):
+    It yields one batch per cursor it is given, then runs ``then``.
+    """
+
+    def __init__(self, key, cursors=(None,), then=None, build=None):
         self.key, self.service = key, "youtube" if key == C else "spotify"
-        self.cursors, self.then, self.cursors_seen = cursors, then, []
+        self.cursors, self.then, self.build = cursors, then, build
+        self.built_from, self.cursors_seen = None, []
+
+    def __call__(self, *values):
+        self.built_from = values
+        if self.build is not None:
+            self.build()
+        return self
 
     def fetch(self, cursor=None):
         self.cursors_seen.append(cursor)
@@ -75,17 +89,18 @@ def log(monkeypatch, session_factory, caplog):
     monkeypatch.setattr(settings, "owner_id", OWNER)
     monkeypatch.setattr(poll, "SessionLocal", session_factory)
     monkeypatch.setattr(poll, "configure_logging", lambda: None)
-    caplog.handler.setFormatter(ConstellateFormatter())
+    # pytest keeps one handler for every test, so its formatter has to be put back.
+    monkeypatch.setattr(caplog.handler, "formatter", ConstellateFormatter())
     caplog.set_level(logging.INFO, logger="constellate.poll")
     return caplog
 
 
-def register(monkeypatch, **builders):
-    monkeypatch.setattr(poll, "SOURCES", builders)
+def register(monkeypatch, *sources):
+    monkeypatch.setattr(poll, "SOURCES", dict.fromkeys(sources, ()))
 
 
-def listed(client):
-    return {s["key"]: s for s in client.get("/sources").json()["items"]}
+def last_runs(client):
+    return {s["key"]: s["last_run"] for s in client.get("/sources").json()["items"]}
 
 
 def fails():
@@ -99,66 +114,96 @@ def fails_in_its_own_words():
         raise RuntimeError("the service refused the request")  # noqa: B904  (the chain is the point)
 
 
+def fails_as_a_kind_of_runtime_error():
+    raise NotImplementedError(f"GET /?api_key={SECRET} refused")
+
+
 def test_every_source_runs_once_and_the_exit_code_is_zero(monkeypatch, client, log):
-    register(monkeypatch, **{A: lambda: FakeSource(A), C: lambda: FakeSource(C)})
-    assert poll.main() == 0
-    shown = listed(client)
-    assert {k: len(s["recent_runs"]) for k, s in shown.items()} == {A: 1, C: 1}
-    assert {s["last_run"]["outcome"] for s in shown.values()} == {"ok"}
+    register(monkeypatch, FakeSource(A), FakeSource(C))
+    assert poll.main([]) == 0
+    shown = {s["key"]: s["recent_runs"] for s in client.get("/sources").json()["items"]}
+    assert {k: [r["outcome"] for r in runs] for k, runs in shown.items()} == {A: ["ok"], C: ["ok"]}
     assert f"poll: {A}: ok; new 1" in log.text
 
 
-def test_an_unconfigured_source_is_named_leaves_no_row_and_is_no_failure(monkeypatch, client, log):
-    register(monkeypatch, **{A: lambda: None, C: lambda: FakeSource(C)})
-    assert poll.main() == 0
-    assert list(listed(client)) == [C]
-    assert f"poll: {A}: not configured" in log.text
+def test_only_the_sources_named_run(monkeypatch, client, log):
+    register(monkeypatch, FakeSource(A), FakeSource(B), FakeSource(C))
+    assert poll.main([C, A]) == 0
+    assert set(last_runs(client)) == {A, C}
+
+
+def test_a_name_no_source_has_is_refused_and_not_a_quiet_run(monkeypatch, log):
+    register(monkeypatch, FakeSource(A))
+    with pytest.raises(SystemExit) as refused:
+        poll.main(["lastfm"])
+    assert refused.value.code == 2
+
+
+def test_a_source_lacking_a_setting_names_it_leaves_no_row_and_is_no_failure(
+    monkeypatch, client, log
+):
+    monkeypatch.setattr(settings, "password_hash", None)
+    lacking = {FakeSource(A): ("owner_id", "password_hash"), FakeSource(C): ()}
+    monkeypatch.setattr(poll, "SOURCES", lacking)
+    assert poll.main([]) == 0
+    assert set(last_runs(client)) == {C}
+    assert f"poll: {A}: skipped, not set: CONSTELLATE_PASSWORD_HASH" in log.text
+
+
+def test_an_adapter_is_built_from_the_settings_it_names_in_their_order(monkeypatch, log):
+    source = FakeSource(A)
+    monkeypatch.setattr(poll, "SOURCES", {source: ("log_level", "owner_id")})
+    assert poll.main([]) == 0
+    assert source.built_from == (settings.log_level, OWNER)
 
 
 @pytest.mark.parametrize(
-    "broken", [lambda: FakeSource(B, then=fails), fails], ids=["fetching", "building"]
+    "broken", [{"then": fails}, {"build": fails}], ids=["fetching", "building"]
 )
-def test_a_failing_source_does_not_stop_the_next_and_the_exit_code_is_one(
+def test_a_failing_source_leaves_a_failed_run_and_does_not_stop_the_next(
     monkeypatch, client, log, broken
 ):
-    register(monkeypatch, **{B: broken, A: lambda: FakeSource(A)})
-    assert poll.main() == 1
-    assert listed(client)[A]["last_run"]["outcome"] == "ok"
-    assert f"poll: {B}:" in log.text
+    register(monkeypatch, FakeSource(B, **broken), FakeSource(A))
+    assert poll.main([]) == 1
+    assert {k: run["outcome"] for k, run in last_runs(client).items()} == {B: "failed", A: "ok"}
 
 
 def test_a_source_failing_after_its_first_batch_keeps_it_and_the_next_run_gets_its_cursor(
-    monkeypatch, client, session_factory, log
+    monkeypatch, session_factory, log
 ):
     source = FakeSource(A, cursors=({"from": 1},), then=fails)
-    register(monkeypatch, **{A: lambda: source})
-    assert (poll.main(), poll.main()) == (1, 1)
+    register(monkeypatch, source)
+    assert (poll.main([]), poll.main([])) == (1, 1)
     assert source.cursors_seen == [None, {"from": 1}]
     with session_factory() as s:
         assert s.scalar(select(func.count()).select_from(Observation)) == 1
-    assert listed(client)[A]["last_run"]["outcome"] == "failed"
 
 
 @pytest.mark.parametrize(
     "broken",
-    [
-        lambda: FakeSource(A, then=fails),
-        fails,
-        lambda: FakeSource(A, then=fails_in_its_own_words),
-    ],
+    [{"then": fails}, {"build": fails}, {"then": fails_in_its_own_words}],
     ids=["fetching", "building", "hidden-context"],
 )
 def test_a_secret_in_a_failure_reaches_neither_sources_nor_the_log(
     monkeypatch, client, log, broken
 ):
-    register(monkeypatch, **{A: broken})
-    assert poll.main() == 1
+    register(monkeypatch, FakeSource(A, **broken))
+    assert poll.main([]) == 1
     assert SECRET not in client.get("/sources").text + log.text
     assert "in fails" in log.text  # where it failed is still told
 
 
-def test_a_runtime_error_reaches_sources_in_its_own_words(monkeypatch, client, log):
-    register(monkeypatch, **{A: lambda: FakeSource(A, then=fails_in_its_own_words)})
-    poll.main()
-    run = listed(client)[A]["last_run"]
-    assert run["error"] == "RuntimeError: the service refused the request"
+@pytest.mark.parametrize(
+    ("raised", "shown"),
+    [
+        (fails_in_its_own_words, "RuntimeError: the service refused the request"),
+        (fails, "RuntimeError: ValueError (text withheld)"),
+        (fails_as_a_kind_of_runtime_error, "RuntimeError: NotImplementedError (text withheld)"),
+    ],
+)
+def test_only_a_plain_runtime_error_reaches_sources_in_its_own_words(
+    monkeypatch, client, log, raised, shown
+):
+    register(monkeypatch, FakeSource(A, then=raised))
+    poll.main([])
+    assert last_runs(client)[A]["error"] == shown
