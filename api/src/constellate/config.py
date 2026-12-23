@@ -41,12 +41,13 @@ class Settings(BaseSettings):
     @field_validator("timezone")
     @classmethod
     def _known_zone(cls, name: str) -> str:
+        # Before the lookup: whether a machine knows CET at all depends on its zone files.
+        if name != "UTC" and "/" not in name:
+            raise ValueError(f"{name!r} names no place; use UTC or a form like Europe/Berlin")
         try:
             ZoneInfo(name)
         except (KeyError, ValueError, OSError):
             raise ValueError(f"{name!r} is not an IANA time zone") from None
-        if name != "UTC" and "/" not in name:
-            raise ValueError(f"{name!r} names no place; use UTC or a form like Europe/Berlin")
         return name
 
 

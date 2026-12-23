@@ -215,7 +215,7 @@ referenced from every operation's responses, so a generated client sees it. The 
 the header itself, because Starlette sends an unhandled error's response outside the
 middleware's wrapped `send`; the module says so where it does it.
 
-**Bodies and caching.** A request body is at most 4 KiB on every route, one constant in
+**Bodies and caching.** A body a route reads is at most 4 KiB, one constant in
 `api/body_limit.py`. What an endpoint behind the session returns is `Cache-Control: no-store`, so
 the browser keeps no copy of it (`api/deps.py`).
 
