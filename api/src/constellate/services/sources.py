@@ -34,5 +34,10 @@ class SourceAdapter(Protocol):
 
         A file has no cursor and ignores the argument; a poller reads only its own shape
         from it. The adapter does HTTP or file parsing and never touches the database.
+
+        What it raises is stored on the run and shown by ``GET /sources``, and logged. The poller
+        (``poll.py``) therefore shows a plain ``RuntimeError``'s text, so word one for the owner
+        to read and put no secret, URL or record content in it; any other error is shown by its
+        type's name only, since its text may quote a URL with its key.
         """
         ...
