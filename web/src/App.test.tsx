@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { onlineManager, QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useNavigate } from "react-router-dom";
@@ -37,7 +42,7 @@ vi.mock("./api/client", () => {
         return answer(wire.reply(path, query));
       },
       POST: async (path: string) => {
-        if (path === "/auth/logout" && wire.logout === "down") throw new TypeError("Failed to fetch");
+        if (path === "/auth/logout" && wire.logout === "down") answer("down");
         wire.me = path === "/auth/login" ? "ok" : wire.afterLogout;
         return { response: new Response(null, { status: 204 }) };
       },
@@ -52,7 +57,9 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", logout: "ok", afterLogout: "401", reply: () => page([]), calls: [] });
+  Object.assign(wire, { me: "ok", logout: "ok", afterLogout: "401" });
+  Object.assign(wire, { reply: () => page([]), calls: [] });
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   queryClient = createQueryClient();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -62,6 +69,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
   act(() => root.unmount());
   host.remove();
 });
@@ -254,8 +262,32 @@ it("says that a screen failed to load while offline, and loads it on reconnectin
   expect(host.querySelectorAll('[role="alert"]')).toHaveLength(0);
 });
 
+it("asks again on returning to the page once 30 s have passed, and never while offline", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-05T12:00:00Z") });
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  const asked = wire.calls.length;
+  const comeBack = async () => {
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await turn();
+  };
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked);
+
+  vi.setSystemTime(Date.parse("2026-10-05T12:01:00Z"));
+  onlineManager.setOnline(false);
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked);
+
+  // Without the reconnect event, whose own refetch would hide the one under test.
+  vi.spyOn(onlineManager, "isOnline").mockReturnValue(true);
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked + 2);
+});
+
 it("opens another screen at its top, and leaves Back and a filter where they were", async () => {
-  const scrolled = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const scrolled = vi.mocked(window.scrollTo);
   open("/timeline");
   await shows("No plays have been recorded yet");
   expect(scrolled).not.toHaveBeenCalled();
