@@ -46,11 +46,11 @@ The owner wants control over what happens.
   knows whether a PR is ready, so the draft flag stays the guard of that.
 - **The coordinator merges ready PRs, and the owner reviews on `main`, by revert.** The owner's
   rule, chosen on 2026-10-19 as "Confirm: coordinator merges ready PRs (Recommended)" (the same
-  handoff quotes the ask): "Ready means the gates are met; you review on main by revert.
-  Trivial held questions get the recommended option after a stated wait; real decisions are
-  filed as issues with a leaning and wait for you." The coordinator is the session planning
-  for the owner, which briefs the lanes; a briefed lane merges nothing. The wait is stated in
-  the held question itself.
+  handoff quotes the ask): "Ready means the gates are met; you review on main by revert. Trivial
+  held questions get the recommended option after a stated wait; real decisions are filed as
+  issues with a leaning and wait for you." Since 2026-12-23 they go to the desk instead, where the
+  overlay says how. The coordinator is the session planning for the owner, which briefs the lanes;
+  a briefed lane merges nothing. The wait is stated in the held question itself.
 - Keep commits logically ordered so `git log -p` reads in sequence.
 
 ### Who this session talks to

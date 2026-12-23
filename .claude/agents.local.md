@@ -33,8 +33,9 @@ for the owner in either mode is the root `CLAUDE.md`'s working agreement.
 | small | the fleet manual's **tiny** bar | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
 | large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
 
-A briefed lane answers to the coordinator, so in any mode it files an owner-only question as an
-issue with a leaning. One session carries one PR from its brief to ready, and ends.
+A briefed lane answers to the coordinator, so in any mode it sends an owner-only question to
+the desk (below, "Project docs and record"). One session carries one PR from its brief to
+ready, and ends.
 
 ## File ownership (the implementation specialists)
 
@@ -119,6 +120,13 @@ and `pr-review`:
   friction notes unprocessed: `python scripts/open_work.py --fetch`
   ([`scripts/README.md`](../scripts/README.md)). The director reads it for what shares the
   request's files or issues; every session sees it at start through the hook there.
+
+**The desk** is the session "Julians Desk" in the owner's account; its page is private, so no link
+stands here (the owner, 2026-12-23). A question for the owner goes to it with `send_message`: what
+it is about, what waits for the answer, what each choice brings and costs, and a recommendation. A
+session that cannot send one files the question as an issue with a leaning, without anything
+private, and the coordinator takes it there. Only an approval a session has to be given in its own
+chat is asked in that chat.
 
 **Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
 direction in ADR-0001 and on the agents board below, as `pr-review` reads it.
