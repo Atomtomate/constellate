@@ -21,7 +21,8 @@ What the owner said, paraphrased.
 - The instrument bench of round 6, where each section draws its own recent days in its own way, is
   liked very much. (For the front page itself, see "Holding a place".)
 - The look of round 6, warm dark with instruments, is the starting point for the design of the
-  whole suite. Its steampunk character can be emphasised more.
+  whole suite. Its steampunk character can be emphasised more, but not everywhere: each form should
+  rather grow towards what it is, a river more like water, a constellation more like a night sky.
 - No fixed set of sections. The seven named first are not the frame: more will come and the focus
   may shift.
 - The other forms of round 6, the orbits and the map, stay available for topics they suit, such as

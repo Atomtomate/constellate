@@ -88,3 +88,13 @@ for the front page, and that the project may have to be developed for several mo
 they know what to put there. The front page is parked on that. The session stopped the six
 versions; the owner asked to keep them in the running for single topics and to stay open, so they
 were started again.
+
+## 8. Forms pushed towards what they are, and single topics, 2026-12-23, being drawn
+
+The owner is collecting: as many good options as possible, with nothing stopped early. Their point
+on the look: not everything should move towards steampunk; each form could become more of what it
+is. Seven forms of round 6 are being pushed that way (the river more like water, the star atlas more
+like a night sky, the wall more like a gallery hang, the map more cartographic, the line map more
+like a real network map, the orrery in brass, the doors as a corridor for any number of sections).
+Twelve studies of single topics follow, each on a form that suits the topic: music three ways,
+games two ways, events two ways, and one each for YouTube, video games, books, travel and hardware.
