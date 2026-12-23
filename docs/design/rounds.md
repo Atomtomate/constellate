@@ -36,3 +36,11 @@ invented week: a grid of sections by day, the week's few things as ranked bars, 
 as a map grouped by theme.
 
 Their answer: they like neither the look nor the ideas. Too plain. They asked for other approaches.
+
+They then pointed at two of their other projects for how deep a single topic goes: their board game
+tracker, and a site built for a single game.
+
+The session read both. Its own reading, not the owner's words: both sit on a warm near-black ground
+with a gold accent, and in the tracker a selected game gives the whole page its own art, colours and
+display typeface. "Not plain" is therefore taken to mean atmosphere and the subject's own art, and
+the next front pages are drawn in that style. To be confirmed by the owner on the sketches.
