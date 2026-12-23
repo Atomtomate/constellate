@@ -4,7 +4,7 @@
 
 ## What was done and verified
 
-`api/tests/conftest.py` only. It failed once in 14 Postgres runs of the cloud session of this day, after every test had passed, and in none of CI's. In a throwaway Postgres 17 with a worker held in the database and a stray connection open, the old statement failed three times of three and the new ones passed three times of three.
+`api/tests/conftest.py` only. It failed once in 14 Postgres runs of the cloud session of this day, after every test had passed. CI cannot meet it, since its role is the server's superuser. In a throwaway Postgres 17 with a worker held in the database and a stray connection open, the old statement failed three times of three and the new ones passed three times of three. There is no test for it: one would need an autovacuum worker held in a real Postgres, slow and by chance, and CI's role would pass it either way.
 
 ## What remains open
 
