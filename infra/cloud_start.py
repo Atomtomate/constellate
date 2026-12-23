@@ -17,9 +17,9 @@ NOTE = """\
 This is a cloud session. What differs from one on the owner's PC:
 - Push after every commit: an idle machine can be taken away, with everything that was not pushed.
 - The agents lie in a private repository, which this machine reads only once it is attached to the
-  session. When `fleet: FAILED` stands below, attach `Atomtomate/agents` and run
-  `python infra/ready.py fleet`. If that does not work, report that the review pass is missing: the
-  coordinator runs it.
+  session. When `fleet: FAILED` stands below, attach `Atomtomate/agents` for reading, with the tool
+  `mcp__claude-code-remote__add_repo`, and run `python infra/ready.py fleet`. If that does not
+  work, report that the review pass is missing: the coordinator runs it.
 - `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/Atomtomate/constellate/...` works.
   Open the draft with `gh api repos/Atomtomate/constellate/pulls -F draft=true -f base=main
   -f head=BRANCH -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.

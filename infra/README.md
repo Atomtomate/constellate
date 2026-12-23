@@ -39,8 +39,9 @@ the PC.
   that starts with a second one, even the fleet's, runs no hook of `.claude/settings.json`: nothing
   is set up, and nothing asks for the review.
 - **The fleet** is private, and a cloud machine reads only the repositories attached to its session.
-  So the session attaches it after the start and runs `python infra/ready.py fleet`. The address is
-  the one beside this repository's own (`.gitmodules`), because a cloud machine has no SSH key.
+  So the session attaches it after the start and runs `python infra/ready.py fleet`; its hooks go on
+  running. Whether they still do once it is taken up again on a new machine is not known. The
+  address is the one beside this repository's own (`.gitmodules`): a cloud machine has no SSH key.
 
 ## Creating the database
 
