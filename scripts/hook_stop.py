@@ -94,7 +94,7 @@ def pass_reason(root: Path, gh: str | None = None) -> str | None:
         return (
             f"Unattended run: `{name}` has {len(commits)} commit(s) and no review pass. The "
             "turn does not end with the pass unrun -- run `pr-review` now, fold, write "
-            "the handoff, open the PR; a decision only the owner can take is filed as an issue, "
+            "the handoff, open the PR; a decision only the owner can take goes to the desk, "
             "not waited on."
         )
     pr = open_pr(root, name, gh)
