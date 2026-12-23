@@ -25,9 +25,12 @@ And, the same day, the first priority:
 - The history files Spotify and YouTube hand out stay, to choose from.
 - Patterns in the full history are wanted too, and come second to the collection.
 - Artists and channels are collected first, and added with the phone's Share button.
+- It is a very deep knowledge base of their own interests. Only they use it, so dressing it up as an
+  app is of little use. Specific parts may be published to others when somebody asks for
+  recommendations.
 
 Their words are kept outside this repository. Everything else in this document that is dated
-2026-12-23 is the coordinator's reading of these four.
+2026-12-23 is the coordinator's reading of these five.
 
 ## Long-term vision (the thing we are steering toward)
 

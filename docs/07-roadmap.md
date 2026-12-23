@@ -98,6 +98,9 @@ whether the website stays a project of its own.
   website; a single entry can have extra ones; a field taken away hides what was written in it,
   and putting it back shows it again.
 - Browse and search by theme, creator, source, time and rating.
+- It is not dressed up as an app (the owner, 2026-12-23). The coordinator reads that as a quiet
+  reference work, led by text. A second sketch shows it to the owner, with what a deep entry could
+  hold; whether links between entries come here from M4 is asked with it.
 
 **Done when:** the owner's existing favourites are in, and a new one goes in from a phone in
 under thirty seconds.

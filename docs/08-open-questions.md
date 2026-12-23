@@ -37,7 +37,9 @@ A phone app; a browser extension; a desktop app. Since the owner wants nothing r
 *(2026-12-23)*, the coordinator reads each as a way to **add** what they are looking at. Each is a
 different cost, and none is designed until the website is in use (M5). Adding from the phone's Share
 button, which the owner chose, is M2's: a website installed on the phone can receive a share without
-an app of its own.
+an app of its own. The owner added the same day that dressing the collection up as an app is of
+little use, because only they use it. Whether M5 is still wanted is asked once the website is in
+use.
 
 **Deferred here, 2026-11-04: how a client that is not a browser presents a credential.** ADR-0004
 gives the browser an HttpOnly session cookie and leaves this undecided ("Not decided here"). PR
