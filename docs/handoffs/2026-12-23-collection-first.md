@@ -20,8 +20,9 @@ the real files: the roadmap says why.
 
 ## What remains open
 
-- How deep an entry goes: long texts, links between entries, sources. The second sketch asks it, and
-  the storage proposal in #74 is checked against it.
+- The form. The owner turned down two sketches, an app and an encyclopedia, and works it out in an
+  interface session of its own. How deep an entry goes is settled there: long texts, links between
+  entries, sources. The storage proposal in #74 is checked against the result.
 - The plan for M2, once Q-H, Q-I and Q-J are answered. What an entry holds and what comes first are
   decided and stand in the roadmap. Where the owner's other existing favourites come from is asked
   with it.
