@@ -23,8 +23,9 @@ This is a cloud session. What differs from one on the owner's PC:
 - `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/Atomtomate/constellate/...` works.
   Open the draft with `gh api repos/Atomtomate/constellate/pulls -F draft=true -f base=main
   -f head=BRANCH -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
-- Marking ready, the boards and every check with `--fetch` need the PC. End with the pull
-  request's number and what is left to do there.
+- Mark it ready with `gh api -X POST repos/Atomtomate/constellate/pulls/NUMBER/ccr/ready_for_review`.
+  The boards and every check with `--fetch` do not work here: end with the pull request's number and
+  say that they were not run.
 - Postgres, for the API tests' second backend: `service docker start` fails here. Start Docker with
   `(setsid nohup dockerd > /tmp/dockerd.log 2>&1 &)` and, once `docker info` answers, run
   `docker compose up -d --wait`."""
