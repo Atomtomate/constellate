@@ -106,6 +106,11 @@ class PullRequest(unittest.TestCase):
         git("commit", "-qm", "set back")
         git("switch", "-qc", "product", "main")
         commit("api/x.py")
+        git("switch", "-q", "main")
+        git("merge", "-q", "product")
+        git("switch", "-qc", "moved")
+        git("mv", "api/x.py", "x.py")
+        git("commit", "-qm", "moved")
 
     def why(self, text, head=None, heading="## Review"):
         body = f"# A review of things\r\n\n{heading}\n\n{text}\n\n## Next\nReviewed at `{self.fixed}`\n"
@@ -125,6 +130,7 @@ class PullRequest(unittest.TestCase):
         text = f"Reviewed at `{self.read}`. The fixes are not {{}} at `{self.fixed}` yet."
         self.assertIn("mine.py", self.why(text.format("reviewed"), self.fixed))
         self.assertIn("mine.py", self.why(text.format("folded"), self.fixed))
+        self.assertIn("mine.py", self.why(f"{text}\nNot yet folded at `{self.fixed}`.", self.fixed))
         self.assertIn("other.py", self.why(f"Reviewed at `{self.both}`.", "back"))
 
     def test_a_reason_for_no_review_counts_only_alone_and_when_it_is_one(self):
@@ -138,7 +144,7 @@ class PullRequest(unittest.TestCase):
                 self.assertIsNotNone(self.why(text))
         stale = f"Reviewed at `{self.read}`.\n- Not run: Postgres, for want of Docker"
         self.assertIn("mine.py", self.why(stale, self.fixed))
-        self.assertIn("api/x.py", self.why("Not run: small.", "product"))
+        self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
 
     def test_a_commit_of_another_branch_or_no_section_is_refused(self):
         self.assertIn("no commit of this", self.why(f"Reviewed at `{git('rev-parse', 'product')}`."))
@@ -149,6 +155,7 @@ class PullRequest(unittest.TestCase):
         for said, state, why in (
             ("Merge after #7.", "open", "waits on #7, which is open"),
             ("**Merge after** #7", "open", "waits on #7"),
+            ("Merge after #7 and a/b#8", "closed", "waits on a/b#8"),
             ("Merge after a/b#26", "closed", "waits on a/b#26"),
             ("Merge after #7.", "closed", "nothing under a heading"),
         ):
@@ -161,10 +168,14 @@ class Worktree(unittest.TestCase):
     """A real repository, since what matters is what git answers."""
 
     def test_what_exists_nowhere_else_is_named(self):
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ):
+        folder = tempfile.TemporaryDirectory()
+        tmp = folder.name
+        # Left before it is deleted: Windows deletes no folder that somebody stands in.
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        with mock.patch.dict(os.environ):
             for name in [n for n in os.environ if n.startswith("GIT_")]:
                 del os.environ[name]
-            self.addCleanup(os.chdir, os.getcwd())
             os.chdir(tmp)
             git("init", "-qb", "main", "fleet")
             os.chdir("fleet")
@@ -194,6 +205,8 @@ class Worktree(unittest.TestCase):
             os.chdir(".claude/agents")
             commit("agent.md")
             os.chdir(Path(tmp, "tree"))
+            self.assertIn("not pushed", held("."))
+            git("-C", ".claude/agents", "reset", "-q", "--hard", "origin/main")
             self.assertIn("not pushed", held("."))
 
 

@@ -18,8 +18,10 @@ FENCE = re.compile(r"^(```+|~~~+).*?^\1", re.M | re.S)
 NOT_RUN = re.compile(r"^\W*not run\b[\s*_`]*:[\s*_`]*(.*)", re.I)
 PLACEHOLDER = re.compile(r"((to be (done|filled|run)|tbd|todo|not|will|pending|later)\b|<|\W*$)", re.I)
 READ = re.compile(r"^\W*reviewed at\W+([0-9a-f]{7,40})\b", re.I)
-FOLDED = re.compile(r"(?<!not )\bfolded at\W+([0-9a-f]{7,40})\b", re.I)
-AFTER = re.compile(r"\bmerge after[\s*_`]+([\w.-]+/[\w.-]+)?#(\d+)", re.I)
+#: Only where a sentence starts, since "not yet folded at" says the opposite.
+FOLDED = re.compile(r"(?:^|[.;]\s)[\s*_`>-]*folded at\W+([0-9a-f]{7,40})\b", re.I | re.M)
+AFTER = re.compile(r"\bmerge after((?:(?:[\s*_`,&]|and\b|PR\b)*(?:[\w.-]+/[\w.-]+)?#\d+)+)", re.I)
+NUMBER = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
 PRODUCT = ("api/", "web/")
 
 
@@ -52,13 +54,12 @@ def problem(body: str, base: str, head: str) -> str | None:
         return "its text has nothing under a heading 'Review'"
     read = READ.match(section)
     last = [read[1], *FOLDED.findall(section)][-1] if read else None
-    # What was there when it was read counts too: a file set back since then is a change.
-    own = [
-        name
-        for tip in filter(None, (head, last))
-        for name in git("diff", "--name-only", f"{base}...{tip}").stdout.splitlines()
-        if not name.endswith(".md")
-    ]
+    named = git("diff", "--name-only", "--no-renames", f"{base}...{head}").stdout
+    if last:
+        # A file set back to main's since it was read differs from main no more, but did change.
+        named += git("log", "--no-merges", "--name-only", "--no-renames", "--format=",
+                     head, f"^{last}", f"^{base}").stdout
+    own = [name for name in named.splitlines() if not name.endswith(".md")]
     if not last:
         why = NOT_RUN.match(section)
         if not why or PLACEHOLDER.match(why[1]):
@@ -67,7 +68,7 @@ def problem(body: str, base: str, head: str) -> str | None:
         return f"it changes the product, which needs a review: {product[0]}" if product else None
     if git("merge-base", "--is-ancestor", last, head).returncode:
         return f"{last}, which its review names, is no commit of this branch"
-    since = git("diff", "--name-only", last, head).stdout.splitlines()
+    since = git("diff", "--name-only", "--no-renames", last, head).stdout.splitlines()
     unseen = [name for name in since if name in own]
     if unseen:
         return f"changed after {last}, so not reviewed: {', '.join(unseen[:5])}"
@@ -88,7 +89,7 @@ def refusal(pr: dict) -> str | None:
     body = pr["body"] or ""
     if pr["base"]["ref"] != "main":
         return f"it goes into {pr['base']['ref']} and not into main, so it stays a draft"
-    for elsewhere, number in AFTER.findall(body):
+    for elsewhere, number in NUMBER.findall(" ".join(AFTER.findall(body))):
         if elsewhere:
             return f"it waits on {elsewhere}#{number}; delete that line once it has merged"
         if (now := state(number)) != "closed":
