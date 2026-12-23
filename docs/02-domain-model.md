@@ -549,7 +549,8 @@ when the next export arrives.
 ## 5. Room for the atlas
 
 > Whether this first rule still stands is open: [08](08-open-questions.md), Q-I. No table is built
-> before it is answered.
+> before it is answered. The fixed rating and note below are overtaken: each kind of entry has its
+> own set of fields ([07](07-roadmap.md), M2).
 
 Every atlas table references the log, and no table of the log references the atlas. M2 adds
 tables and alters none. Where an atlas row can point at an item or a creator, it carries two

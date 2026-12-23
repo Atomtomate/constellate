@@ -18,6 +18,7 @@ ruff check . && ruff format .           # lint, then format
 python scripts/export_openapi.py        # after ANY change to the API surface; --check is CI's
 uvicorn constellate.main:app --reload   # then http://127.0.0.1:8000/api/docs
 python -m constellate.poll              # the poller: logs that no source is configured, exits 0
+python -m constellate.enrich            # YouTube lengths into the cache, expired ones out
 python -m constellate.importers.spotify_export <zip|folder|file>  # store a Spotify export
 python -m constellate.importers.youtube_takeout <zip|folder|file> # store a Takeout watch history
 python -m constellate.export <path>             # write the log, live-only plays left out, to a file
@@ -31,22 +32,22 @@ as through the dev proxy or Caddy. Postgres is the one `compose.yaml` at the rep
 describes; on the dev PC that server is the sibling project's container, and `infra/README.md`
 says how the `constellate` database and role get onto it.
 
-Settings are `config.py`'s `Settings`, read from `CONSTELLATE_`-prefixed environment variables
-or an `.env` in `api/`: `CONSTELLATE_DATABASE_URL`, defaulting to the development database
-`infra/postgres/init-constellate.sql` creates (at `127.0.0.1`, never `localhost`, which on
-Windows resolves to `::1` first and waits out libpq's connect timeout);
-`CONSTELLATE_LOG_LEVEL`, default `INFO`, a standard level name — an unknown one stops the
-process at startup; and `CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-domain-model.md`
-§8), unset by default, stamped on every row the owner owns — set once per store and never
-changed, since a new value would start a second owner in the same log: ingestion refuses to run
-while it is unset or is not the owner of the source's row;
-`CONSTELLATE_PASSWORD_HASH`, the sign-in password's scrypt string (`hash-password` above makes
-one), unset by default, and sign-in refuses to run without it or the owner id;
-`CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false
-only for the development http origin; and `CONSTELLATE_TIMEZONE`, an IANA zone name, default `UTC`,
+Settings are `config.py`'s `Settings`, read from `CONSTELLATE_`-prefixed environment variables or
+an `.env` in `api/`: `CONSTELLATE_DATABASE_URL`, defaulting to the development database
+`infra/postgres/init-constellate.sql` creates (at `127.0.0.1`, never `localhost`, which on Windows
+resolves to `::1` first and waits out libpq's connect timeout); `CONSTELLATE_LOG_LEVEL`, default
+`INFO`, a standard level name — an unknown one stops the process at startup; and
+`CONSTELLATE_OWNER_ID`, the one owner's UUID (`docs/02-domain-model.md` §8), unset by default,
+stamped on every row the owner owns — set once per store and never changed, since a new value
+would start a second owner in the same log: ingestion refuses to run while it is unset or is not
+the owner of the source's row; `CONSTELLATE_PASSWORD_HASH`, the sign-in password's scrypt string
+(`hash-password` above makes one), unset by default, and sign-in refuses to run without it or the
+owner id; `CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false
+only for the development http origin; `CONSTELLATE_TIMEZONE`, an IANA zone name, default `UTC`,
 the one zone the log's local days are cut in (`docs/02-domain-model.md` §8) — a name `zoneinfo`
-cannot find stops the process at startup. A setting belongs to whoever
-adds it (`.claude/agents.local.md`, file ownership).
+cannot find stops the process at startup; and `CONSTELLATE_YOUTUBE_API_KEY`, the Data API key
+`python -m constellate.enrich` asks with, unset by default, and then the command asks nothing and
+exits 0. A setting belongs to whoever adds it (`.claude/agents.local.md`, file ownership).
 
 ## What CI fails you on
 

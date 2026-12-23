@@ -1,10 +1,10 @@
 # Constellate
 
-A log of what the owner listens to on Spotify and watches on YouTube — when, and for how
-long — and, on top of it, an atlas of favourite videos, music and websites and of the
-thematic constellations between their creators, so that "what would you recommend?" and
-"who were those creators again?" are answered with a link rather than from memory. The
-tracker first, the atlas after, apps last. The brief, and everything derived from it, is
+A collection of the videos, music, creators and websites its owner chose, with their own reviews
+and notes, and of the thematic constellations between their creators, so that "what would you
+recommend?" and "who were those creators again?" are answered with a link rather than from memory.
+The history files of Spotify and YouTube are read to choose from, and later for patterns; nothing
+records what is played. The brief, and everything derived from it, is
 [`docs/00-vision-and-scope.md`](docs/00-vision-and-scope.md).
 
 Where the project stands is not restated here: [`docs/07-roadmap.md`](docs/07-roadmap.md)'s done
@@ -136,16 +136,15 @@ These are decided. Changing one needs an ADR, not a commit.
   fleet anything (ADR-0001).
 - **A decision is written down before it is built on.** A stack, a schema, an import seam:
   an ADR or an answered question in `docs/08` first, code second.
-- **The API is the only path to data.** Every client — the website, an extension, any app —
-  consumes the contract on equal terms, and none gets privileged access; the poller and the
-  importers reach the data through `services/` inside the API's own package (ADR-0002).
+- **The API is the only path to data.** Every client — the website, any app — consumes the
+  contract on equal terms, and none gets privileged access; the importers reach the data through
+  `services/` inside the API's own package (ADR-0002).
 - **`api/openapi.json` is committed and CI-checked**, and every client generates from it.
   Regenerate it after any change to the API surface (ADR-0002).
 - **One ingestion path.** Every source of the log produces the same draft event and exactly one
   service persists it; a new source is an adapter, never a second write path (ADR-0002).
-- **One language per deployable.** Python for the API package; TypeScript for the website and
-  for the extension, each a deployable of its own; nothing crosses a language boundary but the
-  contract (ADR-0002).
+- **One language per deployable.** Python for the API package; TypeScript for the website; nothing
+  crosses a language boundary but the contract (ADR-0002).
 - **The log holds no catalogue data.** Whatever a catalogue says about an item — its length,
   category, ISRC, per-track artists — is a cache row with a fetch date, refreshable and
   purgeable, never a column of the log (ADR-0003; `docs/02-domain-model.md` §4).
