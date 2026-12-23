@@ -1,0 +1,531 @@
+diff --git a/.github/workflows/api.yml b/.github/workflows/api.yml
+index 429ef82..8b302de 100644
+--- a/.github/workflows/api.yml
++++ b/.github/workflows/api.yml
+@@ -29,27 +29,6 @@ jobs:
+       run:
+         working-directory: api
+ 
+-    services:
+-      postgres:
+-        image: postgres:17-alpine
+-        env:
+-          POSTGRES_USER: constellate
+-          POSTGRES_PASSWORD: constellate
+-          POSTGRES_DB: constellate
+-        ports:
+-          - 5432:5432
+-        options: >-
+-          --health-cmd "pg_isready -U constellate"
+-          --health-interval 5s
+-          --health-timeout 5s
+-          --health-retries 10
+-
+-    env:
+-      # What alembic/env.py reads, through constellate.config: the migration steps run
+-      # against this database. The test suite provisions its own (below).
+-      CONSTELLATE_DATABASE_URL: >-
+-        postgresql+psycopg://constellate:constellate@localhost:5432/constellate
+-
+     steps:
+       - uses: actions/checkout@v4
+ 
+@@ -68,47 +47,8 @@ jobs:
+       - name: Format check
+         run: ruff format --check .
+ 
+-      - name: Migrations apply, revert and apply again on an empty database
+-        # The round trip: api/alembic/CLAUDE.md, "What CI checks".
+-        run: |
+-          alembic upgrade head
+-          alembic downgrade base
+-          alembic upgrade head
+-
+-      - name: Migrations match the models
+-        # The drift check, and what a non-empty diff means: api/alembic/CLAUDE.md, "What CI checks".
+-        run: |
+-          alembic revision --autogenerate -m "drift check" --rev-id drift_check
+-          if grep -qE '^\s+op\.' alembic/versions/drift_check_*.py; then
+-            echo "::error::Models and migrations disagree. Run: alembic revision --autogenerate"
+-            cat alembic/versions/drift_check_*.py
+-            exit 1
+-          fi
+-          rm alembic/versions/drift_check_*.py
+-
+       - name: Tests (SQLite)
+         run: pytest -q
+ 
+-      - name: Scratch database for the Postgres run
+-        # tests/conftest.py refuses any database not named `*_test`, to keep the intent
+-        # explicit before it creates and drops the run's own per-run database. The
+-        # migration steps above use `constellate`; this is separate.
+-        run: |
+-          python - <<'EOF'
+-          import psycopg
+-          c = psycopg.connect(
+-              "host=localhost user=constellate password=constellate dbname=constellate"
+-          )
+-          c.autocommit = True
+-          c.execute("CREATE DATABASE constellate_test")
+-          EOF
+-
+-      - name: Tests (Postgres)
+-        # The second backend, and why both: api/tests/CLAUDE.md, "How they run".
+-        env:
+-          CONSTELLATE_TEST_DATABASE_URL: >-
+-            postgresql+psycopg://constellate:constellate@localhost:5432/constellate_test
+-        run: pytest -q
+-
+       - name: OpenAPI contract is up to date
+         run: python scripts/export_openapi.py --check
+diff --git a/api/pyproject.toml b/api/pyproject.toml
+index 876dbe5..e855d62 100644
+--- a/api/pyproject.toml
++++ b/api/pyproject.toml
+@@ -6,7 +6,6 @@ requires-python = ">=3.13"
+ dependencies = [
+     # Database layer.
+     "sqlalchemy>=2.0",
+-    "psycopg[binary]>=3.2",
+     # 1.16.3: first version with the "module" hook type used in alembic.ini's
+     # post_write_hooks; earlier versions exit non-zero after writing the file.
+     "alembic>=1.16.3",
+@@ -16,8 +15,6 @@ dependencies = [
+     # HTTP layer.
+     "fastapi>=0.115",
+     "uvicorn[standard]>=0.32",
+-    # Windows ships no IANA database, so zoneinfo (config.timezone) finds none without it.
+-    "tzdata; sys_platform == 'win32'",
+ ]
+ 
+ [project.optional-dependencies]
+diff --git a/api/src/constellate/config.py b/api/src/constellate/config.py
+index aefb0d6..58ab2bc 100644
+--- a/api/src/constellate/config.py
++++ b/api/src/constellate/config.py
+@@ -6,9 +6,8 @@ rather than the ini file so there is exactly one source of truth.
+ """
+ 
+ import uuid
+-from zoneinfo import ZoneInfo
+ 
+-from pydantic import Field, SecretStr, field_validator
++from pydantic import Field, SecretStr
+ from pydantic_settings import BaseSettings, SettingsConfigDict
+ 
+ 
+@@ -17,9 +16,7 @@ class Settings(BaseSettings):
+ 
+     model_config = SettingsConfigDict(env_file=".env", env_prefix="CONSTELLATE_", extra="ignore")
+ 
+-    # 127.0.0.1 rather than localhost: on Windows, localhost resolves to ::1 first and
+-    # libpq waits out its whole connect timeout before falling back to IPv4.
+-    database_url: str = "postgresql+psycopg://constellate:constellate@127.0.0.1:5432/constellate"
++    database_url: str = "sqlite:///constellate.db"
+     log_level: str = "INFO"
+     # The one owner (docs/02-domain-model.md, section 8): stamped on every event, observation,
+     # run and source at creation. Unset, a write path refuses to run, never stamping a made-up id.
+@@ -30,18 +27,6 @@ class Settings(BaseSettings):
+     session_days: int = Field(default=30, gt=0)
+     # False only for the development http origin; a cookie without Secure travels in clear.
+     cookie_secure: bool = True
+-    # The zone that cuts the log into local days (docs/02-domain-model.md, section 8): one for
+-    # the whole log, so a heading and a bucket agree. A typo stops the process at start.
+-    timezone: str = "UTC"
+-
+-    @field_validator("timezone")
+-    @classmethod
+-    def _known_zone(cls, name: str) -> str:
+-        try:
+-            ZoneInfo(name)
+-        except (KeyError, ValueError, OSError):
+-            raise ValueError(f"{name!r} is not an IANA time zone") from None
+-        return name
+ 
+ 
+ settings = Settings()
+diff --git a/api/src/constellate/db.py b/api/src/constellate/db.py
+index 9d65c8e..fd817d5 100644
+--- a/api/src/constellate/db.py
++++ b/api/src/constellate/db.py
+@@ -8,12 +8,21 @@ a threadpool, so this stays correct under load we will never see.
+ 
+ from collections.abc import Iterator
+ 
+-from sqlalchemy import create_engine
++from sqlalchemy import create_engine, event
+ from sqlalchemy.orm import Session, sessionmaker
+ 
+ from constellate.config import settings
+ 
+-engine = create_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)
++engine = create_engine(settings.database_url, hide_parameters=True)
++
++
++@event.listens_for(engine, "connect")
++def _pragmas(connection, _record) -> None:
++    """Hold SQLite to foreign keys, and let the site read while a history file is written."""
++    for pragma in ("foreign_keys=ON", "journal_mode=WAL", "busy_timeout=5000"):
++        connection.execute(f"PRAGMA {pragma}")
++
++
+ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+ 
+ 
+diff --git a/api/src/constellate/logging_config.py b/api/src/constellate/logging_config.py
+index 7a26ee8..06e688e 100644
+--- a/api/src/constellate/logging_config.py
++++ b/api/src/constellate/logging_config.py
+@@ -15,21 +15,6 @@ from constellate.config import settings
+ from constellate.request_context import get_request_id
+ 
+ 
+-def _sqlstate(exc: BaseException) -> str | None:
+-    """The exception's SQLSTATE if it is a database driver error, else ``None``.
+-
+-    Duck-typed on ``sqlstate`` — present on the driver's own exception, and (via
+-    ``.orig``) on SQLAlchemy's ``DBAPIError`` wrapper — rather than isinstance-checked
+-    against a driver, so this holds for whichever one is configured without importing
+-    it here.
+-    """
+-    own = getattr(exc, "sqlstate", None)
+-    if own is not None:
+-        return own
+-    orig = getattr(exc, "orig", None)
+-    return getattr(orig, "sqlstate", None) if orig is not None else None
+-
+-
+ def _exc_qualname(exc: BaseException) -> str:
+     """Fully qualified type name of ``exc``, the same form the stdlib traceback uses."""
+     qualname = type(exc).__qualname__
+@@ -41,11 +26,8 @@ def _exc_qualname(exc: BaseException) -> str:
+ def _exc_only_lines(exc: BaseException) -> list[str]:
+     """The final ``Type: message`` line(s) for one exception.
+ 
+-    Two classes of exception are redacted; everything else renders verbatim.
++    One class of exception is redacted; everything else renders verbatim.
+ 
+-    * **Database driver errors** (``sqlstate`` present): replaced by type and SQLSTATE.
+-      Postgres's own ``DETAIL`` line survives ``hide_parameters=True`` and can carry a
+-      value the statement was given.
+     * **Validation errors** (callable ``errors()``): pydantic's ``ValidationError`` and
+       FastAPI's ``RequestValidationError``/``ResponseValidationError`` embed the rejected
+       input in their ``str()`` and in every ``errors()`` dict entry. Rendered as type
+@@ -55,9 +37,6 @@ def _exc_only_lines(exc: BaseException) -> list[str]:
+       input, and without it a response-model failure logs which field failed but not which
+       route. Duck-typed on ``errors()`` — no import of pydantic or FastAPI here.
+     """
+-    sqlstate = _sqlstate(exc)
+-    if sqlstate is not None:
+-        return [f"{_exc_qualname(exc)}: SQLSTATE {sqlstate}\n"]
+     errors_fn = getattr(exc, "errors", None)
+     if callable(errors_fn):
+         try:
+diff --git a/api/tests/conftest.py b/api/tests/conftest.py
+index 2aea646..76ff1f9 100644
+--- a/api/tests/conftest.py
++++ b/api/tests/conftest.py
+@@ -1,33 +1,13 @@
+-"""Test fixtures — see ``api/tests/CLAUDE.md`` for why the suite runs on both backends.
+-
+-The model-built fixtures (``_pg_database``, ``engine``, ``session_factory``,
+-``session``, ``session_override``) live here. The app-dependent fixtures (``anon_client``,
+-``client``) follow below them.
+-"""
++"""Test fixtures: a database in memory, and clients that go through the whole app."""
+ 
+ import os
+-import uuid
+ 
+ import pytest
+-from sqlalchemy import create_engine, event, text
+-from sqlalchemy.engine import URL, make_url
++from sqlalchemy import create_engine, event
+ from sqlalchemy.orm import sessionmaker
+-from sqlalchemy.pool import NullPool, StaticPool
+-
+-TEST_DATABASE_URL = os.environ.get("CONSTELLATE_TEST_DATABASE_URL", "sqlite://")
+-#: Printed by the guard below. The dev Postgres lives in the compose service, so the
+-#: bare createdb a reader would otherwise try is not on PATH.
+-CREATEDB = "docker compose exec db createdb -U constellate constellate_test"
+-
+-#: The database this run actually uses. On Postgres, a unique
+-#: ``constellate_<8hex>_test`` name, chosen here — before ``constellate.db`` is
+-#: imported below and builds its engine from ``CONSTELLATE_DATABASE_URL`` at module
+-#: scope — so the production engine points at the same per-run database
+-#: ``_pg_database`` provisions, rather than at the configured URL.
+-_RUN_DATABASE_URL = make_url(TEST_DATABASE_URL)
+-if _RUN_DATABASE_URL.get_backend_name() != "sqlite":
+-    _RUN_DATABASE_URL = _RUN_DATABASE_URL.set(database=f"constellate_{uuid.uuid4().hex[:8]}_test")
+-os.environ["CONSTELLATE_DATABASE_URL"] = _RUN_DATABASE_URL.render_as_string(hide_password=False)
++from sqlalchemy.pool import StaticPool
++
++os.environ["CONSTELLATE_DATABASE_URL"] = "sqlite://"
+ 
+ # Late import: setting CONSTELLATE_DATABASE_URL above must happen first so the
+ # module-scope engine in db.py is built against the per-run URL, not the configured one.
+@@ -35,76 +15,15 @@ from constellate.db import get_session  # noqa: E402
+ from constellate.models import Base  # noqa: E402
+ 
+ 
+-def is_disposable(url_string: str) -> bool:
+-    """Whether the suite may act on the database this URL names.
+-
+-    An allow-list, not a deny-list: the danger is any database someone else owns, and a
+-    deny-list would have to know all of them. In-memory SQLite is the one exemption,
+-    having nothing to lose — and it is recognised by backend, not by an empty database
+-    name, because an empty name on a server URL is not "no database": libpq defaults it
+-    to the user, which here is ``constellate``, the database this guard exists to
+-    protect.
+-    """
+-    url = make_url(url_string)
+-    database = url.database or ""
+-    if url.get_backend_name() == "sqlite" and database in ("", ":memory:"):
+-        return True
+-    return database.endswith("_test")
+-
+-
+-@pytest.fixture(scope="session", autouse=True)
+-def _pg_database() -> URL:
+-    """Create a fresh per-session Postgres database; pass the SQLite URL through unchanged.
+-
+-    Autouse: the run's database must exist before *any* test can reach it, not only the
+-    ones that request this fixture through ``engine``. ``test_db_engine.py`` connects
+-    through ``constellate.db.engine`` directly and requests no fixture of its own —
+-    without ``autouse``, it would only pass when an earlier test happened to run first.
+-
+-    For SQLite, yields the configured URL unchanged — in-memory SQLite is self-contained
+-    and needs no provisioning. For Postgres, provisions ``constellate_<random>_test``,
+-    yields its connection URL, then drops the database in the finally block regardless
+-    of session outcome so the server stays clean across concurrent runs.
+-    """
+-    if not is_disposable(TEST_DATABASE_URL):
+-        named = make_url(TEST_DATABASE_URL).database or "<unset>"
+-        raise RuntimeError(
+-            f"CONSTELLATE_TEST_DATABASE_URL names {named!r}, which is not a disposable "
+-            f"test database. Use one whose name ends in '_test': {CREATEDB}"
+-        )
+-
+-    if _RUN_DATABASE_URL.get_backend_name() == "sqlite":
+-        yield _RUN_DATABASE_URL
+-        return
+-
+-    db_name = _RUN_DATABASE_URL.database
+-    maint_eng = create_engine(TEST_DATABASE_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+-    with maint_eng.connect() as conn:
+-        conn.execute(text(f"CREATE DATABASE {db_name}"))
+-
+-    try:
+-        yield _RUN_DATABASE_URL
+-    finally:
+-        with maint_eng.connect() as conn:
+-            # WITH (FORCE) terminates stray connections so DROP cannot deadlock.
+-            conn.execute(text(f"DROP DATABASE {db_name} WITH (FORCE)"))
+-
+-
+ @pytest.fixture
+-def engine(_pg_database: URL):
+-    """Wipe and re-create the schema in the provisioned database for one test."""
+-    kwargs: dict = {}
+-    if _pg_database.get_backend_name() == "sqlite":
+-        kwargs = {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
+-    eng = create_engine(_pg_database, **kwargs)
+-    if eng.dialect.name == "sqlite":
+-        # SQLite ignores foreign keys unless asked, which would leave RESTRICT and CASCADE
+-        # untested on the backend the hook runs.
+-        event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+-    Base.metadata.drop_all(eng)
++def engine():
++    """An empty database in memory for one test, held to foreign keys as in production."""
++    eng = create_engine(
++        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
++    )
++    event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+     Base.metadata.create_all(eng)
+     yield eng
+-    Base.metadata.drop_all(eng)
+     eng.dispose()
+ 
+ 
+diff --git a/api/tests/test_logging.py b/api/tests/test_logging.py
+index 9fe83b8..6bafb20 100644
+--- a/api/tests/test_logging.py
++++ b/api/tests/test_logging.py
+@@ -27,46 +27,6 @@ def _fmt(exc: BaseException) -> dict:
+     return json.loads(ConstellateFormatter().format(record))
+ 
+ 
+-class TestDatabaseErrorRedaction:
+-    """A driver error with sqlstate is rendered as SQLSTATE, not its own message."""
+-
+-    def test_sqlstate_appears_in_traceback(self):
+-        # Duck-typed on .orig.sqlstate, as the formatter is; no driver import needed.
+-        class _Orig:
+-            sqlstate = "23505"
+-
+-        class _DBError(Exception):
+-            def __init__(self) -> None:
+-                super().__init__("DETAIL: Key (email)=(secret@example.com) is present")
+-                self.orig = _Orig()
+-
+-        try:
+-            raise _DBError()
+-        except _DBError:
+-            _, exc, _ = sys.exc_info()
+-
+-        data = _fmt(exc)
+-        assert "traceback" in data
+-        assert "23505" in data["traceback"]
+-
+-    def test_driver_message_absent_from_traceback(self):
+-        class _Orig:
+-            sqlstate = "23505"
+-
+-        class _DBError(Exception):
+-            def __init__(self) -> None:
+-                super().__init__("DETAIL: Key (email)=(secret@example.com) is present")
+-                self.orig = _Orig()
+-
+-        try:
+-            raise _DBError()
+-        except _DBError:
+-            _, exc, _ = sys.exc_info()
+-
+-        data = _fmt(exc)
+-        assert "secret@example.com" not in data["traceback"]
+-
+-
+ class TestValidationErrorRedaction:
+     """A pydantic ValidationError does not embed the rejected input in the formatted record."""
+ 
+diff --git a/compose.yaml b/compose.yaml
+deleted file mode 100644
+index 0a85736..0000000
+--- a/compose.yaml
++++ /dev/null
+@@ -1,37 +0,0 @@
+-# Local development only: Postgres, nothing else.
+-#
+-# The API runs on the host, from api/ with reload, because that is the faster loop while the
+-# schema is churning; what serves the stack for real is Q-E's and arrives under infra/
+-# (infra/README.md).
+-#
+-# One Postgres on 127.0.0.1:5432 serves this project and its sibling, the board-game tracker,
+-# each in a database of its own under a role of its own (ADR-0002; the scaffold PR's decision 2).
+-# This service and the sibling's are the same server described twice -- the same image family,
+-# the same port -- so whichever is up is the one both projects use, and only one can be up, since
+-# the port is the lock. On the dev PC today that is the sibling's container,
+-# boardgame-tracker-db-1; this file is for a machine without it, and for the day it retires.
+-# Either way the constellate database and role come from infra/postgres/init-constellate.sql:
+-# the image's entrypoint runs it once when the volume is empty, through the mount below, and a
+-# server that already holds data gets it by hand, with the command in infra/README.md.
+-
+-services:
+-  db:
+-    image: postgres:17-alpine
+-    environment:
+-      # The server's bootstrap superuser, which the API never connects as: the role it uses is
+-      # the one the init script creates, so a permission mistake fails in development too.
+-      POSTGRES_USER: postgres
+-      POSTGRES_PASSWORD: postgres
+-    ports:
+-      - "127.0.0.1:5432:5432"
+-    volumes:
+-      - pgdata:/var/lib/postgresql/data
+-      - ./infra/postgres/init-constellate.sql:/docker-entrypoint-initdb.d/10-constellate.sql:ro
+-    healthcheck:
+-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+-      interval: 5s
+-      timeout: 5s
+-      retries: 10
+-
+-volumes:
+-  pgdata:
+diff --git a/drop_d.py b/drop_d.py
+new file mode 100644
+index 0000000..b6945f2
+--- /dev/null
++++ b/drop_d.py
+@@ -0,0 +1,54 @@
++"""Step D: one database file. What only a database server needed goes."""
++import re, shutil
++from pathlib import Path
++api = Path("api"); src = api / "src/constellate"; t = api / "tests"
++def edit(p, *pairs):
++    s = p.read_text(encoding="utf-8")
++    for a, b in pairs: assert a in s, (str(p), a[:80]); s = s.replace(a, b, 1)
++    p.write_text(s, encoding="utf-8", newline="\n")
++def cut(p, start, end, new=""):
++    s = p.read_text(encoding="utf-8"); i = s.index(start); j = s.index(end, i); p.write_text(s[:i] + new + s[j:], encoding="utf-8", newline="\n")
++edit(api / "pyproject.toml", ('    "psycopg[binary]>=3.2",\n', ""), ("""    # Windows ships no IANA database, so zoneinfo (config.timezone) finds none without it.
++    "tzdata; sys_platform == 'win32'",
++""", ""))
++c = src / "config.py"
++cut(c, "    # 127.0.0.1 rather than localhost", '    log_level: str = "INFO"', '    database_url: str = "sqlite:///constellate.db"\n')
++cut(c, "    # The zone that cuts the log into local days", "\nsettings = Settings()", "\n"); edit(c, ("from zoneinfo import ZoneInfo\n", ""), ("from pydantic import Field, SecretStr, field_validator\n", "from pydantic import Field, SecretStr\n"))
++edit(src / "db.py", ("from sqlalchemy import create_engine\n", "from sqlalchemy import create_engine, event\n"), ("engine = create_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)\n", '''engine = create_engine(settings.database_url, hide_parameters=True)
++
++
++@event.listens_for(engine, "connect")
++def _pragmas(connection, _record) -> None:
++    """Hold SQLite to foreign keys, and let the site read while a history file is written."""
++    for pragma in ("foreign_keys=ON", "journal_mode=WAL", "busy_timeout=5000"):
++        connection.execute(f"PRAGMA {pragma}")
++
++
++'''))
++l = src / "logging_config.py"
++cut(l, "def _sqlstate(", "def _exc_qualname("); cut(l, "    * **Database driver errors**", "    * **Validation errors**"); cut(l, "    sqlstate = _sqlstate(exc)", '    errors_fn = getattr(exc, "errors", None)')
++edit(l, ("    Two classes of exception are redacted; everything else renders verbatim.", "    One class of exception is redacted; everything else renders verbatim."))
++cut(t / "test_logging.py", "class TestDatabaseErrorRedaction:", "class TestValidationErrorRedaction:")
++f = t / "conftest.py"
++cut(f, "TEST_DATABASE_URL = os.environ.get(", "# Late import:", 'os.environ["CONSTELLATE_DATABASE_URL"] = "sqlite://"\n\n')
++cut(f, "def is_disposable(", "@pytest.fixture\ndef session_factory(", '''@pytest.fixture
++def engine():
++    """An empty database in memory for one test, held to foreign keys as in production."""
++    eng = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
++    event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
++    Base.metadata.create_all(eng)
++    yield eng
++    eng.dispose()
++
++
++''')
++edit(f, ("import uuid\n", ""), ("from sqlalchemy import create_engine, event, text\nfrom sqlalchemy.engine import URL, make_url\n", "from sqlalchemy import create_engine, event\n"), ("from sqlalchemy.pool import NullPool, StaticPool\n", "from sqlalchemy.pool import StaticPool\n"))
++s = f.read_text(encoding="utf-8"); s = re.sub(r'"""Test fixtures.*?"""', '"""Test fixtures: a database in memory, and clients that go through the whole app."""', s, count=1, flags=re.S); f.write_text(s, encoding="utf-8", newline="\n")
++Path("compose.yaml").unlink(); shutil.rmtree("infra/postgres")
++w = Path(".github/workflows/api.yml")
++if w.exists():
++    s = w.read_text(encoding="utf-8"); n = s
++    n = n[: n.index("    services:\n      postgres:")] + n[n.index("    steps:\n"):]
++    i, j = n.index("      - name: Migrations apply, revert"), n.index("      - name: Tests (SQLite)"); n = n[:i] + n[j:]
++    i, j = n.index("      - name: Scratch database"), n.index("      - name: OpenAPI contract"); n = n[:i] + n[j:]
++    w.write_text(n, encoding="utf-8", newline="\n"); print("api.yml", len(s.splitlines()), "->", len(n.splitlines()))
+diff --git a/infra/postgres/init-constellate.sql b/infra/postgres/init-constellate.sql
+deleted file mode 100644
+index ca0da42..0000000
+--- a/infra/postgres/init-constellate.sql
++++ /dev/null
+@@ -1,22 +0,0 @@
+--- The constellate database and the role that owns it, on a Postgres this project shares with
+--- its sibling (compose.yaml at the repository root says how the sharing works).
+---
+--- Run as the server's superuser against any database -- `postgres` will do -- and through psql,
+--- which both callers are: the image's entrypoint on an empty volume, and the command in
+--- infra/README.md on a server that already holds data. psql rather than plain SQL because
+--- `\gexec` is psql's: CREATE DATABASE cannot run inside a transaction block, so neither
+--- statement can sit in a DO block, and "only if missing" has to be a query whose one row psql
+--- then executes. Safe to run twice: a second run finds both present and does nothing.
+---
+--- CREATEDB because the API's test suite, when it runs against Postgres, provisions a throwaway
+--- database per run and drops it after (api/tests/conftest.py, the sibling's pattern). The
+--- password is development-only and is the one in config.py's default URL; a rig that faces the
+--- internet (Q-E) sets its own.
+-
+-SELECT 'CREATE ROLE constellate LOGIN CREATEDB PASSWORD ''constellate'''
+-WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'constellate')
+-\gexec
+-
+-SELECT 'CREATE DATABASE constellate OWNER constellate'
+-WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'constellate')
+-\gexec

@@ -1,0 +1,115 @@
+diff --git a/api/src/constellate/importers/history.py b/api/src/constellate/importers/history.py
+index 19ab3e5..1be4ce4 100644
+--- a/api/src/constellate/importers/history.py
++++ b/api/src/constellate/importers/history.py
+@@ -42,7 +42,7 @@ def main(argv: Sequence[str] | None = None) -> int:
+             except Exception as error:
+                 print(f"{name}: not read ({why(error)}); the list is as it was", file=sys.stderr)
+                 return 1
+-        if not batches:
++        if not any(batch.drafts for batch in batches):
+             continue
+         found += 1
+         rejected = sum(batch.rejected for batch in batches)
+diff --git a/api/src/constellate/models/candidate.py b/api/src/constellate/models/candidate.py
+index 074c31f..4817b1f 100644
+--- a/api/src/constellate/models/candidate.py
++++ b/api/src/constellate/models/candidate.py
+@@ -29,6 +29,9 @@ class Candidate(Base):
+     kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
+     title: Mapped[str] = mapped_column(String(MAX_TITLE_CHARS))
+     creator: Mapped[str | None] = mapped_column(String(MAX_NAME_CHARS))
++    creator_ref: Mapped[str | None]
++    album: Mapped[str | None]
++    folded: Mapped[str]
+     plays: Mapped[int]
+     played_ms: Mapped[int | None] = mapped_column(BigInteger)
+     first_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
+diff --git a/api/src/constellate/repos/candidates.py b/api/src/constellate/repos/candidates.py
+index 4910e7e..2ad80a2 100644
+--- a/api/src/constellate/repos/candidates.py
++++ b/api/src/constellate/repos/candidates.py
+@@ -3,9 +3,10 @@
+ from collections.abc import Sequence
+ from typing import Any
+ 
+-from sqlalchemy import RowMapping, delete, exists, func, insert, or_, select
++from sqlalchemy import RowMapping, delete, exists, func, insert, select
+ from sqlalchemy.orm import Session
+ 
++from constellate.domain.names import name_key
+ from constellate.models import Candidate, ItemRef
+ 
+ _PLAYS = func.sum(Candidate.plays).label("plays")
+@@ -14,6 +15,13 @@ _LAST = func.max(Candidate.last_at).label("last_at")
+ ORDERS = {"plays": _PLAYS, "time": _TIME, "last": _LAST}
+ 
+ 
++def of_service(s: Session, service: str) -> dict[tuple[str, str, int], dict[str, Any]]:
++    """Return a service's rows as they are, by item and year."""
++    columns = Candidate.__table__.columns
++    rows = s.execute(select(*columns).where(Candidate.service == service)).mappings()
++    return {(row["namespace"], row["value"], row["year"]): dict(row) for row in rows}
++
++
+ def replace(s: Session, service: str, rows: Sequence[dict[str, Any]]) -> None:
+     """Make a service's candidates exactly these."""
+     s.execute(delete(Candidate).where(Candidate.service == service))
+@@ -61,10 +69,5 @@ def page(
+     if year:
+         query = query.where(Candidate.year == year)
+     if text:
+-        query = query.where(
+-            or_(
+-                Candidate.title.icontains(text, autoescape=True),
+-                Candidate.creator.icontains(text, autoescape=True),
+-            )
+-        )
++        query = query.where(Candidate.folded.contains(name_key(text), autoescape=True))
+     return list(s.execute(query.limit(limit).offset(offset)).mappings())
+diff --git a/api/src/constellate/services/candidates.py b/api/src/constellate/services/candidates.py
+index 760da9c..f3ee202 100644
+--- a/api/src/constellate/services/candidates.py
++++ b/api/src/constellate/services/candidates.py
+@@ -5,6 +5,7 @@ from collections.abc import Iterable
+ from sqlalchemy.orm import Session
+ 
+ from constellate.domain.draft import DraftEvent
++from constellate.domain.names import name_key
+ from constellate.repos import candidates
+ 
+ 
+@@ -14,10 +15,15 @@ def replace_from(session: Session, service: str, records: Iterable[DraftEvent])
+     The records are all a service has, every file of its export together, because the list becomes
+     exactly what they hold. A title or creator is the latest record's.
+     """
+-    rows: dict[tuple[str, str, int], dict] = {}
++    rows = candidates.of_service(session, service)
++    known = {key: (row["plays"], row["played_ms"]) for key, row in rows.items()}
++    for row in rows.values():
++        row |= {"plays": 0, "played_ms": None}
++    seen: set[str] = set()
+     for record in records:
+-        if record.item_ref is None or record.item_hint is None:
++        if record.item_ref is None or record.item_hint is None or record.record_key in seen:
+             continue
++        seen.add(record.record_key)
+         at, hint = record.started_at, record.item_hint
+         key = (record.item_ref.namespace, record.item_ref.value, at.year)
+         row = rows.setdefault(
+@@ -31,7 +37,14 @@ def replace_from(session: Session, service: str, records: Iterable[DraftEvent])
+         row["first_at"] = min(row["first_at"], at)
+         if at >= row["last_at"]:
+             row |= {"last_at": at, "kind": hint.kind, "title": hint.title}
+-            row["creator"] = hint.creators[0].name if hint.creators else None
++            lead = hint.creators[0] if hint.creators else None
++            row["creator"] = lead and lead.name
++            row["creator_ref"] = lead and lead.ref and lead.ref.value
++            row["album"] = hint.detail.get("album")
++            row["folded"] = name_key(f"{hint.title} {row['creator'] or ''}")
++    for key, (plays, played_ms) in known.items():
++        rows[key]["plays"] = max(rows[key]["plays"], plays)
++        rows[key]["played_ms"] = max(rows[key]["played_ms"] or 0, played_ms or 0) or None
+     candidates.replace(session, service, list(rows.values()))
+     session.commit()
+     return len({key[:2] for key in rows})

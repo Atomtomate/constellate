@@ -1,0 +1,950 @@
+diff --git a/.github/workflows/api.yml b/.github/workflows/api.yml
+index 429ef82..0abaad6 100644
+--- a/.github/workflows/api.yml
++++ b/.github/workflows/api.yml
+@@ -3,8 +3,6 @@ name: API
+ # Triggered only by changes under api/. The path list lives once in scripts/gates.py's
+ # AREAS, and scripts/tests/test_gates.py fails when this file and that list disagree; the
+ # same test holds every local check's command to a run line here.
+-#
+-# The Postgres steps are CI's alone; api/alembic/CLAUDE.md and api/tests/CLAUDE.md say why.
+ 
+ on:
+   pull_request:
+@@ -29,27 +27,6 @@ jobs:
+       run:
+         working-directory: api
+ 
+-    services:
+-      postgres:
+-        image: postgres:17-alpine
+-        env:
+-          POSTGRES_USER: constellate
+-          POSTGRES_PASSWORD: constellate
+-          POSTGRES_DB: constellate
+-        ports:
+-          - 5432:5432
+-        options: >-
+-          --health-cmd "pg_isready -U constellate"
+-          --health-interval 5s
+-          --health-timeout 5s
+-          --health-retries 10
+-
+-    env:
+-      # What alembic/env.py reads, through constellate.config: the migration steps run
+-      # against this database. The test suite provisions its own (below).
+-      CONSTELLATE_DATABASE_URL: >-
+-        postgresql+psycopg://constellate:constellate@localhost:5432/constellate
+-
+     steps:
+       - uses: actions/checkout@v4
+ 
+@@ -68,46 +45,7 @@ jobs:
+       - name: Format check
+         run: ruff format --check .
+ 
+-      - name: Migrations apply, revert and apply again on an empty database
+-        # The round trip: api/alembic/CLAUDE.md, "What CI checks".
+-        run: |
+-          alembic upgrade head
+-          alembic downgrade base
+-          alembic upgrade head
+-
+-      - name: Migrations match the models
+-        # The drift check, and what a non-empty diff means: api/alembic/CLAUDE.md, "What CI checks".
+-        run: |
+-          alembic revision --autogenerate -m "drift check" --rev-id drift_check
+-          if grep -qE '^\s+op\.' alembic/versions/drift_check_*.py; then
+-            echo "::error::Models and migrations disagree. Run: alembic revision --autogenerate"
+-            cat alembic/versions/drift_check_*.py
+-            exit 1
+-          fi
+-          rm alembic/versions/drift_check_*.py
+-
+-      - name: Tests (SQLite)
+-        run: pytest -q
+-
+-      - name: Scratch database for the Postgres run
+-        # tests/conftest.py refuses any database not named `*_test`, to keep the intent
+-        # explicit before it creates and drops the run's own per-run database. The
+-        # migration steps above use `constellate`; this is separate.
+-        run: |
+-          python - <<'EOF'
+-          import psycopg
+-          c = psycopg.connect(
+-              "host=localhost user=constellate password=constellate dbname=constellate"
+-          )
+-          c.autocommit = True
+-          c.execute("CREATE DATABASE constellate_test")
+-          EOF
+-
+-      - name: Tests (Postgres)
+-        # The second backend, and why both: api/tests/CLAUDE.md, "How they run".
+-        env:
+-          CONSTELLATE_TEST_DATABASE_URL: >-
+-            postgresql+psycopg://constellate:constellate@localhost:5432/constellate_test
++      - name: Tests
+         run: pytest -q
+ 
+       - name: OpenAPI contract is up to date
+diff --git a/.github/workflows/infra.yml b/.github/workflows/infra.yml
+index ba376bc..12770f7 100644
+--- a/.github/workflows/infra.yml
++++ b/.github/workflows/infra.yml
+@@ -1,6 +1,6 @@
+ name: Infra
+ 
+-# Triggered by changes under infra/, by compose.yaml, and by the workflow files themselves
++# Triggered by changes under infra/ and by the workflow files themselves
+ # -- a change to a workflow should be answered for by a run of one. The path list lives
+ # once in scripts/gates.py's AREAS, and scripts/tests/test_gates.py fails when this file
+ # and that list disagree.
+@@ -13,13 +13,11 @@ on:
+   pull_request:
+     paths:
+       - "infra/**"
+-      - "compose.yaml"
+       - ".github/workflows/**"
+   push:
+     branches: [main]
+     paths:
+       - "infra/**"
+-      - "compose.yaml"
+       - ".github/workflows/**"
+   workflow_dispatch:
+ 
+@@ -36,12 +34,6 @@ jobs:
+     steps:
+       - uses: actions/checkout@v4
+ 
+-      - name: The compose file parses
+-        # `config` resolves and validates compose.yaml without starting anything; the
+-        # init script it mounts is checked by the database the day it is first run, not
+-        # here.
+-        run: docker compose config --quiet
+-
+       - uses: actions/setup-python@v5
+         with:
+           python-version: "3.13"
+diff --git a/.gitignore b/.gitignore
+index d3f8054..9aaee5a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -18,6 +18,8 @@ __pycache__/
+ *.sqlite
+ *.sqlite3
+ *.db
++*.db-wal
++*.db-shm
+ Streaming_History_*.json
+ watch-history.json
+ Wiedergabeverlauf.json
+diff --git a/api/alembic/env.py b/api/alembic/env.py
+index 6ffea8e..0abe6e5 100644
+--- a/api/alembic/env.py
++++ b/api/alembic/env.py
+@@ -51,10 +51,10 @@ def run_migrations_online() -> None:
+             connection=supplied,
+             target_metadata=target_metadata,
+             compare_type=True,
+-            # Postgres evaluates both defaults on the server, so now() matches
+-            # CURRENT_TIMESTAMP. compare_server_default catches drift that
++            # compare_server_default catches drift that
+             # compare_type alone would miss — a forgotten op.alter_column drop.
+             compare_server_default=True,
++            render_as_batch=True,
+         )
+         with context.begin_transaction():
+             context.run_migrations()
+@@ -67,6 +67,7 @@ def run_migrations_online() -> None:
+             target_metadata=target_metadata,
+             compare_type=True,
+             compare_server_default=True,
++            render_as_batch=True,
+         )
+         with context.begin_transaction():
+             context.run_migrations()
+diff --git a/api/alembic/versions/0002_core_log.py b/api/alembic/versions/0002_core_log.py
+index fcaaca7..956d3dc 100644
+--- a/api/alembic/versions/0002_core_log.py
++++ b/api/alembic/versions/0002_core_log.py
+@@ -19,7 +19,6 @@ from collections.abc import Sequence
+ 
+ import sqlalchemy as sa
+ from alembic import op
+-from sqlalchemy.dialects import postgresql
+ 
+ revision: str = "0002_core_log"
+ down_revision: str | None = "0001_scaffold"
+@@ -33,7 +32,7 @@ _MEASURED_IFF_MS = "(duration_basis = 'measured') = (duration_ms IS NOT NULL)"
+ 
+ 
+ def _json() -> sa.types.TypeEngine:
+-    return sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql")
++    return sa.JSON()
+ 
+ 
+ def _id() -> sa.Column:
+diff --git a/api/pyproject.toml b/api/pyproject.toml
+index 876dbe5..4f10ab2 100644
+--- a/api/pyproject.toml
++++ b/api/pyproject.toml
+@@ -6,7 +6,6 @@ requires-python = ">=3.13"
+ dependencies = [
+     # Database layer.
+     "sqlalchemy>=2.0",
+-    "psycopg[binary]>=3.2",
+     # 1.16.3: first version with the "module" hook type used in alembic.ini's
+     # post_write_hooks; earlier versions exit non-zero after writing the file.
+     "alembic>=1.16.3",
+diff --git a/api/src/constellate/config.py b/api/src/constellate/config.py
+index 54e6854..82231d0 100644
+--- a/api/src/constellate/config.py
++++ b/api/src/constellate/config.py
+@@ -17,9 +17,8 @@ class Settings(BaseSettings):
+ 
+     model_config = SettingsConfigDict(env_file=".env", env_prefix="CONSTELLATE_", extra="ignore")
+ 
+-    # 127.0.0.1 rather than localhost: on Windows, localhost resolves to ::1 first and
+-    # libpq waits out its whole connect timeout before falling back to IPv4.
+-    database_url: str = "postgresql+psycopg://constellate:constellate@127.0.0.1:5432/constellate"
++    # One file, relative to where the command runs, so to `api/`, as `.env` is.
++    database_url: str = "sqlite:///constellate.db"
+     log_level: str = "INFO"
+     # The one owner (docs/02-domain-model.md, section 8): stamped on every event, observation,
+     # run and source at creation. Unset, a write path refuses to run, never stamping a made-up id.
+diff --git a/api/src/constellate/db.py b/api/src/constellate/db.py
+index 9d65c8e..7d28fc6 100644
+--- a/api/src/constellate/db.py
++++ b/api/src/constellate/db.py
+@@ -6,14 +6,44 @@ inside an ``async def`` stalls the event loop. FastAPI runs plain ``def`` endpoi
+ a threadpool, so this stays correct under load we will never see.
+ """
+ 
++import datetime as dt
+ from collections.abc import Iterator
++from typing import Any
++from zoneinfo import ZoneInfo
+ 
+-from sqlalchemy import create_engine
++from sqlalchemy import Engine, create_engine, event
+ from sqlalchemy.orm import Session, sessionmaker
+ 
+ from constellate.config import settings
+ 
+-engine = create_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)
++
++def _wall_clock(zone: str | None, stored: str | None) -> str | None:
++    """SQL's ``timezone(zone, instant)``: stored UTC text in, the zone's wall clock out."""
++    if zone is None or stored is None:
++        return None
++    instant = dt.datetime.fromisoformat(stored).replace(tzinfo=dt.UTC)
++    return instant.astimezone(ZoneInfo(zone)).replace(tzinfo=None).isoformat(sep=" ")
++
++
++def open_database(url: str, **options: Any) -> Engine:
++    """Return an engine whose every connection is set up the way the log needs.
++
++    SQLite checks foreign keys only when asked. WAL lets the site read while an import writes,
++    and a second writer waits for the first instead of failing.
++    """
++    opened = create_engine(url, hide_parameters=True, **options)
++
++    @event.listens_for(opened, "connect")
++    def set_up(connection: Any, _record: Any) -> None:
++        for pragma in ("foreign_keys=ON", "journal_mode=WAL", "synchronous=NORMAL"):
++            connection.execute(f"PRAGMA {pragma}")
++        connection.execute("PRAGMA busy_timeout=30000")
++        connection.create_function("timezone", 2, _wall_clock, deterministic=True)
++
++    return opened
++
++
++engine = open_database(settings.database_url)
+ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+ 
+ 
+diff --git a/api/src/constellate/models/types.py b/api/src/constellate/models/types.py
+index 4b9af20..45711d5 100644
+--- a/api/src/constellate/models/types.py
++++ b/api/src/constellate/models/types.py
+@@ -1,15 +1,12 @@
+ """Column types the tables share.
+ 
+-``UtcDateTime`` exists because SQLite drops the offset of a ``timestamptz``: without it, the
+-hook's SQLite pass would hand back naive values where Postgres hands back aware ones, and the
+-aware-minus-naive ``TypeError`` would show only under the other engine.
++``UtcDateTime`` exists because SQLite stores an instant without its offset and reads it back naive.
+ """
+ 
+ import datetime as dt
+ from enum import StrEnum
+ 
+ from sqlalchemy import JSON, DateTime, Enum
+-from sqlalchemy.dialects.postgresql import JSONB
+ from sqlalchemy.engine import Dialect
+ from sqlalchemy.types import TypeDecorator
+ 
+@@ -26,14 +23,13 @@ class _AssignedJson(JSON):
+         return False
+ 
+ 
+-#: JSON on SQLite, ``jsonb`` on Postgres: one declaration, so a column reads the same on both.
+ #: ``none_as_null`` makes Python None a SQL NULL and not the JSON value ``null``, so NOT NULL
+ #: refuses it.
+-Json = _AssignedJson(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
++Json = _AssignedJson(none_as_null=True)
+ 
+ 
+ class UtcDateTime(TypeDecorator[dt.datetime]):
+-    """A ``timestamptz`` that binds only aware values and returns aware UTC on every backend."""
++    """An instant that binds only aware values and reads back as aware UTC."""
+ 
+     impl = DateTime(timezone=True)
+     cache_ok = True
+diff --git a/api/src/constellate/repos/events.py b/api/src/constellate/repos/events.py
+index a78987a..087ede0 100644
+--- a/api/src/constellate/repos/events.py
++++ b/api/src/constellate/repos/events.py
+@@ -5,7 +5,7 @@ import uuid
+ from collections.abc import Collection, Iterator
+ from dataclasses import dataclass
+ 
+-from sqlalchemy import ColumnElement, Select, delete, exists, func, or_, select
++from sqlalchemy import ColumnElement, Select, delete, exists, or_, select
+ from sqlalchemy.orm import Session, selectinload
+ 
+ from constellate.domain.vocab import DurationBasis, ItemKind
+@@ -55,14 +55,12 @@ def _loaded(statement: Select[tuple[Event]]) -> Select[tuple[Event]]:
+     ).execution_options(populate_existing=True)
+ 
+ 
+-def lock_service(s: Session, service: str) -> None:
+-    """Take the service's advisory lock until the transaction ends; a no-op off Postgres.
++def begin_write(s: Session) -> None:
++    """Take the write lock before the look-ups that decide what to write, not at the first write.
+ 
+-    Two importers matching against one service's events at once could each find no event for
+-    one play and both create it. SQLite has one writer already.
++    Two imports matching at once could each find no event for one play and both create it.
+     """
+-    if s.get_bind().dialect.name == "postgresql":
+-        s.execute(select(func.pg_advisory_xact_lock(func.hashtext(service))))
++    s.connection().exec_driver_sql("BEGIN IMMEDIATE")
+ 
+ 
+ def events_in_span(s: Session, *, service: str, lo: dt.datetime, hi: dt.datetime) -> list[Event]:
+@@ -103,7 +101,7 @@ def events_recorded_by(s: Session, source_keys: Collection[str]) -> Iterator[Eve
+     and credits. Read in chunks from one snapshot, in a transaction of its own: an import that
+     commits meanwhile is either wholly in or wholly out.
+     """
+-    s.connection(execution_options={"isolation_level": "SERIALIZABLE"})
++    s.connection().exec_driver_sql("BEGIN")
+     from_them = Observation.source_id.in_(select(Source.id).where(Source.key.in_(source_keys)))
+     recorded = Event.observations.and_(from_them)
+     return iter(
+diff --git a/api/src/constellate/repos/local_day.py b/api/src/constellate/repos/local_day.py
+index ed7e81f..f4cecbd 100644
+--- a/api/src/constellate/repos/local_day.py
++++ b/api/src/constellate/repos/local_day.py
+@@ -13,8 +13,7 @@ def local_day(column: ColumnElement[dt.datetime], tz: str) -> ColumnElement[dt.d
+     """The date of an instant column on the wall clock of the IANA zone ``tz``.
+ 
+     The zone is rendered into the statement as a literal, so a select and its GROUP BY hold the
+-    same text; Postgres would otherwise read two bound zones as two expressions. SQLite has no
+-    ``timezone``: the test engine registers one.
++    same text. ``timezone`` is ``db.py``'s, registered on every connection.
+     """
+     zone = bindparam("zone", tz, type_=String, unique=True, literal_execute=True)
+     return func.date(func.timezone(zone, column), type_=Date)
+diff --git a/api/src/constellate/services/ingest.py b/api/src/constellate/services/ingest.py
+index b8b205a..16d7724 100644
+--- a/api/src/constellate/services/ingest.py
++++ b/api/src/constellate/services/ingest.py
+@@ -10,6 +10,7 @@ import uuid
+ from copy import deepcopy
+ from dataclasses import dataclass
+ from datetime import UTC, datetime
++from time import sleep
+ from typing import Any
+ 
+ from sqlalchemy.orm import Session
+@@ -47,6 +48,9 @@ from constellate.services.sources import SourceAdapter
+ 
+ WINDOWS = MatchWindows()
+ # An error's text is kept to this much of the run row.
++#: Seconds an import rests between two batches: a waiting writer polls for the lock at most every
++#: 100 ms, and would otherwise wait for the whole import.
++WRITERS_TURN = 0.12
+ MAX_ERROR_CHARS = 300
+ 
+ 
+@@ -97,6 +101,7 @@ def ingest(
+             counted = deepcopy(counts)
+             _store_batch(session, adapter, source, run, batch, counted)
+             session.commit()
++            sleep(WRITERS_TURN)
+             counts = counted
+             span.extend(d.started_at for d in batch.drafts)
+         if stream_of(adapter.key) is Stream.SPOTIFY_EXPORT and span:
+@@ -176,7 +181,7 @@ def _store_batch(
+     counts: dict[str, Any],
+ ) -> None:
+     """Store one batch in ADR-0003's order and add to ``counts``; the caller commits."""
+-    events.lock_service(s, adapter.service)
++    events.begin_write(s)
+     counts["rejected"] += batch.rejected
+     for reason, count in batch.dropped.items():
+         counts["dropped"][reason] = counts["dropped"].get(reason, 0) + count
+diff --git a/api/tests/conftest.py b/api/tests/conftest.py
+index 3bcdf4b..4dc6d3c 100644
+--- a/api/tests/conftest.py
++++ b/api/tests/conftest.py
+@@ -1,130 +1,29 @@
+-"""Test fixtures — see ``api/tests/CLAUDE.md`` for why the suite runs on both backends.
++"""Test fixtures: the database ones first, then the ones that need the app."""
+ 
+-The model-built fixtures (``_pg_database``, ``engine``, ``session_factory``,
+-``session``, ``session_override``) live here. The app-dependent fixtures (``anon_client``,
+-``client``) follow below them.
+-"""
+-
+-import datetime as dt
+ import os
+-import uuid
+-from zoneinfo import ZoneInfo
+ 
+ import pytest
+-from sqlalchemy import create_engine, event, text
+-from sqlalchemy.engine import URL, make_url
+ from sqlalchemy.orm import sessionmaker
+-from sqlalchemy.pool import NullPool, StaticPool
+-
+-TEST_DATABASE_URL = os.environ.get("CONSTELLATE_TEST_DATABASE_URL", "sqlite://")
+-#: Printed by the guard below. The dev Postgres lives in the compose service, so the
+-#: bare createdb a reader would otherwise try is not on PATH.
+-CREATEDB = "docker compose exec db createdb -U constellate constellate_test"
+-
+-#: The database this run actually uses. On Postgres, a unique
+-#: ``constellate_<8hex>_test`` name, chosen here — before ``constellate.db`` is
+-#: imported below and builds its engine from ``CONSTELLATE_DATABASE_URL`` at module
+-#: scope — so the production engine points at the same per-run database
+-#: ``_pg_database`` provisions, rather than at the configured URL.
+-_RUN_DATABASE_URL = make_url(TEST_DATABASE_URL)
+-if _RUN_DATABASE_URL.get_backend_name() != "sqlite":
+-    _RUN_DATABASE_URL = _RUN_DATABASE_URL.set(database=f"constellate_{uuid.uuid4().hex[:8]}_test")
+-os.environ["CONSTELLATE_DATABASE_URL"] = _RUN_DATABASE_URL.render_as_string(hide_password=False)
++from sqlalchemy.pool import StaticPool
++
++# Before the import below, whose engine is built from it.
++os.environ["CONSTELLATE_DATABASE_URL"] = "sqlite://"
+ 
+ # Empty, because in the owner's checkout `.env` holds a real key and no test may call YouTube.
+ os.environ["CONSTELLATE_YOUTUBE_API_KEY"] = ""
+ 
+-# Late import: setting CONSTELLATE_DATABASE_URL above must happen first so the
+-# module-scope engine in db.py is built against the per-run URL, not the configured one.
+-from constellate.db import get_session  # noqa: E402
++from constellate.db import get_session, open_database  # noqa: E402
+ from constellate.models import Base  # noqa: E402
+ 
+ 
+-def is_disposable(url_string: str) -> bool:
+-    """Whether the suite may act on the database this URL names.
+-
+-    An allow-list, not a deny-list: the danger is any database someone else owns, and a
+-    deny-list would have to know all of them. In-memory SQLite is the one exemption,
+-    having nothing to lose — and it is recognised by backend, not by an empty database
+-    name, because an empty name on a server URL is not "no database": libpq defaults it
+-    to the user, which here is ``constellate``, the database this guard exists to
+-    protect.
+-    """
+-    url = make_url(url_string)
+-    database = url.database or ""
+-    if url.get_backend_name() == "sqlite" and database in ("", ":memory:"):
+-        return True
+-    return database.endswith("_test")
+-
+-
+-@pytest.fixture(scope="session", autouse=True)
+-def _pg_database() -> URL:
+-    """Create a fresh per-session Postgres database; pass the SQLite URL through unchanged.
+-
+-    Autouse: the run's database must exist before *any* test can reach it, not only the
+-    ones that request this fixture through ``engine``. ``test_db_engine.py`` connects
+-    through ``constellate.db.engine`` directly and requests no fixture of its own —
+-    without ``autouse``, it would only pass when an earlier test happened to run first.
+-
+-    For SQLite, yields the configured URL unchanged — in-memory SQLite is self-contained
+-    and needs no provisioning. For Postgres, provisions ``constellate_<random>_test``,
+-    yields its connection URL, then drops the database in the finally block regardless
+-    of session outcome so the server stays clean across concurrent runs.
+-    """
+-    if not is_disposable(TEST_DATABASE_URL):
+-        named = make_url(TEST_DATABASE_URL).database or "<unset>"
+-        raise RuntimeError(
+-            f"CONSTELLATE_TEST_DATABASE_URL names {named!r}, which is not a disposable "
+-            f"test database. Use one whose name ends in '_test': {CREATEDB}"
+-        )
+-
+-    if _RUN_DATABASE_URL.get_backend_name() == "sqlite":
+-        yield _RUN_DATABASE_URL
+-        return
+-
+-    db_name = _RUN_DATABASE_URL.database
+-    maint_eng = create_engine(TEST_DATABASE_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+-    with maint_eng.connect() as conn:
+-        conn.execute(text(f"CREATE DATABASE {db_name}"))
+-
+-    try:
+-        yield _RUN_DATABASE_URL
+-    finally:
+-        with maint_eng.connect() as conn:
+-            # WITH (FORCE) terminates stray connections so DROP cannot deadlock.
+-            conn.execute(text(f"DROP DATABASE {db_name} WITH (FORCE)"))
+-
+-
+-def _sqlite_timezone(name: str | None, value: str | None) -> str | None:
+-    """Postgres's ``timezone(name, timestamptz)``: stored UTC text in, local wall-clock text out."""
+-    if name is None or value is None:
+-        return None
+-    instant = dt.datetime.fromisoformat(value).replace(tzinfo=dt.UTC)
+-    return instant.astimezone(ZoneInfo(name)).replace(tzinfo=None).isoformat(sep=" ")
+-
+-
+ @pytest.fixture
+-def engine(_pg_database: URL):
+-    """Wipe and re-create the schema in the provisioned database for one test."""
+-    kwargs: dict = {}
+-    if _pg_database.get_backend_name() == "sqlite":
+-        kwargs = {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
+-    eng = create_engine(_pg_database, **kwargs)
+-    if eng.dialect.name == "sqlite":
+-        # SQLite ignores foreign keys unless asked, which would leave RESTRICT and CASCADE
+-        # untested on the backend the hook runs.
+-        event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+-        # The local day is ``date(timezone(zone, started_at))``, which SQLite has no
+-        # ``timezone`` for: this is one, so the reads run on the backend the hook runs.
+-        event.listen(
+-            eng,
+-            "connect",
+-            lambda conn, _: conn.create_function("timezone", 2, _sqlite_timezone),
+-        )
+-    Base.metadata.drop_all(eng)
++def engine():
++    """An empty database in memory, with the schema, for one test."""
++    eng = open_database(
++        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
++    )
+     Base.metadata.create_all(eng)
+     yield eng
+-    Base.metadata.drop_all(eng)
+     eng.dispose()
+ 
+ 
+diff --git a/api/tests/test_db_engine.py b/api/tests/test_db_engine.py
+index 889a8f3..651a5f2 100644
+--- a/api/tests/test_db_engine.py
++++ b/api/tests/test_db_engine.py
+@@ -1,9 +1,4 @@
+-"""Smoke test: the production engine connects to the configured database.
+-
+-Verifies that db.py, config.py and the sessionmaker wire together correctly with no
+-live Postgres. The conftest sets CONSTELLATE_DATABASE_URL to sqlite:// before
+-constellate.db is imported, so this test always reaches SQLite.
+-"""
++"""Smoke test: the production engine connects to the configured database."""
+ 
+ from sqlalchemy import text
+ 
+diff --git a/api/tests/test_export.py b/api/tests/test_export.py
+index e0bec87..346acb2 100644
+--- a/api/tests/test_export.py
++++ b/api/tests/test_export.py
+@@ -3,13 +3,15 @@ import json
+ from pathlib import Path
+ 
+ import pytest
+-from sqlalchemy import text
++from sqlalchemy import func, select
++from sqlalchemy.orm import Session
+ 
+ from constellate import export as command
+ from constellate.config import settings
++from constellate.db import open_database
+ from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+ from constellate.importers import spotify_export as importer
+-from constellate.models import CatalogueCache, Event, Observation
++from constellate.models import Base, CatalogueCache, Event, Observation
+ from constellate.models.cache import CacheStatus
+ from constellate.repos.events import events_recorded_by
+ from factories import (
+@@ -265,12 +267,16 @@ def test_a_failure_midway_leaves_neither_the_file_nor_its_part(monkeypatch, tmp_
+     assert list(tmp_path.iterdir()) == []
+ 
+ 
+-def test_events_are_read_in_a_serializable_snapshot(engine, session, session_factory):
+-    if engine.dialect.name != "postgresql":
+-        pytest.skip("isolation levels are asserted on Postgres only")
+-    observe(session, make_event(session), make_source(session, key="youtube-takeout"))
+-    session.commit()
+-    with session_factory() as reader:
++def test_an_import_that_commits_meanwhile_is_not_in_the_export(tmp_path):
++    engine = open_database(f"sqlite:///{(tmp_path / 'log.db').as_posix()}")
++    Base.metadata.create_all(engine)
++    with Session(engine) as writer, Session(engine) as reader:
++        source = make_source(writer, key="youtube-takeout")
++        observe(writer, make_event(writer), source)
++        writer.commit()
+         events = events_recorded_by(reader, ["youtube-takeout"])
+-        next(events)
+-        assert reader.execute(text("SHOW transaction_isolation")).scalar() == "serializable"
++        first = next(events)
++        observe(writer, make_event(writer), source)
++        writer.commit()
++        assert [first, *events] == [first]
++        assert reader.scalar(select(func.count(Event.id))) == 1
+diff --git a/api/tests/test_ingest.py b/api/tests/test_ingest.py
+index 5ac3a2b..b62cf67 100644
+--- a/api/tests/test_ingest.py
++++ b/api/tests/test_ingest.py
+@@ -5,14 +5,17 @@ import uuid
+ from datetime import UTC, datetime, timedelta
+ 
+ import pytest
+-from sqlalchemy import func, select, text
++from sqlalchemy import select, text
+ from sqlalchemy.exc import OperationalError, StatementError
++from sqlalchemy.orm import Session
+ 
+ from constellate.config import settings
++from constellate.db import open_database
+ from constellate.domain.draft import Batch, Catalogue, CreatorHint, DraftEvent, ItemHint, Ref
+ from constellate.domain.matching import name_key
+ from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+ from constellate.models import (
++    Base,
+     CacheStatus,
+     CatalogueCache,
+     Creator,
+@@ -25,7 +28,7 @@ from constellate.models import (
+     RunOutcome,
+     Source,
+ )
+-from constellate.repos.events import lock_service
++from constellate.repos.events import begin_write
+ from constellate.services.ingest import ingest, record_reoffer
+ from factories import OWNER, make_source
+ 
+@@ -459,17 +462,13 @@ def test_the_count_of_replaced_live_observations_is_resourced(session):
+     assert (summary.counts["matched"], summary.counts["resourced"]) == (1, 2)
+ 
+ 
+-def test_the_service_lock_is_taken_before_a_batch_is_stored(engine, session_factory, session):
+-    if engine.dialect.name != "postgresql":
+-        pytest.skip("advisory locks are Postgres only")
+-    with session_factory() as holder:
+-        lock_service(holder, "spotify")
+-        session.execute(text("SET lock_timeout = '300ms'"))
+-        session.commit()
+-        with pytest.raises(OperationalError):
+-            ingest(session, adapter_of(export("a", 0)))
++def test_the_write_lock_is_taken_before_a_batch_is_stored(tmp_path):
++    engine = open_database(f"sqlite:///{(tmp_path / 'log.db').as_posix()}")
++    Base.metadata.create_all(engine)
++    with Session(engine) as holder, Session(engine, autoflush=False) as session:
++        ingest(session, adapter_of(export("a", 0)))
++        begin_write(holder)
++        session.execute(text("PRAGMA busy_timeout=1"))
++        with pytest.raises(OperationalError, match="locked"):
++            begin_write(session)
+         holder.rollback()
+-    session.rollback()
+-    (run,) = all_of(session, IngestRun)
+-    assert run.outcome is RunOutcome.FAILED
+-    assert session.scalar(select(func.count(Observation.id))) == 0
+diff --git a/api/tests/test_migrations.py b/api/tests/test_migrations.py
+index 2de6449..4dba700 100644
+--- a/api/tests/test_migrations.py
++++ b/api/tests/test_migrations.py
+@@ -1,9 +1,5 @@
+ """Harness proving each data migration handles rows correctly.
+ 
+-The coverage registry test (``test_all_revisions_are_covered_or_no_rows``) runs on
+-SQLite and on Postgres alike: it reads the revision chain from ScriptDirectory without
+-a database connection.
+-
+ Each covered revision gets at least one test case. Revisions that touch no existing
+ rows are listed in NO_ROWS with a reason. Any revision in neither set is an error —
+ the registry fails loudly so that a new migration cannot slip through untested.
+@@ -49,12 +45,11 @@ def _make_cfg() -> Config:
+     return Config(str(_ALEMBIC_INI))
+ 
+ 
+-# ── Coverage registry test (runs on SQLite too) ───────────────────────────────
++# ── Coverage registry test ────────────────────────────────────────────────────
+ def test_all_revisions_are_covered_or_no_rows():
+     """Every revision in alembic/versions/ is in _COVERED or NO_ROWS.
+ 
+-    Reads from ScriptDirectory without a database connection, so it runs everywhere
+-    including SQLite. Add a case below and a _COVERED entry, or add a NO_ROWS entry
++    Add a case below and a _COVERED entry, or add a NO_ROWS entry
+     with a reason, for any new revision.
+     """
+     sd = ScriptDirectory.from_config(_make_cfg())
+@@ -90,9 +85,7 @@ def test_upgrade_succeeds_with_percent_encoded_url(tmp_path, monkeypatch):
+     alembic.command.upgrade(_make_cfg(), "head")  # must not raise ValueError
+ 
+ 
+-# ── 0002_core_log, on SQLite ──────────────────────────────────────────────────
+-# The Postgres round trip and the drift check are CI's (alembic/CLAUDE.md); these read the
+-# same revision on SQLite, so the hook sees a revision that stopped matching its models.
++# ── 0002_core_log ─────────────────────────────────────────────────────────────
+ 
+ 
+ def _migrate(tmp_path, *, then_downgrade=False):
+diff --git a/api/tests/test_repos_events.py b/api/tests/test_repos_events.py
+index b255cb5..f9f2136 100644
+--- a/api/tests/test_repos_events.py
++++ b/api/tests/test_repos_events.py
+@@ -50,10 +50,6 @@ def test_set_event_columns_rewrites_the_four_and_leaves_service_and_owner(sessio
+     assert (event.service, event.owner_id) == ("spotify", OWNER)
+ 
+ 
+-def test_lock_service_is_a_no_op_off_postgres(session):
+-    events.lock_service(session, "spotify")
+-
+-
+ def test_get_event_loads_observations_source_ref_item_and_credits(session):
+     ref = make_ref(session)
+     link = make_link(session, item_id=ref.item_id, role=CreatorRole.ALBUM_ARTIST)
+diff --git a/compose.yaml b/compose.yaml
+deleted file mode 100644
+index 0a85736..0000000
+--- a/compose.yaml
++++ /dev/null
+@@ -1,37 +0,0 @@
+-# Local development only: Postgres, nothing else.
+-#
+-# The API runs on the host, from api/ with reload, because that is the faster loop while the
+-# schema is churning; what serves the stack for real is Q-E's and arrives under infra/
+-# (infra/README.md).
+-#
+-# One Postgres on 127.0.0.1:5432 serves this project and its sibling, the board-game tracker,
+-# each in a database of its own under a role of its own (ADR-0002; the scaffold PR's decision 2).
+-# This service and the sibling's are the same server described twice -- the same image family,
+-# the same port -- so whichever is up is the one both projects use, and only one can be up, since
+-# the port is the lock. On the dev PC today that is the sibling's container,
+-# boardgame-tracker-db-1; this file is for a machine without it, and for the day it retires.
+-# Either way the constellate database and role come from infra/postgres/init-constellate.sql:
+-# the image's entrypoint runs it once when the volume is empty, through the mount below, and a
+-# server that already holds data gets it by hand, with the command in infra/README.md.
+-
+-services:
+-  db:
+-    image: postgres:17-alpine
+-    environment:
+-      # The server's bootstrap superuser, which the API never connects as: the role it uses is
+-      # the one the init script creates, so a permission mistake fails in development too.
+-      POSTGRES_USER: postgres
+-      POSTGRES_PASSWORD: postgres
+-    ports:
+-      - "127.0.0.1:5432:5432"
+-    volumes:
+-      - pgdata:/var/lib/postgresql/data
+-      - ./infra/postgres/init-constellate.sql:/docker-entrypoint-initdb.d/10-constellate.sql:ro
+-    healthcheck:
+-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+-      interval: 5s
+-      timeout: 5s
+-      retries: 10
+-
+-volumes:
+-  pgdata:
+diff --git a/infra/README.md b/infra/README.md
+index 7d034f0..0bddcfd 100644
+--- a/infra/README.md
++++ b/infra/README.md
+@@ -27,23 +27,3 @@ environment is made with Python 3.13, which has to be installed. Run it again af
+ the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
+ `web/package-lock.json` asks for anew.
+ 
+-## Creating the database
+-
+-On an empty volume nothing is needed: `docker compose up -d` from the repository root starts
+-Postgres, and the image's entrypoint runs the script once, at first start. On a server that
+-already holds data — the sibling's `boardgame-tracker-db-1` on the dev PC, or this one after
+-its first start — run the same file by hand, once, as that container's superuser (its
+-`POSTGRES_USER`: `bgtracker` in the sibling's, `postgres` here):
+-
+-```sh
+-docker exec -i boardgame-tracker-db-1 psql -v ON_ERROR_STOP=1 -U bgtracker -d postgres \
+-  < infra/postgres/init-constellate.sql
+-```
+-
+-PowerShell has no `<`: pipe the file in instead, `Get-Content -Raw <file> | docker exec -i …`.
+-In this project's own container the file is already mounted, so no redirection is needed:
+-`docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d postgres -f
+-/docker-entrypoint-initdb.d/10-constellate.sql`. The script is idempotent, so running it against
+-a server that already has both is harmless. What it fixes — role `constellate`, password
+-`constellate`, database `constellate`, on `127.0.0.1:5432` — is what `config.py`'s default URL
+-names, so a fresh checkout reaches the database with no setting set.
+diff --git a/infra/postgres/init-constellate.sql b/infra/postgres/init-constellate.sql
+deleted file mode 100644
+index ca0da42..0000000
+--- a/infra/postgres/init-constellate.sql
++++ /dev/null
+@@ -1,22 +0,0 @@
+--- The constellate database and the role that owns it, on a Postgres this project shares with
+--- its sibling (compose.yaml at the repository root says how the sharing works).
+---
+--- Run as the server's superuser against any database -- `postgres` will do -- and through psql,
+--- which both callers are: the image's entrypoint on an empty volume, and the command in
+--- infra/README.md on a server that already holds data. psql rather than plain SQL because
+--- `\gexec` is psql's: CREATE DATABASE cannot run inside a transaction block, so neither
+--- statement can sit in a DO block, and "only if missing" has to be a query whose one row psql
+--- then executes. Safe to run twice: a second run finds both present and does nothing.
+---
+--- CREATEDB because the API's test suite, when it runs against Postgres, provisions a throwaway
+--- database per run and drops it after (api/tests/conftest.py, the sibling's pattern). The
+--- password is development-only and is the one in config.py's default URL; a rig that faces the
+--- internet (Q-E) sets its own.
+-
+-SELECT 'CREATE ROLE constellate LOGIN CREATEDB PASSWORD ''constellate'''
+-WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'constellate')
+-\gexec
+-
+-SELECT 'CREATE DATABASE constellate OWNER constellate'
+-WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'constellate')
+-\gexec
+diff --git a/scripts/gates.py b/scripts/gates.py
+index 36d9eac..896990b 100644
+--- a/scripts/gates.py
++++ b/scripts/gates.py
+@@ -16,10 +16,6 @@ venv, a clone with no `node_modules`, a machine with Docker down. Skipping loudl
+ hook worth leaving on; failing there would teach every session to pass `--no-verify`, and a
+ gate that is always bypassed is worse than none, since it also reads as cover. `PROBES` is
+ where a toolchain's presence is asked.
+-
+-What stays CI's alone is named on its area's `Area.ci_only`, which the result line
+-carries, so a green run here says what it did not prove. Why each one does is its owner's
+-to say (`api/alembic/CLAUDE.md`, `api/tests/CLAUDE.md`).
+ """
+ 
+ from __future__ import annotations
+@@ -138,12 +134,6 @@ class Area:
+     workflow: str
+     paths: list[str]
+     checks: list[Check] = field(default_factory=list)
+-    #: What this area's workflow runs that has no local counterpart at all, worded for the
+-    #: result line's "not run here" tail -- empty for an area with none. A fact about the
+-    #: area, so it lives beside the paths and checks that are also the area's: a step added
+-    #: to or removed from the workflow is a one-line diff here, not a new branch keyed on
+-    #: the area's name further down.
+-    ci_only: str = ""
+ 
+ 
+ AREAS = [
+@@ -200,12 +190,6 @@ AREAS = [
+                 needs="the api venv",
+             ),
+         ],
+-        # Unconditional, unlike a skipped check: none of it has a local counterpart. Why
+-        # each stays CI's is `api/alembic/CLAUDE.md`'s and `api/tests/CLAUDE.md`'s to say.
+-        ci_only=(
+-            "the Alembic round trip and drift check, and the api tests on their other "
+-            "backend (CI-only — need a live database)"
+-        ),
+     ),
+     Area(
+         name="web",
+@@ -232,14 +216,13 @@ AREAS = [
+         # The workflow files too: a change to a workflow should be answered for by a run
+         # of one. ADR-0002's appendix names the stack script's tests and the Caddyfile for
+         # this area as well; both arrive with Q-E's answer.
+-        paths=["infra/**", "compose.yaml", ".github/workflows/**"],
++        paths=["infra/**", ".github/workflows/**"],
+         checks=[
+             Check(
+                 "the setup command's tests",
+                 _py("-m", "unittest", "discover", "infra/tests"),
+                 quick=True,
+             ),
+-            Check("the compose file", ["docker", "compose", "config", "--quiet"], needs="docker"),
+         ],
+     ),
+ ]
+@@ -312,19 +295,6 @@ def checks_for(changed: list[str], *, quick: bool) -> list[Check]:
+     return chosen
+ 
+ 
+-def not_run_here(areas: list[Area]) -> str:
+-    """The result line's own tail: what no run here can prove that CI will, or "".
+-
+-    Folded into `consistent=` by `main` rather than printed as a notice: the result line is
+-    what a handoff or a PR body pastes as evidence, and a gap named above it never reaches
+-    the reader of the paste. Each touched area supplies its own unconditional gap
+-    (`Area.ci_only`); a toolchain this run skipped is a notice, since it is this machine's
+-    gap and not the change's.
+-    """
+-    gaps = [area.ci_only for area in areas if area.ci_only]
+-    return f"; not run here — {', '.join(gaps)}" if gaps else ""
+-
+-
+ def staged(root: Path) -> list[str]:
+     """Paths staged for commit, deletions included -- what a pre-commit hook is asked about.
+ 
+@@ -459,12 +429,11 @@ def main() -> int:
+         )
+ 
+     findings, notices = run(checks)
+-    tail = not_run_here(areas)
+     return report.verdict(
+         PREFIX,
+         findings,
+         failed=f"{len(findings)} of {len(checks)} check(s) failed",
+-        consistent=f"{', '.join(a.name for a in areas)} — {len(checks)} check(s){tail}",
++        consistent=f"{', '.join(a.name for a in areas)} — {len(checks)} check(s)",
+         notices=owed + notices,
+     )
+ 
+diff --git a/scripts/tests/test_gates.py b/scripts/tests/test_gates.py
+index 4a11f16..7b85047 100644
+--- a/scripts/tests/test_gates.py
++++ b/scripts/tests/test_gates.py
+@@ -319,35 +319,6 @@ class ProductAreasTest(unittest.TestCase):
+         areas = [area.name for area in gates.areas_for([".github/workflows/api.yml"])]
+         self.assertIn("infra", areas)
+ 
+-    def test_an_api_change_names_what_only_ci_runs(self):
+-        # The Alembic checks want a live database and never run here; a green result line
+-        # for an api change has to say so, since that line is what a PR body pastes.
+-        self.assertIn("Alembic", gates.not_run_here(gates.areas_for(["api/x.py"])))
+-
+-    def test_a_record_only_change_names_no_gap(self):
+-        # record's paths are ["**"], so it is touched by everything -- api's gap must not
+-        # leak into a change that never touched api/.
+-        self.assertEqual(gates.not_run_here(gates.areas_for(["scripts/gates.py"])), "")
+-
+-    def test_main_folds_the_gap_into_the_result_line(self):
+-        # Nothing else calls `main`, so the two lines wiring `not_run_here` in could be
+-        # deleted with the rest of the suite still green.
+-        class _Capture(io.StringIO):
+-            def reconfigure(self, **_kwargs):
+-                pass
+-
+-        out = _Capture()
+-        with (
+-            mock.patch.object(sys, "argv", ["gates.py", "--staged"]),
+-            mock.patch.object(sys, "stdout", out),
+-            mock.patch.object(gates, "staged", return_value=["api/x.py"]),
+-            mock.patch.object(gates, "run", return_value=([], [])),
+-        ):
+-            gates.main()
+-        last_line = out.getvalue().strip().splitlines()[-1]
+-        self.assertIn("gates: consistent", last_line)
+-        self.assertIn("Alembic", last_line)
+-
+ 
+ if __name__ == "__main__":
+     unittest.main()

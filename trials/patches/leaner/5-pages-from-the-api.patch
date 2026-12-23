@@ -1,0 +1,399 @@
+diff --git a/api/src/constellate/api/pages/_nav.html b/api/src/constellate/api/pages/_nav.html
+new file mode 100644
+index 0000000..cddcf9f
+--- /dev/null
++++ b/api/src/constellate/api/pages/_nav.html
+@@ -0,0 +1,4 @@
++<nav>
++  <a href="/">Collection</a> <a href="/choose">Choose</a> <a href="/add">Add</a>
++  <form method="post" action="/sign-out"><button>Sign out</button></form>
++</nav>
+diff --git a/api/src/constellate/api/pages/base.html b/api/src/constellate/api/pages/base.html
+new file mode 100644
+index 0000000..25bcc60
+--- /dev/null
++++ b/api/src/constellate/api/pages/base.html
+@@ -0,0 +1,22 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
++    <title>Constellate</title>
++    <style>
++      :root { color-scheme: light dark; font: 1rem/1.5 system-ui; }
++      body { margin: 0 auto; max-width: 40rem; padding: 0.75rem; }
++      nav, form.search { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
++      input, textarea, button, select { font: inherit; padding: 0.6rem; box-sizing: border-box; }
++      form.entry { display: grid; gap: 0.5rem; }
++      form.entry :is(input, textarea) { width: 100%; }
++      li { padding: 0.6rem 0; border-top: 1px solid #8884; list-style: none; }
++      ul { padding: 0; } p { margin: 0.25rem 0; white-space: pre-line; } small { opacity: 0.7; }
++    </style>
++  </head>
++  <body>
++    ${self.body()}
++  </body>
++</html>
+diff --git a/api/src/constellate/api/pages/choose.html b/api/src/constellate/api/pages/choose.html
+new file mode 100644
+index 0000000..18510e6
+--- /dev/null
++++ b/api/src/constellate/api/pages/choose.html
+@@ -0,0 +1,20 @@
++<%inherit file="base.html" />
++<%include file="_nav.html" />
++<%! from urllib.parse import urlencode %>
++<form class="search">
++  <input name="text" type="search" value="${text}" placeholder="Name" aria-label="Name" />
++  <input name="year" inputmode="numeric" size="4" value="${year}" placeholder="Year" aria-label="Year" />
++  <button>Search</button>
++</form>
++<ul>
++  % for r in rows:
++<%
++    channel = f"https://www.youtube.com/channel/{r['channel_id']}" if r["channel_id"] else ""
++    add = "/add?" + urlencode({"title": r["name"], "url": channel, "kind": "channel" if channel else "artist"})
++%>
++  <li>
++    <a href="${add}"><strong>${r["name"]}</strong></a> ${"(picked)" if r["picked"] else ""}
++    <small>${r["plays"]} plays, ${r["titles"]} titles, ${r["first_at"].year} to ${r["last_at"].year}</small>
++  </li>
++  % endfor
++</ul>
+diff --git a/api/src/constellate/api/pages/collection.html b/api/src/constellate/api/pages/collection.html
+new file mode 100644
+index 0000000..1a12924
+--- /dev/null
++++ b/api/src/constellate/api/pages/collection.html
+@@ -0,0 +1,17 @@
++<%inherit file="base.html" />
++<%include file="_nav.html" />
++<form class="search">
++  <input name="text" type="search" value="${text}" placeholder="Name, maker or your words" aria-label="Search" />
++  <button>Search</button>
++</form>
++<ul>
++  % for e in entries:
++  <li>
++    <a href="/entry/${e.id}"><strong>${e.name}</strong></a> <small>${e.kind}${f", {e.by}" if e.by else ""}</small>
++    <p>${e.text}</p>
++  </li>
++  % endfor
++</ul>
++% if not entries:
++<p>Nothing here yet.</p>
++% endif
+diff --git a/api/src/constellate/api/pages/entry.html b/api/src/constellate/api/pages/entry.html
+new file mode 100644
+index 0000000..e35ca4f
+--- /dev/null
++++ b/api/src/constellate/api/pages/entry.html
+@@ -0,0 +1,24 @@
++<%inherit file="base.html" />
++<%include file="_nav.html" />
++% if error:
++<p role="alert">${error}</p>
++% endif
++<form method="post" class="entry" action="${f"/entry/{entry_id}" if entry_id else "/add"}">
++  <label>Name <input name="name" value="${name}" required maxlength="500" /></label>
++  <label>What you want to remember <textarea name="text" rows="8">${text}</textarea></label>
++  <label>By <input name="by" value="${by}" maxlength="300" /></label>
++  <label>What it is <input name="kind" value="${kind}" maxlength="20" list="kinds" /></label>
++  <datalist id="kinds">
++    % for k in ("artist", "channel", "video", "song", "album", "page"):
++    <option value="${k}"></option>
++    % endfor
++  </datalist>
++  <label>Addresses, one per line <textarea name="links" rows="3">${"\n".join(links)}</textarea></label>
++  <button>Save</button>
++  % if entry_id:
++  <button name="remove" value="1">Remove</button>
++  % endif
++</form>
++% for link in links:
++<p><a href="${link}" rel="noreferrer">${link}</a></p>
++% endfor
+diff --git a/api/src/constellate/api/pages/sign_in.html b/api/src/constellate/api/pages/sign_in.html
+new file mode 100644
+index 0000000..216ab81
+--- /dev/null
++++ b/api/src/constellate/api/pages/sign_in.html
+@@ -0,0 +1,11 @@
++<%inherit file="base.html" />
++<h1>Constellate</h1>
++% if wrong:
++<p role="alert">That password was not accepted</p>
++% endif
++<form method="post" action="/sign-in" class="entry">
++  <input type="hidden" name="next" value="${next}" />
++  <label for="password">Password</label>
++  <input id="password" name="password" type="password" autocomplete="current-password" autofocus required />
++  <button>Sign in</button>
++</form>
+diff --git a/api/src/constellate/api/site.py b/api/src/constellate/api/site.py
+new file mode 100644
+index 0000000..fe1aad8
+--- /dev/null
++++ b/api/src/constellate/api/site.py
+@@ -0,0 +1,153 @@
++"""The site: plain pages over the services, made for a phone, with no second program to build."""
++
++import datetime as dt
++import uuid
++from pathlib import Path
++from typing import Annotated
++from urllib.parse import parse_qsl, quote
++
++from fastapi import APIRouter, Depends, HTTPException, Request
++from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
++from mako.lookup import TemplateLookup
++
++from constellate.api.deps import COOKIE_NAME, SessionDep
++from constellate.config import settings
++from constellate.domain.links import address, read_link
++from constellate.repos import candidates, entries
++from constellate.services import auth
++from constellate.services import entries as service
++from constellate.services.errors import Conflict, Malformed, Unauthenticated
++
++_HERE = Path(__file__).parent / "pages"
++_PAGES = TemplateLookup([_HERE], default_filters=["h"], input_encoding="utf-8")
++_LONGEST = {"name": 500, "by": 300, "kind": 20, "text": 100_000}
++
++
++def _page(template: str, status: int = 200, /, **values: object) -> HTMLResponse:
++    return HTMLResponse(_PAGES.get_template(template).render(**values), status_code=status)
++
++
++def _go(path: str) -> RedirectResponse:
++    return RedirectResponse(path, status_code=303)
++
++
++async def _form(request: Request) -> dict[str, str]:
++    return dict(parse_qsl((await request.body()).decode(), keep_blank_values=True))
++
++
++def _signed_in(request: Request, session: SessionDep) -> None:
++    """Send a visitor without a session to sign in, and back to the page they asked for."""
++    try:
++        auth.authenticate(session, request.cookies.get(COOKIE_NAME), now=dt.datetime.now(dt.UTC))
++    except Unauthenticated:
++        back = quote(f"{request.url.path}?{request.url.query}")
++        raise HTTPException(303, headers={"Location": f"/sign-in?next={back}"}) from None
++
++
++Form = Annotated[dict[str, str], Depends(_form)]
++public = APIRouter(include_in_schema=False)
++site = APIRouter(include_in_schema=False, dependencies=[Depends(_signed_in)])
++
++
++@public.get("/site.webmanifest")
++def manifest() -> Response:
++    """What a phone reads to install the site and to offer it in the Share menu."""
++    params = {name: name for name in ("title", "text", "url")}
++    share = {"action": "/add", "method": "GET", "params": params}
++    look = {"name": "Constellate", "start_url": "/", "display": "standalone", "icons": []}
++    return JSONResponse({**look, "share_target": share})
++
++
++@public.get("/sign-in")
++def sign_in_page(next: str = "/") -> Response:
++    """The one page a stranger sees."""
++    return _page("sign_in.html", next=next, wrong=False)
++
++
++@public.post("/sign-in")
++def sign_in(form: Form, session: SessionDep) -> Response:
++    """Exchange the password for a session cookie, and go where the owner was going."""
++    now, back = dt.datetime.now(dt.UTC), form.get("next", "/")
++    try:
++        token, ends = auth.sign_in(session, form.get("password", "")[:1024], now=now)
++    except Unauthenticated:
++        return _page("sign_in.html", 401, next=back, wrong=True)
++    answer = _go(back if back.startswith("/") and not back.startswith(("//", "/\\")) else "/")
++    flags = {"httponly": True, "samesite": "lax", "secure": settings.cookie_secure}
++    answer.set_cookie(COOKIE_NAME, token, int((ends - now).total_seconds()), **flags)
++    return answer
++
++
++@site.post("/sign-out")
++def sign_out(request: Request, session: SessionDep) -> Response:
++    """End this session."""
++    row = auth.authenticate(session, request.cookies.get(COOKIE_NAME), now=dt.datetime.now(dt.UTC))
++    auth.revoke_session(session, row.id)
++    return _go("/sign-in")
++
++
++@site.get("/")
++def collection(session: SessionDep, text: str = "", kind: str = "") -> Response:
++    """The collection, the newest first."""
++    found = entries.find(session, text=text or None, kind=kind or None, limit=200, offset=0)
++    return _page("collection.html", entries=found, text=text, kind=kind)
++
++
++@site.get("/add")
++def add_page(
++    session: SessionDep, title: str = "", text: str = "", url: str = "", kind: str = ""
++) -> Response:
++    """The form for a new entry, filled from what was shared; an address already there opens."""
++    read = read_link(f"{url} {text}")
++    if read and (known := entries.owner_of(session, read[0], read[1])):
++        return _go(f"/entry/{known}")
++    new = {"name": title, "kind": kind or (read[2] if read else ""), "by": "", "text": ""}
++    links = [address(read[0], read[1])] if read else []
++    return _page("entry.html", entry_id=None, links=links, error="", **new)
++
++
++@site.get("/entry/{entry_id}")
++def entry_page(entry_id: uuid.UUID, session: SessionDep) -> Response:
++    """One entry, open to change."""
++    e = service.get(session, entry_id)
++    links = [address(link.namespace, link.value) for link in e.links]
++    said = {"name": e.name, "kind": e.kind, "by": e.by or "", "text": e.text}
++    return _page("entry.html", entry_id=e.id, links=links, error="", **said)
++
++
++def _save(session: SessionDep, entry_id: uuid.UUID | None, form: dict[str, str]) -> Response:
++    links = form.get("links", "").split()
++    kept = {field: form.get(field, "")[:most].strip() for field, most in _LONGEST.items()}
++    try:
++        if not kept["name"]:
++            raise Malformed("An entry needs a name")
++        given = {**kept, "by": kept["by"] or None, "kind": kept["kind"] or None}
++        service.save(session, entry_id, links=links, **given)
++    except (Conflict, Malformed) as error:
++        return _page("entry.html", 422, entry_id=entry_id, links=links, error=str(error), **kept)
++    return _go("/")
++
++
++@site.post("/add")
++def add(form: Form, session: SessionDep) -> Response:
++    """Store a new entry, or show the form again with what is wrong."""
++    return _save(session, None, form)
++
++
++@site.post("/entry/{entry_id}")
++def change(entry_id: uuid.UUID, form: Form, session: SessionDep) -> Response:
++    """Store the changed entry, or remove it."""
++    if "remove" in form:
++        service.remove(session, entry_id)
++        return _go("/")
++    return _save(session, entry_id, form)
++
++
++@site.get("/choose")
++def choose(session: SessionDep, text: str = "", year: str = "", service: str = "") -> Response:
++    """Artists and channels of the history files, most played first, each a tap from the form."""
++    wanted = int(year) if year.isdecimal() else None
++    rows = candidates.creators(
++        session, service=service or None, year=wanted, text=text or None, limit=200, offset=0
++    )
++    return _page("choose.html", rows=rows, text=text, year=year, service=service)
+diff --git a/api/src/constellate/main.py b/api/src/constellate/main.py
+index 134c7de..ff225f2 100644
+--- a/api/src/constellate/main.py
++++ b/api/src/constellate/main.py
+@@ -8,7 +8,7 @@ the data through this application's endpoints on equal terms; no client gets pri
+ 
+ from fastapi import APIRouter, Depends, FastAPI
+ 
+-from constellate.api import errors, request_id
++from constellate.api import errors, request_id, site
+ from constellate.api.deps import require_session
+ from constellate.api.routers import auth, candidates, entries, health
+ from constellate.logging_config import configure_logging
+@@ -44,3 +44,5 @@ protected.include_router(auth.router)
+ protected.include_router(candidates.router)
+ protected.include_router(entries.router)
+ app.include_router(protected)
++app.include_router(site.public)
++app.include_router(site.site)
+diff --git a/api/tests/test_site.py b/api/tests/test_site.py
+new file mode 100644
+index 0000000..ccd42b8
+--- /dev/null
++++ b/api/tests/test_site.py
+@@ -0,0 +1,81 @@
++"""The site as the owner uses it on the phone: share, write, find, choose."""
++
++from pathlib import Path
++from urllib.parse import urlencode
++
++import pytest
++from pydantic import SecretStr
++
++from constellate import history
++from constellate.config import settings
++from constellate.services import auth
++from factories import OWNER, make_entry
++
++ARTIST = "https://open.spotify.com/artist/4AbC"
++HISTORY = Path(__file__).parent / "fixtures/youtube_takeout"
++
++
++@pytest.fixture
++def phone(client):
++    client.follow_redirects = False
++    return client
++
++
++def post(client, path, **form):
++    return client.post(path, content=urlencode(form))
++
++
++def test_what_the_phone_shares_fills_the_form_and_is_stored_with_the_owners_words(phone):
++    form = phone.get("/add", params={"title": "Some & One", "text": f"Listen: {ARTIST}?si=x"}).text
++    assert 'value="Some &amp; One"' in form and ARTIST in form and 'value="artist"' in form
++    saved = post(phone, "/add", name="Some & One", links=ARTIST, text="Small <club>", kind="artist")
++    assert (saved.status_code, saved.headers["location"]) == (303, "/")
++    page = phone.get("/", params={"text": "small"}).text
++    assert "Some &amp; One" in page and "Small &lt;club&gt;" in page
++
++
++def test_sharing_what_is_there_already_opens_it(phone):
++    post(phone, "/add", name="Someone", links=ARTIST)
++    assert phone.get("/add", params={"url": ARTIST}).headers["location"].startswith("/entry/")
++
++
++def test_a_second_address_and_a_removal(phone, session):
++    entry = make_entry(session, links=[("spotify:artist", "4AbC")])
++    session.commit()
++    post(phone, f"/entry/{entry.id}", name="A", links=f"{ARTIST}\nhttps://youtube.com/@a")
++    assert "youtube.com/@a" in phone.get(f"/entry/{entry.id}").text
++    post(phone, f"/entry/{entry.id}", remove="1")
++    assert "Nothing here yet" in phone.get("/").text
++
++
++def test_what_is_wrong_is_said_and_nothing_typed_is_lost(phone):
++    answer = post(phone, "/add", name="No address", text="My words", links="")
++    assert answer.status_code == 422 and "My words" in answer.text and 'role="alert"' in answer.text
++
++
++def test_a_channel_of_the_history_file_is_one_tap_from_the_form(
++    phone, session_factory, monkeypatch
++):
++    monkeypatch.setattr(history, "SessionLocal", session_factory)
++    history.main([str(HISTORY)])
++    page = phone.get("/choose").text
++    assert "Invented Channel" in page and "channel%2FUC" in page
++
++
++def test_a_stranger_is_sent_to_sign_in_and_back(anon_client, monkeypatch):
++    monkeypatch.setattr(settings, "owner_id", OWNER)
++    monkeypatch.setattr(settings, "password_hash", SecretStr(auth.hash_password("pw")))
++    monkeypatch.setattr(settings, "cookie_secure", False)
++    anon_client.follow_redirects = False
++    sent = anon_client.get("/add", params={"url": ARTIST}).headers["location"]
++    assert sent.startswith("/sign-in?next=/add%3Furl%3D")
++    assert post(anon_client, "/sign-in", password="no").status_code == 401
++    back = post(anon_client, "/sign-in", password="pw", next="/add?url=x")
++    assert (back.status_code, back.headers["location"]) == (303, "/add?url=x")
++    away = post(anon_client, "/sign-in", password="pw", next="//evil.example")
++    assert away.headers["location"] == "/"
++    assert anon_client.get("/").status_code == 200
++
++
++def test_the_manifest_offers_the_site_in_the_share_menu(anon_client):
++    assert anon_client.get("/site.webmanifest").json()["share_target"]["action"] == "/add"

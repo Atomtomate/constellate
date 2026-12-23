@@ -1,0 +1,10 @@
+500000 plays in the file
+-- local day the tests' own function
+      27 ms  timeline, newest 50 (50 rows)
+      25 ms  timeline of one creator, newest 50 (50 rows)
+      72 ms  by day, last 30 days (31 rows)
+     676 ms  by week, last year (53 rows)
+    6096 ms  by month, ten years (120 rows)
+     749 ms  top 50 creators, last year (50 rows)
+    3020 ms  top 50 creators, all time (50 rows)
+    2360 ms  top 50 items, all time (50 rows)

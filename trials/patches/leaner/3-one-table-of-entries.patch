@@ -1,0 +1,1556 @@
+diff --git a/api/alembic/versions/0001_start.py b/api/alembic/versions/0001_start.py
+index 18cf7ea..ae7240e 100644
+--- a/api/alembic/versions/0001_start.py
++++ b/api/alembic/versions/0001_start.py
+@@ -2,14 +2,13 @@
+ 
+ Revision ID: 0001
+ Revises:
+-Create Date: 2026-12-23 14:51:56.473193
++Create Date: 2026-12-23 15:14:07.975467
+ """
+ 
+ from collections.abc import Sequence
+ 
+ import sqlalchemy as sa
+ from alembic import op
+-from sqlalchemy.dialects import postgresql
+ 
+ revision: str = "0001"
+ down_revision: str | None = None
+@@ -41,20 +40,7 @@ def upgrade() -> None:
+         sa.Column("value", sa.String(), nullable=False),
+         sa.Column("year", sa.Integer(), nullable=False),
+         sa.Column("service", sa.String(), nullable=False),
+-        sa.Column(
+-            "kind",
+-            sa.Enum(
+-                "track",
+-                "episode",
+-                "chapter",
+-                "video",
+-                name="kind",
+-                native_enum=False,
+-                create_constraint=True,
+-                length=None,
+-            ),
+-            nullable=False,
+-        ),
++        sa.Column("kind", sa.String(), nullable=False),
+         sa.Column("title", sa.String(length=500), nullable=False),
+         sa.Column("creator", sa.String(length=300), nullable=True),
+         sa.Column("creator_id", sa.String(), nullable=True),
+@@ -66,56 +52,11 @@ def upgrade() -> None:
+     )
+     op.create_index(op.f("ix_candidate_service"), "candidate", ["service"], unique=False)
+     op.create_table(
+-        "creator",
+-        sa.Column("service", sa.String(), nullable=False),
+-        sa.Column(
+-            "kind",
+-            sa.Enum(
+-                "artist",
+-                "channel",
+-                "show",
+-                name="kind",
+-                native_enum=False,
+-                create_constraint=True,
+-                length=None,
+-            ),
+-            nullable=False,
+-        ),
+-        sa.Column("name", sa.String(length=300), nullable=False),
+-        sa.Column("id", sa.Uuid(), nullable=False),
+-        sa.Column(
+-            "created_at",
+-            sa.DateTime(timezone=True),
+-            server_default=sa.func.now(),
+-            nullable=False,
+-        ),
+-        sa.PrimaryKeyConstraint("id", name=op.f("pk_creator")),
+-    )
+-    op.create_table(
+-        "item",
+-        sa.Column("service", sa.String(), nullable=False),
+-        sa.Column(
+-            "kind",
+-            sa.Enum(
+-                "track",
+-                "episode",
+-                "chapter",
+-                "video",
+-                name="kind",
+-                native_enum=False,
+-                create_constraint=True,
+-                length=None,
+-            ),
+-            nullable=False,
+-        ),
+-        sa.Column("title", sa.String(length=500), nullable=False),
+-        sa.Column(
+-            "detail",
+-            sa.JSON(none_as_null=True).with_variant(
+-                postgresql.JSONB(none_as_null=True), "postgresql"
+-            ),
+-            nullable=False,
+-        ),
++        "entry",
++        sa.Column("kind", sa.String(length=20), nullable=False),
++        sa.Column("name", sa.String(length=500), nullable=False),
++        sa.Column("by", sa.String(length=300), nullable=True),
++        sa.Column("text", sa.Text(), nullable=False),
+         sa.Column("id", sa.Uuid(), nullable=False),
+         sa.Column(
+             "created_at",
+@@ -123,83 +64,30 @@ def upgrade() -> None:
+             server_default=sa.func.now(),
+             nullable=False,
+         ),
+-        sa.PrimaryKeyConstraint("id", name=op.f("pk_item")),
++        sa.PrimaryKeyConstraint("id", name=op.f("pk_entry")),
+     )
+     op.create_table(
+-        "creator_ref",
++        "entry_link",
+         sa.Column("namespace", sa.String(), nullable=False),
+         sa.Column("value", sa.String(), nullable=False),
+-        sa.Column("creator_id", sa.Uuid(), nullable=False),
++        sa.Column("entry_id", sa.Uuid(), nullable=False),
+         sa.ForeignKeyConstraint(
+-            ["creator_id"],
+-            ["creator.id"],
+-            name=op.f("fk_creator_ref_creator_id_creator"),
++            ["entry_id"],
++            ["entry.id"],
++            name=op.f("fk_entry_link_entry_id_entry"),
+             ondelete="CASCADE",
+         ),
+-        sa.PrimaryKeyConstraint("namespace", "value", name=op.f("pk_creator_ref")),
+-    )
+-    op.create_table(
+-        "item_creator",
+-        sa.Column("item_id", sa.Uuid(), nullable=False),
+-        sa.Column("creator_id", sa.Uuid(), nullable=False),
+-        sa.Column(
+-            "role",
+-            sa.Enum(
+-                "artist",
+-                "album-artist",
+-                "channel",
+-                "show",
+-                name="role",
+-                native_enum=False,
+-                create_constraint=True,
+-                length=None,
+-            ),
+-            nullable=False,
+-        ),
+-        sa.Column("position", sa.Integer(), nullable=False),
+-        sa.ForeignKeyConstraint(
+-            ["creator_id"],
+-            ["creator.id"],
+-            name=op.f("fk_item_creator_creator_id_creator"),
+-            ondelete="CASCADE",
+-        ),
+-        sa.ForeignKeyConstraint(
+-            ["item_id"], ["item.id"], name=op.f("fk_item_creator_item_id_item"), ondelete="CASCADE"
+-        ),
+-        sa.PrimaryKeyConstraint("item_id", "creator_id", "role", name=op.f("pk_item_creator")),
+-    )
+-    op.create_index("ix_item_creator_creator_id", "item_creator", ["creator_id"], unique=False)
+-    op.create_table(
+-        "item_ref",
+-        sa.Column("item_id", sa.Uuid(), nullable=False),
+-        sa.Column("namespace", sa.String(), nullable=False),
+-        sa.Column("value", sa.String(), nullable=False),
+-        sa.Column("id", sa.Uuid(), nullable=False),
+-        sa.Column(
+-            "created_at",
+-            sa.DateTime(timezone=True),
+-            server_default=sa.func.now(),
+-            nullable=False,
+-        ),
+-        sa.ForeignKeyConstraint(
+-            ["item_id"], ["item.id"], name=op.f("fk_item_ref_item_id_item"), ondelete="CASCADE"
+-        ),
+-        sa.PrimaryKeyConstraint("id", name=op.f("pk_item_ref")),
+-        sa.UniqueConstraint("namespace", "value", name=op.f("uq_item_ref_namespace_value")),
++        sa.PrimaryKeyConstraint("namespace", "value", name=op.f("pk_entry_link")),
+     )
+-    op.create_index(op.f("ix_item_ref_item_id"), "item_ref", ["item_id"], unique=False)
++    op.create_index(op.f("ix_entry_link_entry_id"), "entry_link", ["entry_id"], unique=False)
+     # ### end Alembic commands ###
+ 
+ 
+ def downgrade() -> None:
+     # ### commands auto generated by Alembic - please adjust! ###
+-    op.drop_index(op.f("ix_item_ref_item_id"), table_name="item_ref")
+-    op.drop_table("item_ref")
+-    op.drop_index("ix_item_creator_creator_id", table_name="item_creator")
+-    op.drop_table("item_creator")
+-    op.drop_table("creator_ref")
+-    op.drop_table("item")
+-    op.drop_table("creator")
++    op.drop_index(op.f("ix_entry_link_entry_id"), table_name="entry_link")
++    op.drop_table("entry_link")
++    op.drop_table("entry")
+     op.drop_index(op.f("ix_candidate_service"), table_name="candidate")
+     op.drop_table("candidate")
+     op.drop_index(op.f("ix_auth_session_owner_id"), table_name="auth_session")
+diff --git a/api/src/constellate/api/routers/candidates.py b/api/src/constellate/api/routers/candidates.py
+index 0e14134..652aac2 100644
+--- a/api/src/constellate/api/routers/candidates.py
++++ b/api/src/constellate/api/routers/candidates.py
+@@ -7,7 +7,6 @@ from fastapi import APIRouter, Query
+ from pydantic import BaseModel
+ 
+ from constellate.api.deps import LimitParam, SessionDep
+-from constellate.domain.vocab import ItemKind
+ from constellate.repos import candidates
+ 
+ router = APIRouter(tags=["candidates"])
+@@ -19,7 +18,7 @@ class CandidateOut(BaseModel):
+     namespace: str
+     value: str
+     service: str
+-    kind: ItemKind
++    kind: str
+     title: str
+     creator: str | None
+     plays: int
+@@ -44,3 +43,33 @@ def list_candidates(
+         session, service=service, year=year, text=text, order=order, limit=limit, offset=offset
+     )
+     return [CandidateOut.model_validate(row) for row in rows]
++
++
++class CreatorOut(BaseModel):
++    """An artist, a show or a channel of the history files; only a channel has an address there."""
++
++    service: str
++    name: str
++    channel_id: str | None
++    plays: int
++    played_ms: int | None
++    first_at: dt.datetime
++    last_at: dt.datetime
++    titles: int
++    picked: bool
++
++
++@router.get("/candidates/creators")
++def list_creators(
++    session: SessionDep,
++    service: str | None = None,
++    year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
++    text: Annotated[str | None, Query(max_length=100)] = None,
++    limit: LimitParam = 50,
++    offset: Annotated[int, Query(ge=0)] = 0,
++) -> list[CreatorOut]:
++    """Return who made what the history files name, most played first."""
++    rows = candidates.creators(
++        session, service=service, year=year, text=text, limit=limit, offset=offset
++    )
++    return [CreatorOut.model_validate(row) for row in rows]
+diff --git a/api/src/constellate/api/routers/entries.py b/api/src/constellate/api/routers/entries.py
+new file mode 100644
+index 0000000..e2a52d3
+--- /dev/null
++++ b/api/src/constellate/api/routers/entries.py
+@@ -0,0 +1,81 @@
++"""The collection: what the owner chose, and what they say about it."""
++
++import datetime as dt
++import uuid
++from typing import Annotated
++
++from fastapi import APIRouter, Query, Response
++from pydantic import BaseModel, Field
++
++from constellate.api.deps import LimitParam, SessionDep
++from constellate.api.errors import RESPONSES
++from constellate.domain.links import address
++from constellate.models import Entry
++from constellate.repos import entries as repo
++from constellate.services import entries as service
++
++router = APIRouter(tags=["entries"], responses=RESPONSES)
++
++
++class EntryIn(BaseModel):
++    """An entry as the owner writes it; a link may be a shared text with an address in it."""
++
++    name: str = Field(min_length=1, max_length=500)
++    links: list[Annotated[str, Field(max_length=2000)]] = Field(default=[], max_length=20)
++    kind: str | None = Field(default=None, min_length=1, max_length=20)
++    by: str | None = Field(default=None, max_length=300)
++    text: str = Field(default="", max_length=100_000)
++
++
++class EntryOut(BaseModel):
++    """An entry of the collection."""
++
++    id: uuid.UUID
++    kind: str
++    name: str
++    by: str | None
++    text: str
++    links: list[str]
++    created_at: dt.datetime
++
++
++def _out(entry: Entry) -> EntryOut:
++    links = [address(link.namespace, link.value) for link in entry.links]
++    return EntryOut.model_validate({**vars(entry), "links": links})
++
++
++@router.get("/entries")
++def list_entries(
++    session: SessionDep,
++    text: Annotated[str | None, Query(max_length=100)] = None,
++    kind: str | None = None,
++    limit: LimitParam = 50,
++    offset: Annotated[int, Query(ge=0)] = 0,
++) -> list[EntryOut]:
++    """Return the collection, the newest first."""
++    return [_out(e) for e in repo.find(session, text=text, kind=kind, limit=limit, offset=offset)]
++
++
++@router.post("/entries", status_code=201)
++def add_entry(body: EntryIn, session: SessionDep) -> EntryOut:
++    """Add an entry."""
++    return _out(service.save(session, None, **body.model_dump()))
++
++
++@router.get("/entries/{entry_id}")
++def read_entry(entry_id: uuid.UUID, session: SessionDep) -> EntryOut:
++    """Return one entry."""
++    return _out(service.get(session, entry_id))
++
++
++@router.put("/entries/{entry_id}")
++def change_entry(entry_id: uuid.UUID, body: EntryIn, session: SessionDep) -> EntryOut:
++    """Replace an entry by this."""
++    return _out(service.save(session, entry_id, **body.model_dump()))
++
++
++@router.delete("/entries/{entry_id}", status_code=204)
++def remove_entry(entry_id: uuid.UUID, session: SessionDep) -> Response:
++    """Delete an entry."""
++    service.remove(session, entry_id)
++    return Response(status_code=204)
+diff --git a/api/src/constellate/domain/links.py b/api/src/constellate/domain/links.py
+new file mode 100644
+index 0000000..2df61b5
+--- /dev/null
++++ b/api/src/constellate/domain/links.py
+@@ -0,0 +1,45 @@
++"""What a shared or pasted address points at, and the way back."""
++
++import re
++from urllib.parse import parse_qsl, urlencode, urlsplit
++
++# Pattern, namespace, what an entry is that starts from it, and the address again.
++_KNOWN = [
++    (r"open\.spotify\.com/(?:intl-\w+/)?artist/(\w+)", "spotify:artist", "artist"),
++    (r"open\.spotify\.com/(?:intl-\w+/)?track/(\w+)", "spotify:track", "song"),
++    (r"open\.spotify\.com/(?:intl-\w+/)?album/(\w+)", "spotify:album", "album"),
++    (r"(?:\w+\.)?youtube\.com/channel/([\w-]+)", "youtube:channel", "channel"),
++    (r"(?:\w+\.)?youtube\.com/(@[\w.%-]+)", "youtube:handle", "channel"),
++    (
++        r"(?:(?:\w+\.)?youtube\.com/(?:shorts/|watch\?(?:\S*&)?v=)|youtu\.be/)([\w-]+)",
++        "youtube:video",
++        "video",
++    ),
++]
++_ADDRESS = {
++    "spotify:artist": "https://open.spotify.com/artist/",
++    "spotify:track": "https://open.spotify.com/track/",
++    "spotify:album": "https://open.spotify.com/album/",
++    "youtube:channel": "https://www.youtube.com/channel/",
++    "youtube:handle": "https://www.youtube.com/",
++    "youtube:video": "https://www.youtube.com/watch?v=",
++    "url": "",
++}
++
++
++def read_link(text: str) -> tuple[str, str, str] | None:
++    """Return namespace, value and kind for the first address in a text; an app shares words too."""
++    found = re.search(r"https?://\S+", text)
++    if not found:
++        return None
++    for pattern, namespace, kind in _KNOWN:
++        if known := re.match(rf"https?://{pattern}", found[0]):
++            return namespace, known[1], kind
++    url = urlsplit(found[0])
++    query = [(k, v) for k, v in parse_qsl(url.query) if not k.startswith("utm_")]
++    return "url", url._replace(query=urlencode(query), fragment="").geturl(), "page"
++
++
++def address(namespace: str, value: str) -> str:
++    """Return the address a link was read from."""
++    return _ADDRESS[namespace] + value
+diff --git a/api/src/constellate/domain/vocab.py b/api/src/constellate/domain/vocab.py
+deleted file mode 100644
+index 1867a5a..0000000
+--- a/api/src/constellate/domain/vocab.py
++++ /dev/null
+@@ -1,38 +0,0 @@
+-"""The closed vocabularies the log's columns hold, and the type of an entity's id.
+-
+-``models/`` builds each column's ``CHECK`` from these members. A migration spells the list out, so
+-a new member needs one: ``tests/test_migrations.py`` fails until the two agree.
+-"""
+-
+-import uuid
+-from enum import StrEnum
+-
+-# The key type of every table (the owner's decision, 2026-10-19): one alias, so changing it
+-# is one line.
+-type EntityId = uuid.UUID
+-
+-
+-class ItemKind(StrEnum):
+-    """What an item is: a thing that is played or watched."""
+-
+-    TRACK = "track"
+-    EPISODE = "episode"
+-    CHAPTER = "chapter"
+-    VIDEO = "video"
+-
+-
+-class CreatorKind(StrEnum):
+-    """What a creator is: nothing plays one, so it is never an item kind."""
+-
+-    ARTIST = "artist"
+-    CHANNEL = "channel"
+-    SHOW = "show"
+-
+-
+-class CreatorRole(StrEnum):
+-    """How a creator stands to an item; a track has several artists, in order."""
+-
+-    ARTIST = "artist"
+-    ALBUM_ARTIST = "album-artist"
+-    CHANNEL = "channel"
+-    SHOW = "show"
+diff --git a/api/src/constellate/main.py b/api/src/constellate/main.py
+index 642cd14..134c7de 100644
+--- a/api/src/constellate/main.py
++++ b/api/src/constellate/main.py
+@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI
+ 
+ from constellate.api import errors, request_id
+ from constellate.api.deps import require_session
+-from constellate.api.routers import auth, candidates, health
++from constellate.api.routers import auth, candidates, entries, health
+ from constellate.logging_config import configure_logging
+ 
+ configure_logging()
+@@ -42,4 +42,5 @@ app.include_router(auth.login_router)
+ protected = APIRouter(dependencies=[Depends(require_session)])
+ protected.include_router(auth.router)
+ protected.include_router(candidates.router)
++protected.include_router(entries.router)
+ app.include_router(protected)
+diff --git a/api/src/constellate/models/__init__.py b/api/src/constellate/models/__init__.py
+index 96a1dbc..33e2574 100644
+--- a/api/src/constellate/models/__init__.py
++++ b/api/src/constellate/models/__init__.py
+@@ -7,18 +7,14 @@ every table here means every one is visible to autogenerate.
+ from constellate.models.auth import AuthSession
+ from constellate.models.base import Base, Owned, OwnerScoped
+ from constellate.models.candidate import Candidate
+-from constellate.models.creator import Creator, CreatorRef, ItemCreator
+-from constellate.models.item import Item, ItemRef
++from constellate.models.entry import Entry, EntryLink
+ 
+ __all__ = [
+     "AuthSession",
+     "Base",
+     "Candidate",
+-    "Creator",
+-    "CreatorRef",
+-    "Item",
+-    "ItemCreator",
+-    "ItemRef",
++    "Entry",
++    "EntryLink",
+     "Owned",
+     "OwnerScoped",
+ ]
+diff --git a/api/src/constellate/models/candidate.py b/api/src/constellate/models/candidate.py
+index 2d367ea..17c36e4 100644
+--- a/api/src/constellate/models/candidate.py
++++ b/api/src/constellate/models/candidate.py
+@@ -5,9 +5,8 @@ import datetime as dt
+ from sqlalchemy import BigInteger, String
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+-from constellate.domain.vocab import ItemKind
+ from constellate.models.base import Base
+-from constellate.models.types import UtcDateTime, vocabulary
++from constellate.models.types import UtcDateTime
+ 
+ 
+ class Candidate(Base):
+@@ -25,7 +24,7 @@ class Candidate(Base):
+     value: Mapped[str] = mapped_column(primary_key=True)
+     year: Mapped[int] = mapped_column(primary_key=True)
+     service: Mapped[str] = mapped_column(index=True)
+-    kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
++    kind: Mapped[str]
+     title: Mapped[str] = mapped_column(String(500))
+     creator: Mapped[str | None] = mapped_column(String(300))
+     creator_id: Mapped[str | None]
+diff --git a/api/src/constellate/models/creator.py b/api/src/constellate/models/creator.py
+deleted file mode 100644
+index 128e783..0000000
+--- a/api/src/constellate/models/creator.py
++++ /dev/null
+@@ -1,52 +0,0 @@
+-"""Who made an item: ``creator``, the refs it is named by, and its credits on items."""
+-
+-import uuid
+-
+-from sqlalchemy import ForeignKey, Index, String
+-from sqlalchemy.orm import Mapped, mapped_column, relationship
+-
+-from constellate.domain.vocab import CreatorKind, CreatorRole
+-from constellate.models.base import Base, Owned
+-from constellate.models.types import vocabulary
+-
+-
+-class Creator(Owned, Base):
+-    """An artist, a channel or a show, of one service; never an item, for nothing plays one."""
+-
+-    __tablename__ = "creator"
+-
+-    service: Mapped[str]
+-    kind: Mapped[CreatorKind] = mapped_column(vocabulary(CreatorKind, "kind"))
+-    name: Mapped[str] = mapped_column(String(300))
+-
+-
+-class CreatorRef(Base):
+-    """An identity by which a source names a creator, unique across all of them.
+-
+-    The primary key is the pair itself, so a creator is found by what the source said and a
+-    second creator with the same ref cannot exist.
+-    """
+-
+-    __tablename__ = "creator_ref"
+-
+-    namespace: Mapped[str] = mapped_column(primary_key=True)
+-    value: Mapped[str] = mapped_column(primary_key=True)
+-    creator_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("creator.id", ondelete="CASCADE"))
+-
+-
+-class ItemCreator(Base):
+-    """A creator's credit on an item, with its role and its place in the credits' order."""
+-
+-    __tablename__ = "item_creator"
+-    __table_args__ = (Index("ix_item_creator_creator_id", "creator_id"),)
+-
+-    item_id: Mapped[uuid.UUID] = mapped_column(
+-        ForeignKey("item.id", ondelete="CASCADE"), primary_key=True
+-    )
+-    creator_id: Mapped[uuid.UUID] = mapped_column(
+-        ForeignKey("creator.id", ondelete="CASCADE"), primary_key=True
+-    )
+-    role: Mapped[CreatorRole] = mapped_column(vocabulary(CreatorRole, "role"), primary_key=True)
+-    position: Mapped[int] = mapped_column(default=0)
+-
+-    creator: Mapped[Creator] = relationship(lazy="raise")
+diff --git a/api/src/constellate/models/entry.py b/api/src/constellate/models/entry.py
+new file mode 100644
+index 0000000..25828a2
+--- /dev/null
++++ b/api/src/constellate/models/entry.py
+@@ -0,0 +1,37 @@
++"""The collection: ``entry``, what the owner chose and wrote, and the addresses it has."""
++
++import uuid
++
++from sqlalchemy import ForeignKey, String, Text
++from sqlalchemy.orm import Mapped, mapped_column, relationship
++
++from constellate.models.base import Base, Owned
++
++
++class Entry(Owned, Base):
++    """An artist, a channel, a video, a song or a page the owner chose, with their words on it.
++
++    One table for all of them, so whatever points at an entry points at one thing. ``by`` is plain
++    text: who made a thing is an entry of its own only once the owner chooses them too.
++    """
++
++    __tablename__ = "entry"
++
++    kind: Mapped[str] = mapped_column(String(20))
++    name: Mapped[str] = mapped_column(String(500))
++    by: Mapped[str | None] = mapped_column(String(300))
++    text: Mapped[str] = mapped_column(Text)
++
++    links: Mapped[list["EntryLink"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
++
++
++class EntryLink(Base):
++    """An address of an entry, on whatever service; the pair is the key, so none has two entries."""
++
++    __tablename__ = "entry_link"
++
++    namespace: Mapped[str] = mapped_column(primary_key=True)
++    value: Mapped[str] = mapped_column(primary_key=True)
++    entry_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("entry.id", ondelete="CASCADE"), index=True
++    )
+diff --git a/api/src/constellate/models/item.py b/api/src/constellate/models/item.py
+deleted file mode 100644
+index 80273b6..0000000
+--- a/api/src/constellate/models/item.py
++++ /dev/null
+@@ -1,50 +0,0 @@
+-"""What is played or watched: ``item`` and the refs a source names it by."""
+-
+-import uuid
+-from typing import TYPE_CHECKING, Any
+-
+-from sqlalchemy import ForeignKey, String, UniqueConstraint
+-from sqlalchemy.orm import Mapped, mapped_column, relationship
+-
+-from constellate.domain.vocab import ItemKind
+-from constellate.models.base import Base, Owned
+-from constellate.models.types import Json, vocabulary
+-
+-if TYPE_CHECKING:
+-    from constellate.models.creator import ItemCreator
+-
+-
+-class Item(Owned, Base):
+-    """A track, an episode, a chapter or a video, of one service.
+-
+-    The title comes from the owner's own records, never a catalogue, and the length is not a
+-    field: it is a cache row with a fetch date (``docs/02-domain-model.md`` §4). ``detail`` holds
+-    labels no total reads, and has no server default: Postgres reads ``'{}'::jsonb`` back as a
+-    different expression, which ``compare_server_default`` would report as drift forever.
+-    """
+-
+-    __tablename__ = "item"
+-
+-    service: Mapped[str]
+-    kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
+-    title: Mapped[str] = mapped_column(String(500))
+-    detail: Mapped[dict[str, Any]] = mapped_column(Json, default=dict)
+-
+-    creator_links: Mapped[list["ItemCreator"]] = relationship(
+-        lazy="raise", order_by="ItemCreator.position"
+-    )
+-
+-
+-class ItemRef(Owned, Base):
+-    """An identity by which a source names an item; merging items re-points its refs."""
+-
+-    __tablename__ = "item_ref"
+-    __table_args__ = (UniqueConstraint("namespace", "value"),)
+-
+-    item_id: Mapped[uuid.UUID] = mapped_column(
+-        ForeignKey("item.id", ondelete="CASCADE"), index=True
+-    )
+-    namespace: Mapped[str]
+-    value: Mapped[str]
+-
+-    item: Mapped[Item] = relationship(lazy="raise")
+diff --git a/api/src/constellate/models/types.py b/api/src/constellate/models/types.py
+index 4b9af20..b5bc614 100644
+--- a/api/src/constellate/models/types.py
++++ b/api/src/constellate/models/types.py
+@@ -6,32 +6,12 @@ aware-minus-naive ``TypeError`` would show only under the other engine.
+ """
+ 
+ import datetime as dt
+-from enum import StrEnum
+ 
+-from sqlalchemy import JSON, DateTime, Enum
+-from sqlalchemy.dialects.postgresql import JSONB
++from sqlalchemy import DateTime
+ from sqlalchemy.engine import Dialect
+ from sqlalchemy.types import TypeDecorator
+ 
+ 
+-class _AssignedJson(JSON):
+-    """JSON that is written whenever it is assigned.
+-
+-    A caller that edits a loaded dict and assigns it back has edited the old value SQLAlchemy
+-    compares with too, so a comparison would find no change and store nothing.
+-    """
+-
+-    def compare_values(self, x: object, y: object) -> bool:
+-        """Never report an assigned value as unchanged."""
+-        return False
+-
+-
+-#: JSON on SQLite, ``jsonb`` on Postgres: one declaration, so a column reads the same on both.
+-#: ``none_as_null`` makes Python None a SQL NULL and not the JSON value ``null``, so NOT NULL
+-#: refuses it.
+-Json = _AssignedJson(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
+-
+-
+ class UtcDateTime(TypeDecorator[dt.datetime]):
+     """A ``timestamptz`` that binds only aware values and returns aware UTC on every backend."""
+ 
+@@ -55,20 +35,3 @@ class UtcDateTime(TypeDecorator[dt.datetime]):
+         if value.tzinfo is None:
+             return value.replace(tzinfo=dt.UTC)
+         return value.astimezone(dt.UTC)
+-
+-
+-def vocabulary[V: StrEnum](members: type[V], name: str) -> Enum:
+-    """Return a column type that reads back as a member and is held to the vocabulary by a CHECK.
+-
+-    ``name`` is the column's, so the constraint is ``ck_<table>_<name>``. A string outside the
+-    vocabulary is bound as it is, so the database's CHECK refuses it rather than a lookup in
+-    Python. ``length=None`` keeps the column a plain ``VARCHAR``, the type 0002 spells.
+-    """
+-    return Enum(
+-        members,
+-        name=name,
+-        native_enum=False,
+-        create_constraint=True,
+-        length=None,
+-        values_callable=lambda enum: [member.value for member in enum],
+-    )
+diff --git a/api/src/constellate/repos/candidates.py b/api/src/constellate/repos/candidates.py
+index 4910e7e..753d03b 100644
+--- a/api/src/constellate/repos/candidates.py
++++ b/api/src/constellate/repos/candidates.py
+@@ -6,7 +6,7 @@ from typing import Any
+ from sqlalchemy import RowMapping, delete, exists, func, insert, or_, select
+ from sqlalchemy.orm import Session
+ 
+-from constellate.models import Candidate, ItemRef
++from constellate.models import Candidate, EntryLink
+ 
+ _PLAYS = func.sum(Candidate.plays).label("plays")
+ _TIME = func.sum(Candidate.played_ms).label("played_ms")
+@@ -37,7 +37,7 @@ def page(
+     holds the group's maximum.
+     """
+     picked = exists().where(
+-        ItemRef.namespace == Candidate.namespace, ItemRef.value == Candidate.value
++        EntryLink.namespace == Candidate.namespace, EntryLink.value == Candidate.value
+     )
+     query = (
+         select(
+@@ -68,3 +68,39 @@ def page(
+             )
+         )
+     return list(s.execute(query.limit(limit).offset(offset)).mappings())
++
++
++def creators(
++    s: Session, *, service: str | None, year: int | None, text: str | None, limit: int, offset: int
++) -> list[RowMapping]:
++    """One page of who made what was played, most plays first: artists, shows and channels.
++
++    A channel comes with its id and whether it is picked; Spotify's file has only an artist's name.
++    """
++    channel = func.max(Candidate.creator_id)
++    picked = exists().where(
++        EntryLink.namespace == "youtube:channel", EntryLink.value == Candidate.creator_id
++    )
++    query = (
++        select(
++            Candidate.service,
++            func.max(Candidate.creator).label("name"),
++            channel.label("channel_id"),
++            _PLAYS,
++            _TIME,
++            func.min(Candidate.first_at).label("first_at"),
++            _LAST,
++            func.count(Candidate.value.distinct()).label("titles"),
++            picked.label("picked"),
++        )
++        .where(Candidate.creator.is_not(None))
++        .group_by(Candidate.service, func.coalesce(Candidate.creator_id, Candidate.creator))
++        .order_by(_PLAYS.desc(), func.max(Candidate.creator))
++    )
++    if service:
++        query = query.where(Candidate.service == service)
++    if year:
++        query = query.where(Candidate.year == year)
++    if text:
++        query = query.where(Candidate.creator.icontains(text, autoescape=True))
++    return list(s.execute(query.limit(limit).offset(offset)).mappings())
+diff --git a/api/src/constellate/repos/entries.py b/api/src/constellate/repos/entries.py
+new file mode 100644
+index 0000000..2ee20a9
+--- /dev/null
++++ b/api/src/constellate/repos/entries.py
+@@ -0,0 +1,31 @@
++"""The entries of the collection and the addresses they have."""
++
++import uuid
++
++from sqlalchemy import or_, select
++from sqlalchemy.orm import Session
++
++from constellate.models import Entry, EntryLink
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry | None:
++    """Return an entry with its links, or None."""
++    return s.get(Entry, entry_id)
++
++
++def owner_of(s: Session, namespace: str, value: str) -> uuid.UUID | None:
++    """Return the id of the entry that has this address, or None."""
++    return s.scalar(
++        select(EntryLink.entry_id).where(EntryLink.namespace == namespace, EntryLink.value == value)
++    )
++
++
++def find(s: Session, *, text: str | None, kind: str | None, limit: int, offset: int) -> list[Entry]:
++    """Entries whose name, maker or text holds the words, the newest first."""
++    query = select(Entry).order_by(Entry.created_at.desc(), Entry.id.desc())
++    if kind:
++        query = query.where(Entry.kind == kind)
++    if text:
++        fields = (Entry.name, Entry.by, Entry.text)
++        query = query.where(or_(*(field.icontains(text, autoescape=True) for field in fields)))
++    return list(s.scalars(query.limit(limit).offset(offset)))
+diff --git a/api/src/constellate/repos/items.py b/api/src/constellate/repos/items.py
+deleted file mode 100644
+index 1813271..0000000
+--- a/api/src/constellate/repos/items.py
++++ /dev/null
+@@ -1,126 +0,0 @@
+-"""Items, creators and the refs that name them (``docs/02-domain-model.md`` §1, §3).
+-
+-Nothing here compares names: the same-title test of the name fallback is
+-``domain.matching.name_key``'s, and a caller picks among the candidates this module returns.
+-"""
+-
+-import uuid
+-from collections.abc import Collection, Sequence
+-from typing import Any
+-
+-from sqlalchemy import delete, exists, select
+-from sqlalchemy.orm import Session
+-
+-from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
+-from constellate.models import (
+-    Creator,
+-    CreatorRef,
+-    Item,
+-    ItemCreator,
+-    ItemRef,
+-)
+-
+-
+-def find_ref(s: Session, namespace: str, value: str) -> ItemRef | None:
+-    """Return the item ref a source named, or None if no item has it yet."""
+-    return s.scalar(select(ItemRef).where(ItemRef.namespace == namespace, ItemRef.value == value))
+-
+-
+-def get_item(s: Session, item_id: uuid.UUID) -> Item | None:
+-    """Return an item by id, without its relationships."""
+-    return s.get(Item, item_id)
+-
+-
+-def create_item(
+-    s: Session, *, service: str, kind: ItemKind, title: str, detail: dict[str, Any]
+-) -> Item:
+-    """Create an item, its title from the owner's own record and never from a catalogue."""
+-    item = Item(service=service, kind=kind, title=title, detail=detail)
+-    s.add(item)
+-    s.flush()
+-    return item
+-
+-
+-def update_item(s: Session, item: Item, *, title: str, detail: dict[str, Any]) -> None:
+-    """Replace an item's title and detail: the export's name replaces a stand-in's."""
+-    item.title = title
+-    item.detail = detail
+-    s.flush()
+-
+-
+-def add_ref(s: Session, item_id: uuid.UUID, namespace: str, value: str) -> ItemRef:
+-    """Name an item by one more ref; the pair is unique, so a taken one raises on flush."""
+-    ref = ItemRef(item_id=item_id, namespace=namespace, value=value)
+-    s.add(ref)
+-    s.flush()
+-    return ref
+-
+-
+-def find_creator_by_ref(s: Session, namespace: str, value: str) -> Creator | None:
+-    """Return the creator a source named, or None if no creator has that ref yet."""
+-    return s.scalar(
+-        select(Creator)
+-        .join(CreatorRef, CreatorRef.creator_id == Creator.id)
+-        .where(CreatorRef.namespace == namespace, CreatorRef.value == value)
+-    )
+-
+-
+-def create_creator(s: Session, *, service: str, kind: CreatorKind, name: str) -> Creator:
+-    """Create a creator; name it by a ref with ``add_creator_ref``."""
+-    creator = Creator(service=service, kind=kind, name=name)
+-    s.add(creator)
+-    s.flush()
+-    return creator
+-
+-
+-def add_creator_ref(s: Session, creator_id: uuid.UUID, namespace: str, value: str) -> CreatorRef:
+-    """Name a creator by one more ref; the pair is the key, so a taken one raises on flush."""
+-    ref = CreatorRef(creator_id=creator_id, namespace=namespace, value=value)
+-    s.add(ref)
+-    s.flush()
+-    return ref
+-
+-
+-def replace_credits(
+-    s: Session, item_id: uuid.UUID, credits: Sequence[tuple[uuid.UUID, CreatorRole, int]]
+-) -> None:
+-    """Make the item's credits in each role the credits given: creator and position.
+-
+-    Roles the credits do not mention are left alone, a creator repeated in a role counts once
+-    at its first position, and creators this leaves with no credit anywhere are deleted.
+-    """
+-    wanted: dict[tuple[uuid.UUID, CreatorRole], int] = {}
+-    for creator_id, role, position in credits:
+-        wanted.setdefault((creator_id, role), position)
+-    roles = {role for _, role in wanted}
+-    current = s.scalars(
+-        select(ItemCreator)
+-        .where(ItemCreator.item_id == item_id, ItemCreator.role.in_(roles))
+-        .execution_options(populate_existing=True)
+-    )
+-    dropped = []
+-    for link in current:
+-        if (link.creator_id, link.role) in wanted:
+-            link.position = wanted.pop((link.creator_id, link.role))
+-        else:
+-            s.delete(link)
+-            dropped.append(link.creator_id)
+-    s.add_all(
+-        ItemCreator(item_id=item_id, creator_id=creator_id, role=role, position=position)
+-        for (creator_id, role), position in wanted.items()
+-    )
+-    s.flush()
+-    _delete_uncredited(s, dropped)
+-
+-
+-def delete_item(s: Session, item_id: uuid.UUID) -> None:
+-    """Delete an item with its refs, credits and cache rows, and creators left with no credit."""
+-    credited = list(s.scalars(select(ItemCreator.creator_id).where(ItemCreator.item_id == item_id)))
+-    s.execute(delete(Item).where(Item.id == item_id))
+-    _delete_uncredited(s, credited)
+-
+-
+-def _delete_uncredited(s: Session, creator_ids: Collection[uuid.UUID]) -> None:
+-    """Delete those of the creators that no item credits any more."""
+-    still_credited = exists().where(ItemCreator.creator_id == Creator.id)
+-    s.execute(delete(Creator).where(Creator.id.in_(creator_ids), ~still_credited))
+diff --git a/api/src/constellate/services/entries.py b/api/src/constellate/services/entries.py
+new file mode 100644
+index 0000000..0a5af64
+--- /dev/null
++++ b/api/src/constellate/services/entries.py
+@@ -0,0 +1,55 @@
++"""Add, change and remove what the owner collects."""
++
++import uuid
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.links import read_link
++from constellate.models import Entry, EntryLink
++from constellate.repos import entries
++from constellate.services.errors import Conflict, Malformed, NotFound
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry:
++    """Return an entry, or raise ``NotFound``."""
++    entry = entries.get(s, entry_id)
++    if entry is None:
++        raise NotFound("No such entry")
++    return entry
++
++
++def save(
++    s: Session,
++    entry_id: uuid.UUID | None,
++    *,
++    kind: str | None,
++    name: str,
++    by: str | None,
++    text: str,
++    links: list[str],
++) -> Entry:
++    """Store an entry, new without an id, with exactly these links. Commits.
++
++    An address another entry has is a ``Conflict``: the owner opens that one instead. Without a
++    kind, the first address says what it is.
++    """
++    read = [read_link(link) for link in links]
++    if None in read or not (read or kind):
++        raise Malformed("An entry needs an address, or a kind and no address")
++    entry = get(s, entry_id) if entry_id else Entry()
++    for namespace, value, _ in read:
++        if entries.owner_of(s, namespace, value) not in (None, entry_id):
++            raise Conflict("Another entry has this address")
++    entry.kind, entry.name, entry.by, entry.text = kind or read[0][2], name, by, text
++    had = {(link.namespace, link.value): link for link in entry.links}
++    keys = dict.fromkeys(pair[:2] for pair in read)
++    entry.links = [had.get(k) or EntryLink(namespace=k[0], value=k[1]) for k in keys]
++    s.add(entry)
++    s.commit()
++    return entry
++
++
++def remove(s: Session, entry_id: uuid.UUID) -> None:
++    """Delete an entry with its links, or raise ``NotFound``. Commits."""
++    s.delete(get(s, entry_id))
++    s.commit()
+diff --git a/api/src/constellate/sources/history_files.py b/api/src/constellate/sources/history_files.py
+index ec64d64..e0da1e2 100644
+--- a/api/src/constellate/sources/history_files.py
++++ b/api/src/constellate/sources/history_files.py
+@@ -64,7 +64,7 @@ def _youtube(record: dict, watched: re.Pattern[str]) -> Play | None:
+ 
+ 
+ def plays(path: Path) -> Iterator[Play | None]:
+-    """Yield every record of the history files in a zip or a folder, None for one that names nothing.
++    """Yield every record of the files in a zip or a folder, None for one that names nothing.
+ 
+     A damaged file raises, so a list made of this is whole or not made.
+     """
+diff --git a/api/tests/factories.py b/api/tests/factories.py
+index b281070..59e5d23 100644
+--- a/api/tests/factories.py
++++ b/api/tests/factories.py
+@@ -9,15 +9,7 @@ import uuid
+ 
+ from sqlalchemy.orm import Session
+ 
+-from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
+-from constellate.models import (
+-    AuthSession,
+-    Creator,
+-    CreatorRef,
+-    Item,
+-    ItemCreator,
+-    ItemRef,
+-)
++from constellate.models import AuthSession, Entry, EntryLink
+ 
+ OWNER = uuid.UUID("00000000-0000-7000-8000-000000000001")
+ T0 = dt.datetime(2026, 1, 1, 12, 0, tzinfo=dt.UTC)
+@@ -39,39 +31,9 @@ def make_auth_session(session: Session, **over) -> AuthSession:
+     return _add(session, AuthSession(**{**values, **over}))
+ 
+ 
+-def make_item(session: Session, **over) -> Item:
+-    """A Spotify track."""
+-    values = {"service": "spotify", "kind": ItemKind.TRACK, "title": "Song", "detail": {}}
+-    return _add(session, Item(**{**values, **over}))
+-
+-
+-def make_ref(session: Session, **over) -> ItemRef:
+-    """A ref on a fresh item unless ``item_id`` is given; the value is unique per call."""
+-    values = {"namespace": "spotify:track", "value": uuid.uuid4().hex}
+-    if "item_id" not in over:
+-        values["item_id"] = make_item(session).id
+-    return _add(session, ItemRef(**{**values, **over}))
+-
+-
+-def make_creator(session: Session, **over) -> Creator:
+-    """A Spotify artist."""
+-    values = {"service": "spotify", "kind": CreatorKind.ARTIST, "name": "Artist"}
+-    return _add(session, Creator(**{**values, **over}))
+-
+-
+-def make_creator_ref(session: Session, **over) -> CreatorRef:
+-    """A name ref on a fresh creator unless ``creator_id`` is given."""
+-    values = {"namespace": "spotify:artist-name", "value": uuid.uuid4().hex}
+-    if "creator_id" not in over:
+-        values["creator_id"] = make_creator(session).id
+-    return _add(session, CreatorRef(**{**values, **over}))
+-
+-
+-def make_link(session: Session, **over) -> ItemCreator:
+-    """A credit; the item and creator are fresh unless given."""
+-    values = {"role": CreatorRole.ARTIST, "position": 0}
+-    if "item_id" not in over:
+-        values["item_id"] = make_item(session).id
+-    if "creator_id" not in over:
+-        values["creator_id"] = make_creator(session).id
+-    return _add(session, ItemCreator(**{**values, **over}))
++def make_entry(session: Session, **over) -> Entry:
++    """An artist with one address, unique per call unless ``links`` is given."""
++    links = over.pop("links", [("spotify:artist", uuid.uuid4().hex)])
++    row = Entry(**{"kind": "artist", "name": "Artist", "text": "", **over})
++    row.links = [EntryLink(namespace=namespace, value=value) for namespace, value in links]
++    return _add(session, row)
+diff --git a/api/tests/test_candidates.py b/api/tests/test_candidates.py
+index 79da411..88ee8b8 100644
+--- a/api/tests/test_candidates.py
++++ b/api/tests/test_candidates.py
+@@ -7,7 +7,7 @@ from pathlib import Path
+ import pytest
+ 
+ from constellate import history
+-from factories import make_item, make_ref
++from factories import make_entry
+ 
+ FIXTURES = Path(__file__).parent / "fixtures"
+ HISTORY = FIXTURES / "youtube_takeout" / "watch-history.json"
+@@ -78,7 +78,7 @@ def test_the_page_is_ordered_searched_and_knows_what_is_picked(client, session,
+     rows = [play("A", "Often", f"2024-01-0{day}T10:00:00Z", 1000) for day in (1, 2, 3)]
+     rows += [play("B", "Long", "2023-01-01T10:00:00Z", 900_000, artist="100% Band")]
+     history.main([str(export(tmp_path / "e.zip", rows))])
+-    make_ref(session, item_id=make_item(session).id, namespace="spotify:track", value="B")
++    make_entry(session, links=[("spotify:track", "B")])
+     session.commit()
+     assert [r["title"] for r in listed(client)] == ["Often", "Long"]
+     assert [r["title"] for r in listed(client, order="time")] == ["Long", "Often"]
+@@ -90,3 +90,13 @@ def test_the_page_is_ordered_searched_and_knows_what_is_picked(client, session,
+ def test_nothing_to_read_is_a_message_and_exit_1(tmp_path, capsys, empty):
+     assert history.main([str(tmp_path if empty == "directory" else tmp_path / "no")]) == 1
+     assert capsys.readouterr().err
++
++
++def test_a_channel_is_listed_with_its_id_and_knows_that_it_is_picked(client, session):
++    history.main([str(HISTORY.parent)])
++    make_entry(session, kind="channel", links=[("youtube:channel", "UCinventedchannel01")])
++    session.commit()
++    first, second = client.get("/candidates/creators").json()
++    assert (first["name"], first["plays"], first["titles"]) == ("Invented Channel", 2, 1)
++    assert (first["channel_id"], first["picked"]) == ("UCinventedchannel01", True)
++    assert (second["name"], second["picked"]) == ("Invented Singer - Topic", False)
+diff --git a/api/tests/test_entries.py b/api/tests/test_entries.py
+new file mode 100644
+index 0000000..7ad0618
+--- /dev/null
++++ b/api/tests/test_entries.py
+@@ -0,0 +1,73 @@
++"""The collection's first step: share an artist or a channel, say something, find it again."""
++
++import pytest
++
++ARTIST = "https://open.spotify.com/intl-de/artist/4AbC?si=xyz"
++CHANNEL = "https://youtube.com/@invented?si=abc"
++
++
++def add(client, **entry):
++    return client.post("/entries", json={"name": "Someone", "links": [ARTIST], **entry})
++
++
++def test_a_shared_artist_is_an_entry_with_what_the_owner_says(client):
++    shared = f"Listen to Someone on Spotify: {ARTIST}"
++    made = add(client, links=[shared], text="Seen live, small club.")
++    assert made.status_code == 201
++    assert (made.json()["kind"], made.json()["links"]) == (
++        "artist",
++        ["https://open.spotify.com/artist/4AbC"],
++    )
++    (found,) = client.get("/entries", params={"text": "small club"}).json()
++    assert found == made.json()
++
++
++def test_an_artist_and_their_channel_are_one_entry_with_one_text(client):
++    entry = add(client, text="Mine").json()
++    both = {"name": "Someone", "text": "Mine", "links": [ARTIST, CHANNEL]}
++    changed = client.put(f"/entries/{entry['id']}", json=both).json()
++    assert (changed["kind"], changed["text"], len(changed["links"])) == ("artist", "Mine", 2)
++    assert len(client.get("/entries").json()) == 1
++
++
++def test_an_address_another_entry_has_is_refused(client):
++    add(client)
++    again = add(client, name="Again")
++    assert (again.status_code, again.json()["error"]["code"]) == (409, "conflict")
++
++
++@pytest.mark.parametrize(
++    ("link", "kind", "address"),
++    [
++        (CHANNEL, "channel", "https://www.youtube.com/@invented"),
++        ("https://www.youtube.com/channel/UC1", "channel", "https://www.youtube.com/channel/UC1"),
++        ("https://youtu.be/vid?t=3", "video", "https://www.youtube.com/watch?v=vid"),
++        (
++            "https://music.youtube.com/watch?list=x&v=vid",
++            "video",
++            "https://www.youtube.com/watch?v=vid",
++        ),
++        ("https://open.spotify.com/track/1", "song", "https://open.spotify.com/track/1"),
++        ("https://a.example/b?utm_source=x&q=1#top", "page", "https://a.example/b?q=1"),
++    ],
++)
++def test_the_address_says_what_an_entry_is(client, link, kind, address):
++    made = add(client, links=[link]).json()
++    assert (made["kind"], made["links"]) == (kind, [address])
++
++
++def test_an_entry_can_have_no_address_but_then_says_what_it_is(client):
++    assert add(client, links=[], kind="book", by="An Author").json()["by"] == "An Author"
++    assert add(client, links=[]).status_code == 422
++    assert add(client, links=["no address"]).status_code == 422
++
++
++def test_a_removed_entry_is_gone_and_its_address_free(client):
++    path = f"/entries/{add(client).json()['id']}"
++    assert client.delete(path).status_code == 204
++    assert client.get(path).status_code == 404
++    assert add(client).status_code == 201
++
++
++def test_the_collection_needs_a_sign_in(anon_client):
++    assert anon_client.get("/entries").status_code == 401
+diff --git a/api/tests/test_migrations.py b/api/tests/test_migrations.py
+index 862a8aa..2a5de13 100644
+--- a/api/tests/test_migrations.py
++++ b/api/tests/test_migrations.py
+@@ -16,15 +16,13 @@ from alembic.autogenerate import compare_metadata
+ from alembic.config import Config
+ from alembic.migration import MigrationContext
+ from alembic.script import ScriptDirectory
+-from sqlalchemy import CheckConstraint, create_engine, inspect
++from sqlalchemy import create_engine, inspect
+ 
+ from constellate.models import Base
+ 
+ # ── Path constants ────────────────────────────────────────────────────────────
+ _API_DIR = pathlib.Path(__file__).parent.parent  # api/
+ _ALEMBIC_INI = _API_DIR / "alembic.ini"
+-# A table CHECK spells its column bare, as the revision does; the default compile qualifies it.
+-_LITERAL = {"literal_binds": True, "include_table": False}
+ 
+ # ── Coverage registry ─────────────────────────────────────────────────────────
+ #: Revisions that have at least one test case in this file.
+@@ -114,18 +112,3 @@ def test_migrated_schema_has_no_drift_from_the_models(tmp_path):
+     with engine.connect() as connection:
+         context = MigrationContext.configure(connection, opts={"compare_type": True})
+         assert compare_metadata(context, Base.metadata) == []
+-
+-
+-def test_every_check_constraint_in_the_revision_is_the_models(tmp_path):
+-    """Autogenerate does not compare CHECKs, so a vocabulary the revision spells differently
+-    from its enum would drift unseen. This is the test that holds each enum to the literals."""
+-    engine = _migrate(tmp_path)
+-    inspector = inspect(engine)
+-    for name, table in Base.metadata.tables.items():
+-        in_models = {
+-            (c.name, str(c.sqltext.compile(dialect=engine.dialect, compile_kwargs=_LITERAL)))
+-            for c in table.constraints
+-            if isinstance(c, CheckConstraint)
+-        }
+-        in_database = {(c["name"], c["sqltext"]) for c in inspector.get_check_constraints(name)}
+-        assert in_database == in_models, name
+diff --git a/api/tests/test_models.py b/api/tests/test_models.py
+index 201eca9..ff6fa4d 100644
+--- a/api/tests/test_models.py
++++ b/api/tests/test_models.py
+@@ -1,130 +1,17 @@
+ import datetime as dt
+ 
+ import pytest
+-from sqlalchemy import delete, insert
+-from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
++from sqlalchemy.exc import IntegrityError, StatementError
+ 
+-from constellate.domain.vocab import CreatorRole
+-from constellate.models import (
+-    AuthSession,
+-    Base,
+-    Creator,
+-    Item,
+-    ItemCreator,
+-)
+-from factories import (
+-    T0,
+-    make_auth_session,
+-    make_creator,
+-    make_creator_ref,
+-    make_item,
+-    make_link,
+-    make_ref,
+-)
++from constellate.models import AuthSession, Entry
++from factories import T0, make_auth_session, make_entry
+ 
+-OWNED_TABLES = {"auth_session"}
+ 
+-
+-def rejected(session, build):
++def test_an_address_belongs_to_one_entry(session):
++    make_entry(session, links=[("spotify:artist", "a")])
++    make_entry(session, links=[("spotify:album", "a")])
+     with pytest.raises(IntegrityError):
+-        build(session)
+-        session.flush()
+-    session.rollback()
+-
+-
+-# -- the vocabularies: a loaded row holds the member, as the domain compares by identity --------
+-
+-
+-# -- every CHECK ---------------------------------------------------------------------------------
+-
+-
+-def test_item_kind_outside_the_vocabulary_is_rejected(session):
+-    rejected(session, lambda s: make_item(s, kind="album"))
+-
+-
+-def test_creator_kind_outside_the_vocabulary_is_rejected(session):
+-    rejected(session, lambda s: make_creator(s, kind="author"))
+-
+-
+-def test_credit_role_outside_the_vocabulary_is_rejected(session):
+-    rejected(session, lambda s: make_link(s, role="composer"))
+-
+-
+-# -- uniqueness ----------------------------------------------------------------------------------
+-
+-
+-def test_item_ref_namespace_and_value_are_unique_together(session):
+-    make_ref(session, namespace="spotify:track", value="abc")
+-    make_ref(session, namespace="youtube:video", value="abc")
+-    rejected(session, lambda s: make_ref(s, namespace="spotify:track", value="abc"))
+-
+-
+-def test_creator_ref_namespace_and_value_are_the_key(session):
+-    make_creator_ref(session, namespace="youtube:channel", value="UC1")
+-    rejected(session, lambda s: make_creator_ref(s, namespace="youtube:channel", value="UC1"))
+-
+-
+-def test_a_credit_is_one_row_per_item_creator_and_role(session):
+-    link = make_link(session)
+-    # Core, not the ORM: the identity map would refuse the second object before the database.
+-    again = insert(ItemCreator).values(
+-        item_id=link.item_id, creator_id=link.creator_id, role=link.role, position=1
+-    )
+-    rejected(session, lambda s: s.execute(again))
+-
+-
+-def test_the_same_creator_may_be_credited_in_two_roles(session):
+-    link = make_link(session, role=CreatorRole.ARTIST)
+-    make_link(
+-        session, item_id=link.item_id, creator_id=link.creator_id, role=CreatorRole.ALBUM_ARTIST
+-    )
+-
+-
+-# -- foreign keys, and what each delete does -----------------------------------------------------
+-
+-
+-def test_deleting_an_item_takes_its_refs_and_credits_with_it(session):
+-    link = make_link(session)
+-    ref = make_ref(session, item_id=link.item_id)
+-    link_key, ref_id = (link.item_id, link.creator_id, link.role), ref.id
+-    session.execute(delete(Item).where(Item.id == link.item_id))
+-    session.expire_all()
+-    assert session.get(ItemCreator, link_key) is None
+-    assert session.get(type(ref), ref_id) is None
+-
+-
+-def test_deleting_a_creator_takes_its_refs_with_it(session):
+-    ref = make_creator_ref(session)
+-    key = (ref.namespace, ref.value)
+-    session.execute(delete(Creator).where(Creator.id == ref.creator_id))
+-    session.expire_all()
+-    assert session.get(type(ref), key) is None
+-
+-
+-# -- the owner column ----------------------------------------------------------------------------
+-
+-
+-@pytest.mark.parametrize("table", sorted(OWNED_TABLES))
+-def test_owner_id_is_required_and_indexed_on_the_owner_tables(table):
+-    column = Base.metadata.tables[table].c.owner_id
+-    assert column.nullable is False
+-    assert any(column in set(index.columns) for index in Base.metadata.tables[table].indexes)
+-
+-
+-def test_owner_id_is_absent_from_every_other_table():
+-    others = set(Base.metadata.tables) - OWNED_TABLES
+-    assert others == {
+-        "item",
+-        "item_ref",
+-        "creator",
+-        "creator_ref",
+-        "item_creator",
+-        "candidate",
+-    }
+-    assert all("owner_id" not in Base.metadata.tables[t].c for t in others)
+-
+-
+-# -- an event's service and owner are never changed ----------------------------------------------
++        make_entry(session, links=[("spotify:artist", "a")])
+ 
+ 
+ # -- the time type -------------------------------------------------------------------------------
+@@ -144,13 +31,6 @@ def test_a_timestamp_comes_back_aware_in_utc_whatever_zone_it_went_in_as(session
+ 
+ 
+ def test_created_at_is_filled_by_the_database_and_aware(session):
+-    item = make_item(session)
+-    session.expire_all()
+-    assert session.get(Item, item.id).created_at.tzinfo is not None
+-
+-
+-def test_a_relationship_is_never_lazy_loaded(session):
+-    row = make_item(session)
++    entry = make_entry(session)
+     session.expire_all()
+-    with pytest.raises(InvalidRequestError):
+-        _ = row.creator_links
++    assert session.get(Entry, entry.id).created_at.tzinfo is not None
+diff --git a/api/tests/test_repos_items.py b/api/tests/test_repos_items.py
+deleted file mode 100644
+index 97103be..0000000
+--- a/api/tests/test_repos_items.py
++++ /dev/null
+@@ -1,144 +0,0 @@
+-from sqlalchemy import func, select
+-
+-from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
+-from constellate.models import Creator, CreatorRef, Item, ItemCreator, ItemRef
+-from constellate.repos import items
+-from factories import (
+-    make_creator,
+-    make_creator_ref,
+-    make_item,
+-    make_link,
+-    make_ref,
+-)
+-
+-
+-def test_find_ref_finds_by_the_pair_and_misses_otherwise(session):
+-    ref = make_ref(session, namespace="spotify:track", value="abc")
+-    assert items.find_ref(session, "spotify:track", "abc").id == ref.id
+-    assert items.find_ref(session, "youtube:video", "abc") is None
+-
+-
+-def test_create_item_then_add_ref_and_find_it_again(session):
+-    item = items.create_item(
+-        session, service="youtube", kind=ItemKind.VIDEO, title="Clip", detail={"a": "b"}
+-    )
+-    items.add_ref(session, item.id, "youtube:video", "xyz")
+-    found = items.find_ref(session, "youtube:video", "xyz")
+-    assert found.item_id == item.id
+-    assert items.get_item(session, item.id).detail == {"a": "b"}
+-
+-
+-def test_update_item_replaces_title_and_detail(session):
+-    item = make_item(session, title="stand-in", detail={})
+-    items.update_item(session, item, title="Real", detail={"album": "A"})
+-    session.expire_all()
+-    assert (item.title, item.detail) == ("Real", {"album": "A"})
+-
+-
+-def test_update_item_stores_an_edit_of_the_loaded_detail(session):
+-    item = make_item(session, detail={"album": {"name": "A"}})
+-    session.expire_all()
+-    detail = dict(item.detail)
+-    detail["album"]["name"] = "B"
+-    items.update_item(session, item, title="Song", detail=detail)
+-    session.expire_all()
+-    assert item.detail == {"album": {"name": "B"}}
+-
+-
+-def test_find_creator_by_ref(session):
+-    ref = make_creator_ref(session, namespace="youtube:channel", value="UC1")
+-    assert items.find_creator_by_ref(session, "youtube:channel", "UC1").id == ref.creator_id
+-    assert items.find_creator_by_ref(session, "youtube:channel", "UC2") is None
+-
+-
+-def test_create_creator_and_add_ref(session):
+-    creator = items.create_creator(session, service="spotify", kind=CreatorKind.ARTIST, name="Ann")
+-    items.add_creator_ref(session, creator.id, "spotify:artist-name", "ann")
+-    assert items.find_creator_by_ref(session, "spotify:artist-name", "ann").name == "Ann"
+-
+-
+-def _found(session, creator, **over):
+-    kwargs = dict(
+-        service="spotify",
+-        kind=ItemKind.TRACK,
+-        role=CreatorRole.ALBUM_ARTIST,
+-        source_keys=["export"],
+-    )
+-    return items.items_of_creator(session, creator.id, **{**kwargs, **over})
+-
+-
+-def _credits_of(session, item, role=None):
+-    rows = session.scalars(
+-        select(ItemCreator)
+-        .where(ItemCreator.item_id == item.id)
+-        .execution_options(populate_existing=True)
+-    )
+-    return {(c.creator_id, c.role, c.position) for c in rows if role in (None, c.role)}
+-
+-
+-def test_replace_credits_gives_a_new_item_its_credits_once_each_first_position_winning(session):
+-    item, ann, bo = make_item(session), make_creator(session), make_creator(session)
+-    items.replace_credits(
+-        session,
+-        item.id,
+-        [
+-            (ann.id, CreatorRole.ARTIST, 0),
+-            (bo.id, CreatorRole.ARTIST, 1),
+-            (ann.id, CreatorRole.ARTIST, 5),
+-        ],
+-    )
+-    assert _credits_of(session, item) == {
+-        (ann.id, CreatorRole.ARTIST, 0),
+-        (bo.id, CreatorRole.ARTIST, 1),
+-    }
+-
+-
+-def test_replace_credits_replaces_a_mentioned_role_only_and_prunes_orphaned_creators(session):
+-    item, kept, gone, album = (
+-        make_item(session),
+-        make_creator(session),
+-        make_creator(session),
+-        make_creator(session),
+-    )
+-    other = make_creator(session)
+-    make_link(session, item_id=item.id, creator_id=kept.id, role=CreatorRole.ARTIST, position=0)
+-    make_link(session, item_id=item.id, creator_id=gone.id, role=CreatorRole.ARTIST, position=1)
+-    make_link(session, item_id=item.id, creator_id=album.id, role=CreatorRole.ALBUM_ARTIST)
+-    make_link(session, creator_id=other.id)
+-    gone_id = gone.id
+-    items.replace_credits(session, item.id, [(kept.id, CreatorRole.ARTIST, 3)])
+-    assert _credits_of(session, item, CreatorRole.ARTIST) == {(kept.id, CreatorRole.ARTIST, 3)}
+-    assert len(_credits_of(session, item, CreatorRole.ALBUM_ARTIST)) == 1
+-    session.expire_all()
+-    assert session.get(Creator, gone_id) is None
+-    assert session.get(Creator, other.id) is not None
+-
+-
+-def test_delete_item_removes_a_stand_in_with_its_refs_credits_and_creators(session):
+-    link = make_link(session)
+-    make_ref(session, item_id=link.item_id)
+-    creator_ref = make_creator_ref(session, creator_id=link.creator_id)
+-    item_id, creator_id, key = link.item_id, link.creator_id, creator_ref.value
+-
+-    items.delete_item(session, item_id)
+-    session.expire_all()
+-    assert session.get(Item, item_id) is None
+-    assert session.get(Creator, creator_id) is None
+-    assert session.get(CreatorRef, ("spotify:artist-name", key)) is None
+-    assert session.scalar(select(func.count()).select_from(ItemRef)) == 0
+-
+-
+-def _credit(session, creator):
+-    item = make_item(session)
+-    make_link(session, item_id=item.id, creator_id=creator.id)
+-    return item
+-
+-
+-def test_delete_item_keeps_a_creator_still_credited_elsewhere(session):
+-    creator = make_creator(session)
+-    gone = _credit(session, creator)
+-    _credit(session, creator)
+-    creator_id = creator.id
+-    items.delete_item(session, gone.id)
+-    session.expire_all()
+-    assert session.get(Creator, creator_id) is not None

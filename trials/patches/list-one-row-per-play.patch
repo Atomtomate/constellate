@@ -1,0 +1,577 @@
+diff --git a/api/src/constellate/api/routers/candidates.py b/api/src/constellate/api/routers/candidates.py
+index 0e14134..a61ed19 100644
+--- a/api/src/constellate/api/routers/candidates.py
++++ b/api/src/constellate/api/routers/candidates.py
+@@ -40,7 +40,9 @@ def list_candidates(
+     offset: Annotated[int, Query(ge=0)] = 0,
+ ) -> list[CandidateOut]:
+     """Return what the history files name, most played first unless asked otherwise."""
+-    rows = candidates.page(
+-        session, service=service, year=year, text=text, order=order, limit=limit, offset=offset
++    since = dt.datetime(year, 1, 1, tzinfo=dt.UTC) if year else None
++    until = dt.datetime(year + 1, 1, 1, tzinfo=dt.UTC) if year else None
++    rows = candidates.titles(
++        session, service=service, since=since, until=until, text=text, order=order, limit=limit, offset=offset
+     )
+-    return [CandidateOut.model_validate(row) for row in rows]
++    return [CandidateOut.model_validate({**{c: getattr(row['Candidate'], c) for c in ('namespace', 'value', 'service', 'kind', 'title', 'creator')}, **{k: v for k, v in row.items() if k != 'Candidate'}}) for row in rows]
+diff --git a/api/src/constellate/domain/draft.py b/api/src/constellate/domain/draft.py
+index b9bc1ee..2bfc0e8 100644
+--- a/api/src/constellate/domain/draft.py
++++ b/api/src/constellate/domain/draft.py
+@@ -26,6 +26,17 @@ MAX_RAW_BYTES = 64 * 1024
+ MAX_MS = 2**31 - 1
+ 
+ 
++def identifier_in(record_key: str) -> str | None:
++    """The identifier of what was played, as a key holds it; ``None`` for the ``-`` of none.
++
++    The one part of a key anything reads: ``<store>:<identifier>@<moment>``, as
++    ``docs/02-domain-model.md`` §2 has it for the export and Google's history.
++    """
++    rest = record_key.partition(":")[2]
++    identifier = rest.rpartition("@")[0] or rest
++    return None if identifier == "-" else identifier
++
++
+ def _contains_nul(value: object) -> bool:
+     """Say whether a string, or anything inside a dataclass, mapping or list, holds U+0000."""
+     if isinstance(value, str):
+@@ -109,11 +120,11 @@ class DraftEvent:
+     item but does not say what it is has the ref alone, which finds an item the log already has and
+     never creates one; a hint needs its ref.
+ 
+-    ``started_at`` is already derived (the export's is ``ts - ms_played``), and
++    ``started_at`` is already derived (the export's is ``ts - ms_played`` unless made offline), and
+     ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
+     ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
+-    closing sample), none for a scrobble or a watch; matching compares it, never
+-    ``started_at + duration_ms``, which a pause makes wrong.
++    closing sample), none for a scrobble, a watch or a play made offline; matching compares it,
++    never ``started_at + duration_ms``, which a pause makes wrong.
+     """
+ 
+     source: str
+diff --git a/api/src/constellate/importers/history.py b/api/src/constellate/importers/history.py
+index 19ab3e5..ae37e38 100644
+--- a/api/src/constellate/importers/history.py
++++ b/api/src/constellate/importers/history.py
+@@ -14,7 +14,7 @@ from pathlib import Path
+ from constellate.db import SessionLocal
+ from constellate.importers.files import iter_export_files, why
+ from constellate.logging_config import configure_logging
+-from constellate.services.candidates import replace_from
++from constellate.services.candidates import add_from
+ from constellate.sources.spotify_export import SpotifyExportFile
+ from constellate.sources.youtube_takeout import LANGUAGES, YoutubeTakeoutFile
+ 
+@@ -42,15 +42,15 @@ def main(argv: Sequence[str] | None = None) -> int:
+             except Exception as error:
+                 print(f"{name}: not read ({why(error)}); the list is as it was", file=sys.stderr)
+                 return 1
+-        if not batches:
++        if not any(batch.drafts for batch in batches):
+             continue
+         found += 1
+         rejected = sum(batch.rejected for batch in batches)
+         with SessionLocal() as session:
+-            count = replace_from(
++            titles, plays = add_from(
+                 session, reader.service, chain.from_iterable(b.drafts for b in batches)
+             )
+-        print(f"{reader.service}: {count} to choose from; {rejected} records not understood")
++        print(f"{reader.service}: {titles} new titles, {plays} new plays; {rejected} not understood")
+     if not found:
+         print("No history file found.", file=sys.stderr)
+         return 1
+diff --git a/api/src/constellate/models/__init__.py b/api/src/constellate/models/__init__.py
+index 389c44f..0780be5 100644
+--- a/api/src/constellate/models/__init__.py
++++ b/api/src/constellate/models/__init__.py
+@@ -7,7 +7,7 @@ every table here means every one is visible to autogenerate.
+ from constellate.models.auth import AuthSession
+ from constellate.models.base import Base, Owned, OwnerScoped
+ from constellate.models.cache import CacheStatus, CatalogueCache
+-from constellate.models.candidate import Candidate
++from constellate.models.candidate import Candidate, Play
+ from constellate.models.creator import Creator, CreatorRef, ItemCreator
+ from constellate.models.item import Item, ItemRef
+ 
+@@ -23,5 +23,6 @@ __all__ = [
+     "ItemCreator",
+     "ItemRef",
+     "Owned",
++    "Play",
+     "OwnerScoped",
+ ]
+diff --git a/api/src/constellate/models/candidate.py b/api/src/constellate/models/candidate.py
+index 074c31f..c8dc59f 100644
+--- a/api/src/constellate/models/candidate.py
++++ b/api/src/constellate/models/candidate.py
+@@ -1,35 +1,44 @@
+-"""What the owner's history files offer to choose from: ``candidate``, one row per item and year."""
++"""What the owner's history files offer to choose from: ``candidate`` and its ``play`` rows."""
+ 
+ import datetime as dt
+ 
+-from sqlalchemy import BigInteger, String
++from sqlalchemy import ForeignKeyConstraint, Index, String
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+-from constellate.domain.draft import MAX_NAME_CHARS, MAX_TITLE_CHARS
++from constellate.domain.draft import MAX_NAME_CHARS, MAX_RECORD_KEY_CHARS, MAX_TITLE_CHARS
+ from constellate.domain.vocab import ItemKind
+ from constellate.models.base import Base
+ from constellate.models.types import UtcDateTime, vocabulary
+ 
+ 
+ class Candidate(Base):
+-    """An item a history file names, with how often and how long it ran in a year.
+-
+-    No single play is kept; the year is there because a favourite is often remembered by its time.
+-
+-    Not the collection: a newer file replaces a service's rows whole, and a pick made from one
+-    stays, because the pick is an item of its own.
+-    """
++    """A title a history file names, and by whom. A later file adds and renames, never removes."""
+ 
+     __tablename__ = "candidate"
++    __table_args__ = (Index("ix_candidate_creator", "service", "creator_ref"),)
+ 
+     namespace: Mapped[str] = mapped_column(primary_key=True)
+     value: Mapped[str] = mapped_column(primary_key=True)
+-    year: Mapped[int] = mapped_column(primary_key=True)
+-    service: Mapped[str] = mapped_column(index=True)
++    service: Mapped[str]
+     kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
+     title: Mapped[str] = mapped_column(String(MAX_TITLE_CHARS))
+     creator: Mapped[str | None] = mapped_column(String(MAX_NAME_CHARS))
+-    plays: Mapped[int]
+-    played_ms: Mapped[int | None] = mapped_column(BigInteger)
+-    first_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
+-    last_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
++    creator_ref: Mapped[str | None]
++    album: Mapped[str | None]
++    folded: Mapped[str]
++
++
++class Play(Base):
++    """One play a file holds, known by the key its reader gives, so no file counts it twice."""
++
++    __tablename__ = "play"
++    __table_args__ = (
++        ForeignKeyConstraint(["namespace", "value"], ["candidate.namespace", "candidate.value"]),
++        Index("ix_play_candidate", "namespace", "value", "started_at", "played_ms"),
++    )
++
++    record_key: Mapped[str] = mapped_column(String(MAX_RECORD_KEY_CHARS), primary_key=True)
++    namespace: Mapped[str]
++    value: Mapped[str]
++    started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
++    played_ms: Mapped[int | None]
+diff --git a/api/src/constellate/repos/candidates.py b/api/src/constellate/repos/candidates.py
+index 4910e7e..40c7684 100644
+--- a/api/src/constellate/repos/candidates.py
++++ b/api/src/constellate/repos/candidates.py
+@@ -1,70 +1,116 @@
+-"""The list to choose from: replaced whole, read by the page."""
++"""The list to choose from: names once, plays by key, sums when read."""
+ 
++import datetime as dt
+ from collections.abc import Sequence
+ from typing import Any
+ 
+-from sqlalchemy import RowMapping, delete, exists, func, insert, or_, select
++from sqlalchemy import RowMapping, Select, Subquery, exists, func, insert, literal_column, select
+ from sqlalchemy.orm import Session
+ 
+-from constellate.models import Candidate, ItemRef
++from constellate.domain.names import name_key
++from constellate.models import Candidate, ItemRef, Play
+ 
+-_PLAYS = func.sum(Candidate.plays).label("plays")
+-_TIME = func.sum(Candidate.played_ms).label("played_ms")
+-_LAST = func.max(Candidate.last_at).label("last_at")
+-ORDERS = {"plays": _PLAYS, "time": _TIME, "last": _LAST}
++def play_keys(s: Session) -> set[str]:
++    """Return the key of every play held."""
++    return set(s.scalars(select(Play.record_key)))
+ 
+ 
+-def replace(s: Session, service: str, rows: Sequence[dict[str, Any]]) -> None:
+-    """Make a service's candidates exactly these."""
+-    s.execute(delete(Candidate).where(Candidate.service == service))
+-    if rows:
+-        s.execute(insert(Candidate), rows)
++def names(s: Session) -> dict[tuple[str, str], dict[str, Any]]:
++    """Return every title held, by its ref."""
++    rows = s.execute(select(*Candidate.__table__.columns)).mappings()
++    return {(row["namespace"], row["value"]): dict(row) for row in rows}
+ 
+ 
+-def page(
++def save(
++    s: Session,
++    new: Sequence[dict[str, Any]],
++    renamed: Sequence[dict[str, Any]],
++    plays: Sequence[dict[str, Any]],
++) -> None:
++    """Add the names and plays not held yet, and write the changed names over the old ones."""
++    if new:
++        s.execute(insert(Candidate), new)
++    for name in renamed:
++        s.merge(Candidate(**name))
++    if plays:
++        s.execute(insert(Play), plays)
++
++
++def _sums(since: dt.datetime | None, until: dt.datetime | None) -> Subquery:
++    """Each title's plays over the days given: how many, how long, the first and the last."""
++    query = select(
++        Play.namespace,
++        Play.value,
++        func.count().label("plays"),
++        func.sum(Play.played_ms).label("played_ms"),
++        func.min(Play.started_at).label("first_at"),
++        func.max(Play.started_at).label("last_at"),
++    )
++    if since:
++        query = query.where(Play.started_at >= since)
++    if until:
++        query = query.where(Play.started_at < until)
++    return query.group_by(Play.namespace, Play.value).subquery()
++
++
++def _narrowed(query: Select, sums: Subquery, service: str | None, text: str | None) -> Select:
++    query = query.join(
++        sums, (sums.c.namespace == Candidate.namespace) & (sums.c.value == Candidate.value)
++    )
++    if service:
++        query = query.where(Candidate.service == service)
++    if text:
++        query = query.where(Candidate.folded.contains(name_key(text), autoescape=True))
++    return query
++
++
++_ORDERS = {"plays": "plays", "time": "played_ms", "last": "last_at"}
++
++
++def titles(
+     s: Session,
+     *,
+     service: str | None,
+-    year: int | None,
++    since: dt.datetime | None,
++    until: dt.datetime | None,
+     text: str | None,
+     order: str,
+     limit: int,
+     offset: int,
+ ) -> list[RowMapping]:
+-    """One page of items over all years or one, most first, each with whether it is picked.
++    """One page of titles over the days given, each with whether the collection has it."""
++    sums = _sums(since, until)
++    c = sums.c
++    picked = exists().where(ItemRef.namespace == Candidate.namespace, ItemRef.value == Candidate.value)
++    columns = (Candidate, c.plays, c.played_ms, c.first_at, c.last_at, picked.label("picked"))
++    query = _narrowed(select(*columns), sums, service, text)
++    query = query.order_by(c[_ORDERS[order]].desc().nulls_last(), Candidate.namespace, Candidate.value)
++    return list(s.execute(query.limit(limit).offset(offset)).mappings())
+ 
+-    The title and creator are the latest year's: SQLite takes a bare column from the row that
+-    holds the group's maximum.
+-    """
+-    picked = exists().where(
+-        ItemRef.namespace == Candidate.namespace, ItemRef.value == Candidate.value
+-    )
+-    query = (
+-        select(
+-            Candidate.namespace,
+-            Candidate.value,
+-            Candidate.service,
+-            Candidate.kind,
+-            Candidate.title,
+-            Candidate.creator,
+-            _PLAYS,
+-            _TIME,
+-            func.min(Candidate.first_at).label("first_at"),
+-            _LAST,
+-            picked.label("picked"),
+-        )
+-        .group_by(Candidate.namespace, Candidate.value)
+-        .order_by(ORDERS[order].desc().nulls_last(), Candidate.namespace, Candidate.value)
++
++def creators(
++    s: Session,
++    *,
++    service: str | None,
++    since: dt.datetime | None,
++    until: dt.datetime | None,
++    text: str | None,
++    order: str,
++    limit: int,
++    offset: int,
++) -> list[RowMapping]:
++    """One page of artists and channels over the days given, by their own id."""
++    sums = _sums(since, until)
++    c = sums.c
++    figures = (
++        func.sum(c.plays).label("plays"),
++        func.sum(c.played_ms).label("played_ms"),
++        func.min(c.first_at).label("first_at"),
++        func.max(c.last_at).label("last_at"),
+     )
+-    if service:
+-        query = query.where(Candidate.service == service)
+-    if year:
+-        query = query.where(Candidate.year == year)
+-    if text:
+-        query = query.where(
+-            or_(
+-                Candidate.title.icontains(text, autoescape=True),
+-                Candidate.creator.icontains(text, autoescape=True),
+-            )
+-        )
++    name = func.max(Candidate.creator).label("creator")
++    query = _narrowed(select(Candidate.service, Candidate.creator_ref, name, *figures), sums, service, text)
++    query = query.where(Candidate.creator_ref.is_not(None))
++    query = query.group_by(Candidate.service, Candidate.creator_ref)
++    query = query.order_by(literal_column(_ORDERS[order]).desc().nulls_last(), Candidate.creator_ref)
+     return list(s.execute(query.limit(limit).offset(offset)).mappings())
+diff --git a/api/src/constellate/services/candidates.py b/api/src/constellate/services/candidates.py
+index 760da9c..a4a5aef 100644
+--- a/api/src/constellate/services/candidates.py
++++ b/api/src/constellate/services/candidates.py
+@@ -1,37 +1,39 @@
+-"""Turn a history file's records into the list to choose from; the records themselves are let go."""
++"""Add a history file's plays to what the owner can choose from."""
+ 
+ from collections.abc import Iterable
+ 
+ from sqlalchemy.orm import Session
+ 
+ from constellate.domain.draft import DraftEvent
++from constellate.domain.names import name_key
+ from constellate.repos import candidates
+ 
+ 
+-def replace_from(session: Session, service: str, records: Iterable[DraftEvent]) -> int:
+-    """Replace a service's candidates by what these records name, and say how many. Commits.
++def add_from(session: Session, service: str, records: Iterable[DraftEvent]) -> tuple[int, int]:
++    """Add the plays not held yet and the names they give; return new titles and plays. Commits.
+ 
+-    The records are all a service has, every file of its export together, because the list becomes
+-    exactly what they hold. A title or creator is the latest record's.
++    A record without a title is left out: a video removed since keeps the name an earlier file gave.
+     """
+-    rows: dict[tuple[str, str, int], dict] = {}
++    held, known = candidates.names(session), candidates.play_keys(session)
++    names, plays = {}, []
+     for record in records:
+         if record.item_ref is None or record.item_hint is None:
+             continue
+-        at, hint = record.started_at, record.item_hint
+-        key = (record.item_ref.namespace, record.item_ref.value, at.year)
+-        row = rows.setdefault(
+-            key,
+-            dict(namespace=key[0], value=key[1], year=key[2], service=service)
+-            | {"plays": 0, "played_ms": None, "first_at": at, "last_at": at},
+-        )
+-        row["plays"] += 1
+-        if record.duration_ms is not None:
+-            row["played_ms"] = (row["played_ms"] or 0) + record.duration_ms
+-        row["first_at"] = min(row["first_at"], at)
+-        if at >= row["last_at"]:
+-            row |= {"last_at": at, "kind": hint.kind, "title": hint.title}
+-            row["creator"] = hint.creators[0].name if hint.creators else None
+-    candidates.replace(session, service, list(rows.values()))
++        ref, hint = record.item_ref, record.item_hint
++        lead = hint.creators[0] if hint.creators else None
++        names[ref.namespace, ref.value] = {
++            "namespace": ref.namespace, "value": ref.value, "service": service, "kind": hint.kind,
++            "title": hint.title, "creator": lead and lead.name, "album": hint.detail.get("album"),
++            "creator_ref": lead and lead.ref and lead.ref.value,
++            "folded": name_key(f"{hint.title} {lead.name if lead else ''}"),
++        }
++        if record.record_key not in known:
++            known.add(record.record_key)
++            plays.append({"record_key": record.record_key, "namespace": ref.namespace,
++                          "value": ref.value, "started_at": record.started_at,
++                          "played_ms": record.duration_ms})
++    new = [name for key, name in names.items() if key not in held]
++    renamed = [name for key, name in names.items() if key in held and held[key] != name]
++    candidates.save(session, new, renamed, plays)
+     session.commit()
+-    return len({key[:2] for key in rows})
++    return len(new), len(plays)
+diff --git a/api/src/constellate/sources/spotify_export.py b/api/src/constellate/sources/spotify_export.py
+index 412f66a..48d5e67 100644
+--- a/api/src/constellate/sources/spotify_export.py
++++ b/api/src/constellate/sources/spotify_export.py
+@@ -1,17 +1,16 @@
+ """The ``spotify-export`` adapter: Spotify's extended streaming history, one file at a time.
+ 
+ A file is a JSON array with one object per play (``docs/01-data-sources-spotify.md`` §1). The
+-export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``. A record that
+-cannot become a draft is counted as rejected and never stops the file. Audio and video files share
+-the shape, so both take this parser.
++export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``, unless it was
++made offline. A record that cannot become a draft is counted as rejected and never stops the file.
++Audio and video files share the shape, so both take this parser.
+ """
+ 
+-import hashlib
+-import json
+ import re
++from collections import defaultdict
+ from collections.abc import Iterator, Mapping
+-from dataclasses import dataclass
+-from datetime import timedelta
++from dataclasses import dataclass, replace
++from datetime import UTC, datetime, timedelta
+ from typing import Any, ClassVar
+ 
+ from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
+@@ -21,19 +20,10 @@ from constellate.sources.records import instant_of, iter_batches, text_of
+ 
+ KEY = "spotify-export"
+ 
+-# What tells two plays that end in one second apart when neither names an item. A fixed list, not
+-# the whole record: Spotify adds, drops and re-scales fields between exports, and a re-requested
+-# export must give a play the key its first copy had (ADR-0003).
+-_KEY_FIELDS = (
+-    "ms_played",
+-    "platform",
+-    "conn_country",
+-    "reason_start",
+-    "reason_end",
+-    "spotify_track_uri",
+-    "spotify_episode_uri",
+-    "audiobook_chapter_uri",
+-)
++# The day Spotify opened: an older stamp is a device's clock reset, or the 0 written for none.
++_OPENED = datetime(2008, 10, 7, tzinfo=UTC).timestamp()
++# The export went from seconds to milliseconds; in seconds this would be the year 5138.
++_FIRST_MS_STAMP = 10**11
+ 
+ _URI = re.compile(r"(?P<namespace>spotify:[a-z]+):(?P<id>[A-Za-z0-9]{1,64})")
+ 
+@@ -86,17 +76,17 @@ _KINDS = (
+ )
+ 
+ 
+-def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
+-    """The first kind whose URI field has its recognised form, with the id it carries."""
++def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, Ref] | None:
++    """The first kind whose URI field has its recognised form, with the ref it names."""
+     for kind in _KINDS:
+         found = _URI.fullmatch(text_of(record, kind.uri_field) or "")
+         if found and found["namespace"] == kind.namespace:
+-            return kind, found["id"]
++            return kind, Ref(kind.namespace, found["id"])
+     return None
+ 
+ 
+-def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, ItemHint] | None:
+-    """The item a recognised URI names, or None when the record gives it no title."""
++def _hint(record: Mapping[str, Any], kind: _Kind) -> ItemHint | None:
++    """What a record says of the item its URI names, or None when it gives no title."""
+     title = text_of(record, kind.title_field)
+     if title is None:
+         return None
+@@ -106,43 +96,54 @@ def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, Ite
+     if (name := text_of(record, kind.creator_field)) is not None:
+         ref = Ref(kind.creator_ref_namespace, name_key(name))
+         creators = (CreatorHint(name, kind.creator_kind, kind.creator_role, 0, ref),)
+-    return Ref(kind.namespace, uri_id), ItemHint(kind.kind, title, detail, creators)
++    return ItemHint(kind.kind, title, detail, creators)
++
++
++def _record_key(ref: Ref | None, ts: datetime, ms_played: int) -> str:
++    """Key a record on its URI (``-`` for none), its ``ts`` as an instant and its ``ms_played``.
++
++    No other field: ``docs/02-domain-model.md`` §2 says why.
++    """
++    uri = f"{ref.namespace}:{ref.value}" if ref else "-"
++    return f"{KEY}:{uri}@{ts:%Y-%m-%dT%H:%M:%SZ}/{ms_played}"
+ 
+ 
+-def _record_key(found: tuple[_Kind, str] | None, ts: str, record: Mapping[str, Any]) -> str:
+-    """Key a record on its URI and ``ts``; with no URI, on a digest of ``_KEY_FIELDS`` too.
++def _span(
++    record: Mapping[str, Any], ts: datetime, ms_played: int
++) -> tuple[datetime, datetime | None]:
++    """When a play started, and when it was seen to end: ``None`` for a play made offline.
+ 
+-    ``ts`` is only to the second, so two plays that name no item can end in the same second,
+-    and a key on ``ts`` alone would drop the second as delivered already.
++    ``docs/02-domain-model.md`` §2 has the rule, and says which device stamps are not believed.
+     """
+-    if found is not None:
+-        kind, uri_id = found
+-        return f"{KEY}:{kind.namespace}:{uri_id}@{ts}"
+-    told_apart_by = json.dumps([record.get(name) for name in _KEY_FIELDS])
+-    return f"{KEY}:-@{ts}#{hashlib.sha256(told_apart_by.encode()).hexdigest()[:16]}"
++    derived = ts - timedelta(milliseconds=ms_played)
++    stamp = record.get("offline_timestamp")
++    if record.get("offline") is True and isinstance(stamp, int):
++        seconds = stamp // 1000 if stamp >= _FIRST_MS_STAMP else stamp
++        if _OPENED <= seconds <= derived.timestamp():
++            return datetime.fromtimestamp(seconds, UTC), None
++    return derived, ts
+ 
+ 
+ def parse_record(record: object) -> DraftEvent:
+     """Turn one record into a draft, or raise ``ValueError``, ``TypeError`` or ``OverflowError``.
+ 
+-    ``offline_timestamp`` is never read: the export changed its unit, and only ``ts`` is
+-    trusted. It stays in ``raw`` as sent; the IP address does not.
++    ``raw`` is the record as sent, without the IP address.
+     """
+     if not isinstance(record, dict):
+         raise TypeError("a record is not an object")
+-    ts, ended_at = record.get("ts"), instant_of(record, "ts")
++    ts = instant_of(record, "ts")
+     ms_played = record.get("ms_played")
+     if isinstance(ms_played, bool) or not isinstance(ms_played, int):
+         raise TypeError("ms_played is not a whole number")
+     raw = {k: v for k, v in record.items() if not k.startswith("ip_addr")}
+-    found = _recognised(record)
+-    item = _item(record, *found) if found else None
++    kind, ref = _recognised(record) or (None, None)
++    started_at, ended_at = _span(record, ts, ms_played)
+     return DraftEvent(
+         source=KEY,
+-        record_key=_record_key(found, ts, record),
+-        item_ref=item[0] if item else None,
+-        item_hint=item[1] if item else None,
+-        started_at=ended_at - timedelta(milliseconds=ms_played),
++        record_key=_record_key(ref, ts, ms_played),
++        item_ref=ref,
++        item_hint=_hint(record, kind) if kind else None,
++        started_at=started_at,
+         duration_ms=ms_played,
+         duration_basis=DurationBasis.MEASURED,
+         raw=raw,
+@@ -159,5 +160,19 @@ class SpotifyExportFile:
+     service: ClassVar[str] = "spotify"
+ 
+     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
+-        """Parse the file and yield its drafts oldest first, in batches; no cursor."""
+-        yield from iter_batches(self.data, parse_record)
++        """Parse the file and yield its drafts oldest first, in batches; no cursor.
++
++        Rows that share a key and differ anywhere are keyed with their place among them
++        (``docs/02-domain-model.md`` §2).
++        """
++        rows: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
++
++        def parse(record: object) -> DraftEvent:
++            draft = parse_record(record)
++            alike = rows[draft.record_key]
++            if draft.raw not in alike:
++                alike.append(draft.raw)
++            place = alike.index(draft.raw) + 1
++            return draft if place == 1 else replace(draft, record_key=f"{draft.record_key}#{place}")
++
++        yield from iter_batches(self.data, parse)

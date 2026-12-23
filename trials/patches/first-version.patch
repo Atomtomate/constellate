@@ -1,0 +1,1004 @@
+diff --git a/api/alembic/versions/0004_entry.py b/api/alembic/versions/0004_entry.py
+new file mode 100644
+index 0000000..37a176f
+--- /dev/null
++++ b/api/alembic/versions/0004_entry.py
+@@ -0,0 +1,48 @@
++"""The collection's first table: ``entry``.
++
++Revision ID: 0004_entry
++Revises: 0003_auth_session
++Create Date: 2026-12-23
++"""
++
++from collections.abc import Sequence
++
++import sqlalchemy as sa
++from alembic import op
++
++revision: str = "0004_entry"
++down_revision: str | None = "0003_auth_session"
++branch_labels: str | Sequence[str] | None = None
++depends_on: str | Sequence[str] | None = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "entry",
++        sa.Column("item_id", sa.Uuid(), nullable=True),
++        sa.Column("creator_id", sa.Uuid(), nullable=True),
++        sa.Column("words", sa.Text(), nullable=False),
++        sa.Column("id", sa.Uuid(), nullable=False),
++        sa.Column(
++            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
++        ),
++        sa.CheckConstraint(
++            "(item_id IS NULL) <> (creator_id IS NULL)", name=op.f("ck_entry_one_target")
++        ),
++        sa.ForeignKeyConstraint(
++            ["item_id"], ["item.id"], name=op.f("fk_entry_item_id_item"), ondelete="RESTRICT"
++        ),
++        sa.ForeignKeyConstraint(
++            ["creator_id"],
++            ["creator.id"],
++            name=op.f("fk_entry_creator_id_creator"),
++            ondelete="RESTRICT",
++        ),
++        sa.PrimaryKeyConstraint("id", name=op.f("pk_entry")),
++        sa.UniqueConstraint("creator_id", name=op.f("uq_entry_creator_id")),
++        sa.UniqueConstraint("item_id", name=op.f("uq_entry_item_id")),
++    )
++
++
++def downgrade() -> None:
++    op.drop_table("entry")
+diff --git a/api/openapi.json b/api/openapi.json
+index 83dd21e..7830ff7 100644
+--- a/api/openapi.json
++++ b/api/openapi.json
+@@ -68,6 +68,69 @@
+         "title": "DurationBasis",
+         "type": "string"
+       },
++      "EntryIn": {
++        "description": "What the owner shares, and what they say about it.",
++        "properties": {
++          "link": {
++            "maxLength": 500,
++            "title": "Link",
++            "type": "string"
++          },
++          "name": {
++            "maxLength": 500,
++            "minLength": 1,
++            "title": "Name",
++            "type": "string"
++          },
++          "words": {
++            "default": "",
++            "maxLength": 20000,
++            "title": "Words",
++            "type": "string"
++          }
++        },
++        "required": [
++          "link",
++          "name"
++        ],
++        "title": "EntryIn",
++        "type": "object"
++      },
++      "EntryOut": {
++        "description": "An entry of the collection.",
++        "properties": {
++          "id": {
++            "format": "uuid",
++            "title": "Id",
++            "type": "string"
++          },
++          "name": {
++            "title": "Name",
++            "type": "string"
++          },
++          "ref": {
++            "title": "Ref",
++            "type": "string"
++          },
++          "service": {
++            "title": "Service",
++            "type": "string"
++          },
++          "words": {
++            "title": "Words",
++            "type": "string"
++          }
++        },
++        "required": [
++          "id",
++          "service",
++          "name",
++          "ref",
++          "words"
++        ],
++        "title": "EntryOut",
++        "type": "object"
++      },
+       "ErrorBody": {
+         "description": "The contents of an error: a machine-readable code and a human message.",
+         "properties": {
+@@ -944,6 +1007,255 @@
+         ]
+       }
+     },
++    "/entries": {
++      "get": {
++        "description": "Return the collection, newest first.",
++        "operationId": "list_entries_entries_get",
++        "responses": {
++          "200": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "items": {
++                    "$ref": "#/components/schemas/EntryOut"
++                  },
++                  "title": "Response List Entries Entries Get",
++                  "type": "array"
++                }
++              }
++            },
++            "description": "Successful Response",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "401": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Not signed in, or the session has ended",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "403": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Signed in, but not allowed",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "404": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Not found",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "409": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Conflict",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "422": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Invalid request",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "500": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Unhandled server error",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          }
++        },
++        "security": [
++          {
++            "APIKeyCookie": []
++          }
++        ],
++        "summary": "List Entries",
++        "tags": [
++          "entries"
++        ]
++      },
++      "post": {
++        "description": "Add an artist or a channel by its link.",
++        "operationId": "add_entry_entries_post",
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/EntryIn"
++              }
++            }
++          },
++          "required": true
++        },
++        "responses": {
++          "204": {
++            "description": "Successful Response",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "401": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Not signed in, or the session has ended",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "403": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Signed in, but not allowed",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "404": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Not found",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "409": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Conflict",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "422": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Invalid request",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          },
++          "500": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ErrorResponse"
++                }
++              }
++            },
++            "description": "Unhandled server error",
++            "headers": {
++              "X-Request-ID": {
++                "$ref": "#/components/headers/X-Request-ID"
++              }
++            }
++          }
++        },
++        "security": [
++          {
++            "APIKeyCookie": []
++          }
++        ],
++        "summary": "Add Entry",
++        "tags": [
++          "entries"
++        ]
++      }
++    },
+     "/events": {
+       "get": {
+         "description": "The timeline, newest first: ordered by `started_at` then `id`, both descending.\n\nEvents change after they are written: a later import can move one, add its item or length,\nor merge it with another, so a page is a reading of the log now.",
+diff --git a/api/src/constellate/api/routers/entries.py b/api/src/constellate/api/routers/entries.py
+new file mode 100644
+index 0000000..dad304f
+--- /dev/null
++++ b/api/src/constellate/api/routers/entries.py
+@@ -0,0 +1,49 @@
++"""The collection."""
++
++import uuid
++
++from fastapi import APIRouter, HTTPException
++from pydantic import BaseModel, Field
++
++from constellate.api.deps import SessionDep
++from constellate.api.errors import RESPONSES
++from constellate.repos import entries as rows
++from constellate.services import entries
++
++router = APIRouter(tags=["entries"], responses=RESPONSES)
++
++
++class EntryIn(BaseModel):
++    """What the owner shares, and what they say about it."""
++
++    link: str = Field(max_length=500)
++    name: str = Field(min_length=1, max_length=500)
++    words: str = Field(default="", max_length=20_000)
++
++
++class EntryOut(BaseModel):
++    """An entry of the collection."""
++
++    id: uuid.UUID
++    service: str
++    name: str
++    ref: str
++    words: str
++
++
++@router.post("/entries", status_code=204)
++def add_entry(session: SessionDep, body: EntryIn) -> None:
++    """Add an artist or a channel by its link."""
++    try:
++        entries.add(session, link=body.link, name=body.name, words=body.words)
++    except entries.UnknownLink:
++        raise HTTPException(422, "This link names no artist and no channel") from None
++
++
++@router.get("/entries")
++def list_entries(session: SessionDep) -> list[EntryOut]:
++    """Return the collection, newest first."""
++    return [
++        EntryOut(id=e.id, service=c.service, name=c.name, ref=r.value, words=e.words)
++        for e, c, r in rows.creators(session)
++    ]
+diff --git a/api/src/constellate/main.py b/api/src/constellate/main.py
+index 51e5dd4..0aede18 100644
+--- a/api/src/constellate/main.py
++++ b/api/src/constellate/main.py
+@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI
+ 
+ from constellate.api import errors, request_id
+ from constellate.api.deps import require_session
+-from constellate.api.routers import auth, events, health, sources, totals
++from constellate.api.routers import auth, entries, events, health, sources, totals
+ from constellate.logging_config import configure_logging
+ 
+ configure_logging()
+@@ -41,6 +41,7 @@ app.include_router(auth.login_router)
+ 
+ protected = APIRouter(dependencies=[Depends(require_session)])
+ protected.include_router(auth.router)
++protected.include_router(entries.router)
+ protected.include_router(events.router)
+ protected.include_router(totals.router)
+ protected.include_router(sources.router)
+diff --git a/api/src/constellate/models/__init__.py b/api/src/constellate/models/__init__.py
+index 8e3c9eb..1e01b35 100644
+--- a/api/src/constellate/models/__init__.py
++++ b/api/src/constellate/models/__init__.py
+@@ -8,6 +8,7 @@ from constellate.models.auth import AuthSession
+ from constellate.models.base import Base, Owned, OwnerScoped
+ from constellate.models.cache import CacheStatus, CatalogueCache
+ from constellate.models.creator import Creator, CreatorRef, ItemCreator
++from constellate.models.entry import Entry
+ from constellate.models.event import Event, Observation
+ from constellate.models.ingest import IngestRun, RunOutcome, Source
+ from constellate.models.item import Item, ItemRef
+@@ -19,6 +20,7 @@ __all__ = [
+     "CatalogueCache",
+     "Creator",
+     "CreatorRef",
++    "Entry",
+     "Event",
+     "IngestRun",
+     "Item",
+diff --git a/api/src/constellate/models/entry.py b/api/src/constellate/models/entry.py
+new file mode 100644
+index 0000000..5367b0f
+--- /dev/null
++++ b/api/src/constellate/models/entry.py
+@@ -0,0 +1,25 @@
++"""What the owner chose, and what they say about it."""
++
++import uuid
++
++from sqlalchemy import CheckConstraint, ForeignKey, Text
++from sqlalchemy.orm import Mapped, mapped_column
++
++from constellate.models.base import Base, Owned
++
++
++class Entry(Owned, Base):
++    """An item or a creator the owner chose, with their own words."""
++
++    __tablename__ = "entry"
++    __table_args__ = (
++        CheckConstraint("(item_id IS NULL) <> (creator_id IS NULL)", name="one_target"),
++    )
++
++    item_id: Mapped[uuid.UUID | None] = mapped_column(
++        ForeignKey("item.id", ondelete="RESTRICT"), unique=True
++    )
++    creator_id: Mapped[uuid.UUID | None] = mapped_column(
++        ForeignKey("creator.id", ondelete="RESTRICT"), unique=True
++    )
++    words: Mapped[str] = mapped_column(Text, default="")
+diff --git a/api/src/constellate/repos/entries.py b/api/src/constellate/repos/entries.py
+new file mode 100644
+index 0000000..75facd2
+--- /dev/null
++++ b/api/src/constellate/repos/entries.py
+@@ -0,0 +1,32 @@
++"""The collection's rows."""
++
++import uuid
++
++from sqlalchemy import select
++from sqlalchemy.orm import Session
++
++from constellate.models import Creator, CreatorRef, Entry
++
++
++def of_creator(s: Session, creator_id: uuid.UUID) -> Entry | None:
++    """Return the entry on this creator, if the owner chose it."""
++    return s.scalar(select(Entry).where(Entry.creator_id == creator_id))
++
++
++def add(s: Session, *, creator_id: uuid.UUID, words: str) -> Entry:
++    """Store an entry on a creator."""
++    entry = Entry(creator_id=creator_id, words=words)
++    s.add(entry)
++    s.flush()
++    return entry
++
++
++def creators(s: Session) -> list[tuple[Entry, Creator, CreatorRef]]:
++    """Return the chosen creators with one identity each, newest first."""
++    query = (
++        select(Entry, Creator, CreatorRef)
++        .join(Creator, Creator.id == Entry.creator_id)
++        .join(CreatorRef, CreatorRef.creator_id == Creator.id)
++        .order_by(Entry.id.desc())
++    )
++    return [tuple(row) for row in s.execute(query)]
+diff --git a/api/src/constellate/services/entries.py b/api/src/constellate/services/entries.py
+new file mode 100644
+index 0000000..0f6dd5c
+--- /dev/null
++++ b/api/src/constellate/services/entries.py
+@@ -0,0 +1,47 @@
++"""Adding to the collection what the owner shares."""
++
++import re
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.vocab import CreatorKind
++from constellate.models import Entry
++from constellate.repos import entries, items
++
++_LINKS = (
++    (
++        re.compile(r"open\.spotify\.com/(?:intl-\w+/)?artist/(\w{22})"),
++        "spotify",
++        CreatorKind.ARTIST,
++        "spotify:artist",
++    ),
++    (
++        re.compile(r"youtube\.com/channel/(UC[\w-]{22})"),
++        "youtube",
++        CreatorKind.CHANNEL,
++        "youtube:channel",
++    ),
++)
++
++
++class UnknownLink(ValueError):
++    """The link names nothing the collection can hold yet."""
++
++
++def add(session: Session, *, link: str, name: str, words: str) -> Entry:
++    """Store the artist or channel a link names; the same link again changes the words."""
++    for pattern, service, kind, namespace in _LINKS:
++        if found := pattern.search(link):
++            break
++    else:
++        raise UnknownLink(link)
++    creator = items.find_creator_by_ref(session, namespace, found[1])
++    if creator is None:
++        creator = items.create_creator(session, service=service, kind=kind, name=name)
++        items.add_creator_ref(session, creator.id, namespace, found[1])
++    entry = entries.of_creator(session, creator.id)
++    if entry is None:
++        entry = entries.add(session, creator_id=creator.id, words=words)
++    entry.words = words
++    session.commit()
++    return entry
+diff --git a/api/tests/test_entries.py b/api/tests/test_entries.py
+new file mode 100644
+index 0000000..9b44871
+--- /dev/null
++++ b/api/tests/test_entries.py
+@@ -0,0 +1,16 @@
++"""The collection, from a shared link to the page."""
++
++LINK = "https://open.spotify.com/intl-de/artist/1dfeR4HaWDbWqFHLkxsg1d?si=x"
++
++
++def test_an_artist_is_added_by_link_and_the_same_link_changes_the_words(client):
++    for words in ("First.", "Better."):
++        body = {"link": LINK, "name": "Someone", "words": words}
++        assert client.post("/entries", json=body).status_code == 204
++    (entry,) = client.get("/entries").json()
++    assert (entry["service"], entry["name"], entry["words"]) == ("spotify", "Someone", "Better.")
++
++
++def test_a_link_that_names_nothing_is_refused(client):
++    body = {"link": "https://example.org/", "name": "x"}
++    assert client.post("/entries", json=body).status_code == 422
+diff --git a/api/tests/test_migrations.py b/api/tests/test_migrations.py
+index 2de6449..7d1adfd 100644
+--- a/api/tests/test_migrations.py
++++ b/api/tests/test_migrations.py
+@@ -36,6 +36,7 @@ NO_ROWS: dict[str, str] = {
+     "0001_scaffold": "empty first migration; creates no tables and touches no rows",
+     "0002_core_log": "creates the ten core tables on a database that has none; no row exists",
+     "0003_auth_session": "creates one table; its downgrade drops it, a session being worth nothing",
++    "0004_entry": "creates one table; no entry exists before it",
+ }
+ 
+ 
+diff --git a/api/tests/test_models.py b/api/tests/test_models.py
+index 1feca83..af69ad9 100644
+--- a/api/tests/test_models.py
++++ b/api/tests/test_models.py
+@@ -264,6 +264,7 @@ def test_owner_id_is_absent_from_every_other_table():
+         "creator_ref",
+         "item_creator",
+         "catalogue_cache",
++        "entry",
+     }
+     assert all("owner_id" not in Base.metadata.tables[t].c for t in others)
+ 
+diff --git a/web/src/App.tsx b/web/src/App.tsx
+index 7decd6a..97a34e8 100644
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -1,5 +1,6 @@
+ import { Navigate, Route, Routes } from "react-router-dom";
+ 
++import { Collection } from "./routes/Collection";
+ import { NotFound } from "./routes/NotFound";
+ import { SignIn } from "./routes/SignIn";
+ import { SignedInLayout } from "./routes/SignedInLayout";
+@@ -17,7 +18,8 @@ export function App() {
+     <Routes>
+       <Route path="/sign-in" element={<SignIn />} />
+       <Route element={<SignedInLayout />}>
+-        <Route index element={<Navigate to="/timeline" replace />} />
++        <Route index element={<Navigate to="/collection" replace />} />
++        <Route path="/collection" element={<Collection />} />
+         <Route path="/timeline" element={<Timeline />} />
+         <Route path="/totals" element={<Totals />} />
+         <Route path="/sources" element={<Sources />} />
+diff --git a/web/src/api/schema.d.ts b/web/src/api/schema.d.ts
+index 21b2ef3..8a3ba78 100644
+--- a/web/src/api/schema.d.ts
++++ b/web/src/api/schema.d.ts
+@@ -44,6 +44,30 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
++    "/entries": {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        /**
++         * List Entries
++         * @description Return the collection, newest first.
++         */
++        get: operations["list_entries_entries_get"];
++        put?: never;
++        /**
++         * Add Entry
++         * @description Add an artist or a channel by its link.
++         */
++        post: operations["add_entry_entries_post"];
++        delete?: never;
++        options?: never;
++        head?: never;
++        patch?: never;
++        trace?: never;
++    };
+     "/events": {
+         parameters: {
+             query?: never;
+@@ -256,6 +280,40 @@ export interface components {
+          * @enum {string}
+          */
+         DurationBasis: "measured" | "to_end" | "start_only";
++        /**
++         * EntryIn
++         * @description What the owner shares, and what they say about it.
++         */
++        EntryIn: {
++            /** Link */
++            link: string;
++            /** Name */
++            name: string;
++            /**
++             * Words
++             * @default
++             */
++            words: string;
++        };
++        /**
++         * EntryOut
++         * @description An entry of the collection.
++         */
++        EntryOut: {
++            /**
++             * Id
++             * Format: uuid
++             */
++            id: string;
++            /** Name */
++            name: string;
++            /** Ref */
++            ref: string;
++            /** Service */
++            service: string;
++            /** Words */
++            words: string;
++        };
+         /**
+          * ErrorBody
+          * @description The contents of an error: a machine-readable code and a human message.
+@@ -787,6 +845,170 @@ export interface operations {
+             };
+         };
+     };
++    list_entries_entries_get: {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        requestBody?: never;
++        responses: {
++            /** @description Successful Response */
++            200: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["EntryOut"][];
++                };
++            };
++            /** @description Not signed in, or the session has ended */
++            401: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Signed in, but not allowed */
++            403: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Not found */
++            404: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Conflict */
++            409: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Invalid request */
++            422: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Unhandled server error */
++            500: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++        };
++    };
++    add_entry_entries_post: {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        requestBody: {
++            content: {
++                "application/json": components["schemas"]["EntryIn"];
++            };
++        };
++        responses: {
++            /** @description Successful Response */
++            204: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content?: never;
++            };
++            /** @description Not signed in, or the session has ended */
++            401: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Signed in, but not allowed */
++            403: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Not found */
++            404: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Conflict */
++            409: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Invalid request */
++            422: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++            /** @description Unhandled server error */
++            500: {
++                headers: {
++                    "X-Request-ID": components["headers"]["X-Request-ID"];
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ErrorResponse"];
++                };
++            };
++        };
++    };
+     list_events_events_get: {
+         parameters: {
+             query?: {
+diff --git a/web/src/hooks/useEntries.ts b/web/src/hooks/useEntries.ts
+new file mode 100644
+index 0000000..76a9c6a
+--- /dev/null
++++ b/web/src/hooks/useEntries.ts
+@@ -0,0 +1,23 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++
++import { api } from "../api/client";
++import { unwrap } from "../api/errors";
++import type { components } from "../api/schema";
++
++/** `GET /entries`: the collection, newest first. */
++export function useEntries() {
++  return useQuery({
++    queryKey: ["entries"],
++    queryFn: async () => unwrap(await api.GET("/entries")),
++  });
++}
++
++/** `POST /entries`: add what the owner shares; the list is asked for again. */
++export function useAddEntry() {
++  const queryClient = useQueryClient();
++  return useMutation({
++    mutationFn: async (body: components["schemas"]["EntryIn"]) =>
++      unwrap(await api.POST("/entries", { body })),
++    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["entries"] }),
++  });
++}
+diff --git a/web/src/routes/Collection.tsx b/web/src/routes/Collection.tsx
+new file mode 100644
+index 0000000..2d30a85
+--- /dev/null
++++ b/web/src/routes/Collection.tsx
+@@ -0,0 +1,41 @@
++import { ErrorNotice } from "../components/ErrorNotice";
++import { useAddEntry, useEntries } from "../hooks/useEntries";
++
++/** What the owner chose, and the form that adds to it. */
++export function Collection() {
++  const entries = useEntries();
++  const add = useAddEntry();
++  return (
++    <>
++      <form
++        onSubmit={(event) => {
++          event.preventDefault();
++          const form = new FormData(event.currentTarget);
++          const text = (name: string) => String(form.get(name) ?? "");
++          add.mutate({ link: text("link"), name: text("name"), words: text("words") });
++        }}
++      >
++        <label>
++          Link <input name="link" type="url" required />
++        </label>
++        <label>
++          Name <input name="name" required />
++        </label>
++        <label>
++          Your words <textarea name="words" />
++        </label>
++        <button disabled={add.isPending}>Add</button>
++      </form>
++      {add.isError && <ErrorNotice error={add.error} onRetry={() => add.reset()} />}
++      {entries.isError && (
++        <ErrorNotice error={entries.error} onRetry={() => void entries.refetch()} />
++      )}
++      {entries.data?.map((entry) => (
++        <article key={entry.id} className="card">
++          <h3>{entry.name}</h3>
++          <p>{entry.words}</p>
++        </article>
++      ))}
++    </>
++  );
++}
+diff --git a/web/src/routes/SignedInLayout.tsx b/web/src/routes/SignedInLayout.tsx
+index 18ce60c..d09426d 100644
+--- a/web/src/routes/SignedInLayout.tsx
++++ b/web/src/routes/SignedInLayout.tsx
+@@ -44,6 +44,7 @@ export function SignedInLayout() {
+             </button>
+           </header>
+           <nav aria-label="Screens" className="nav">
++            <NavLink to="/collection">Collection</NavLink>
+             <NavLink to="/timeline">Timeline</NavLink>
+             <NavLink to="/totals">Totals</NavLink>
+             <NavLink to="/sources">Sources</NavLink>

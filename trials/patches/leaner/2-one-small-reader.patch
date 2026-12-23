@@ -1,0 +1,2450 @@
+diff --git a/api/alembic/versions/0001_start.py b/api/alembic/versions/0001_start.py
+index 9e7cee1..18cf7ea 100644
+--- a/api/alembic/versions/0001_start.py
++++ b/api/alembic/versions/0001_start.py
+@@ -57,6 +57,7 @@ def upgrade() -> None:
+         ),
+         sa.Column("title", sa.String(length=500), nullable=False),
+         sa.Column("creator", sa.String(length=300), nullable=True),
++        sa.Column("creator_id", sa.String(), nullable=True),
+         sa.Column("plays", sa.Integer(), nullable=False),
+         sa.Column("played_ms", sa.BigInteger(), nullable=True),
+         sa.Column("first_at", sa.DateTime(timezone=True), nullable=False),
+diff --git a/api/src/constellate/domain/draft.py b/api/src/constellate/domain/draft.py
+deleted file mode 100644
+index fd59054..0000000
+--- a/api/src/constellate/domain/draft.py
++++ /dev/null
+@@ -1,168 +0,0 @@
+-"""The draft event: what every adapter of a log source produces and one service persists.
+-
+-Everything an adapter knows about one record, so the ingestion service never goes back to the
+-source. Validation is here, at the boundary an adapter's output crosses: a draft that would
+-break a column constraint or a precedence rule cannot be built, and an adapter counts the
+-``ValueError`` as a rejected record. Nothing here reads a database or a clock.
+-
+-A draft carries no service. The adapter has one (``SourceAdapter.service``), and the ingestion
+-service gives the item, its creators and the event that one value, so an item of one service
+-on an event of another cannot be built (ADR-0003's revision).
+-"""
+-
+-import json
+-from collections.abc import Mapping
+-from dataclasses import dataclass, field, fields, is_dataclass
+-from datetime import UTC, datetime, timedelta
+-from typing import Any
+-
+-from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+-
+-MAX_TITLE_CHARS = 500
+-MAX_NAME_CHARS = 300
+-MAX_RECORD_KEY_CHARS = 512
+-MAX_RAW_BYTES = 64 * 1024
+-# A Postgres integer column's ceiling; a length or duration beyond it is a parse error.
+-MAX_MS = 2**31 - 1
+-
+-
+-def _contains_nul(value: object) -> bool:
+-    """Say whether a string, or anything inside a dataclass, mapping or list, holds U+0000."""
+-    if isinstance(value, str):
+-        return "\x00" in value
+-    if is_dataclass(value) and not isinstance(value, type):
+-        return any(_contains_nul(getattr(value, f.name)) for f in fields(value))
+-    if isinstance(value, Mapping):
+-        return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
+-    if isinstance(value, list | tuple):
+-        return any(_contains_nul(v) for v in value)
+-    return False
+-
+-
+-def _check_ms(value: int | None, name: str) -> None:
+-    if value is not None and not 0 <= value <= MAX_MS:
+-        raise ValueError(f"{name} must be 0..{MAX_MS}, got {value}")
+-
+-
+-@dataclass(frozen=True)
+-class Ref:
+-    """An identity by which a source names an item or a creator: namespace and value."""
+-
+-    namespace: str
+-    value: str
+-
+-
+-@dataclass(frozen=True)
+-class CreatorHint:
+-    """A creator as the record names it; ``position`` keeps the credit's order."""
+-
+-    name: str
+-    kind: CreatorKind
+-    role: CreatorRole
+-    position: int = 0
+-    ref: Ref | None = None
+-
+-    def __post_init__(self) -> None:
+-        """Cap the name at the column's width (truncated, not rejected)."""
+-        object.__setattr__(self, "name", self.name[:MAX_NAME_CHARS])
+-
+-
+-@dataclass(frozen=True)
+-class ItemHint:
+-    """The item as the record describes it, enough to create it if no ref finds it."""
+-
+-    kind: ItemKind
+-    title: str
+-    detail: Mapping[str, str] = field(default_factory=dict)
+-    creators: tuple[CreatorHint, ...] = ()
+-
+-    def __post_init__(self) -> None:
+-        """Cap the title at the column's width; refuse a detail that is not text.
+-
+-        The read API promises text, and one null would fail its whole page. An adapter leaves
+-        out a label its record does not have.
+-        """
+-        if not all(isinstance(text, str) for pair in self.detail.items() for text in pair):
+-            raise ValueError("detail must map text to text")
+-        object.__setattr__(self, "title", self.title[:MAX_TITLE_CHARS])
+-
+-
+-@dataclass(frozen=True)
+-class DraftEvent:
+-    """One source's record of one play, in the shape ``docs/02-domain-model.md`` §2 lists.
+-
+-    A record that names no item has neither ``item_ref`` nor ``item_hint``. One that identifies an
+-    item but does not say what it is has the ref alone, which finds an item the log already has and
+-    never creates one; a hint needs its ref.
+-
+-    ``started_at`` is already derived (the export's is ``ts - ms_played``), and
+-    ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
+-    ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
+-    closing sample), none for a scrobble or a watch; matching compares it, never
+-    ``started_at + duration_ms``, which a pause makes wrong.
+-    """
+-
+-    source: str
+-    record_key: str
+-    item_ref: Ref | None
+-    item_hint: ItemHint | None
+-    started_at: datetime
+-    duration_ms: int | None
+-    duration_basis: DurationBasis
+-    raw: Mapping[str, Any]
+-    ended_at: datetime | None = None
+-
+-    def __post_init__(self) -> None:
+-        """Refuse what no column could hold, so a bad record never reaches the service."""
+-        if not 0 < len(self.record_key) <= MAX_RECORD_KEY_CHARS:
+-            raise ValueError(f"record_key must be 1..{MAX_RECORD_KEY_CHARS} characters")
+-        if self.started_at.utcoffset() != timedelta(0):
+-            raise ValueError("started_at must be timezone-aware and in UTC")
+-        if self.ended_at is not None:
+-            if self.ended_at.utcoffset() != timedelta(0):
+-                raise ValueError("ended_at must be timezone-aware and in UTC")
+-            if self.ended_at < self.started_at:
+-                raise ValueError("ended_at must not precede started_at")
+-        _check_ms(self.duration_ms, "duration_ms")
+-        if (self.duration_basis is DurationBasis.MEASURED) != (self.duration_ms is not None):
+-            raise ValueError("duration_ms is set exactly when the basis is 'measured'")
+-        if self.item_hint is not None and self.item_ref is None:
+-            raise ValueError("an item_hint needs an item_ref")
+-        try:
+-            # NaN and Infinity are not JSON, and jsonb refuses them.
+-            raw_bytes = len(json.dumps(self.raw, ensure_ascii=False, allow_nan=False).encode())
+-        except (TypeError, ValueError) as error:
+-            raise ValueError("raw must be JSON-serialisable") from error
+-        if _contains_nul(self):
+-            # Postgres refuses U+0000 in text and jsonb; one such record must not fail its batch.
+-            raise ValueError("a draft must not contain U+0000")
+-        if raw_bytes > MAX_RAW_BYTES:
+-            raise ValueError(f"raw is {raw_bytes} bytes, over the {MAX_RAW_BYTES} cap")
+-        # An instant at offset zero is UTC whatever tzinfo object spells it.
+-        object.__setattr__(self, "started_at", self.started_at.astimezone(UTC))
+-        if self.ended_at is not None:
+-            object.__setattr__(self, "ended_at", self.ended_at.astimezone(UTC))
+-
+-
+-@dataclass(frozen=True)
+-class Batch:
+-    """What an adapter hands the service at once: drafts oldest first, and the position covered.
+-
+-    The service stores a batch in one transaction with ``cursor``, so a crash re-reads rather
+-    than skips. A ``None`` cursor writes none (files, the extension). ``dropped`` counts records
+-    the adapter skipped on purpose, by reason; ``rejected`` counts records it could not turn into
+-    a draft (a ``ValueError`` from building one, a malformed row). Both go in the run's counts,
+-    and a run whose ``rejected`` is non-zero is ``partial``, not ok (``docs/02-domain-model.md``
+-    §1): committed, yet the file hash does not spare a second read. The ingestion service
+-    enforces that; this type only carries the count.
+-    """
+-
+-    drafts: tuple[DraftEvent, ...]
+-    cursor: Mapping[str, Any] | None = None
+-    dropped: Mapping[str, int] = field(default_factory=dict)
+-    rejected: int = 0
+-
+-    def __post_init__(self) -> None:
+-        """Refuse a negative count: it would subtract from the run's totals."""
+-        if self.rejected < 0 or any(count < 0 for count in self.dropped.values()):
+-            raise ValueError("dropped and rejected counts must not be negative")
+diff --git a/api/src/constellate/domain/names.py b/api/src/constellate/domain/names.py
+deleted file mode 100644
+index bcac523..0000000
+--- a/api/src/constellate/domain/names.py
++++ /dev/null
+@@ -1,12 +0,0 @@
+-"""When two names a source writes are the same name."""
+-
+-import unicodedata
+-
+-
+-def name_key(text: str) -> str:
+-    """Return the comparison form of a title or a name: NFKC, case-folded, stripped.
+-
+-    Adapters build their name refs with it, and ``same_play`` compares with it, so the two
+-    cannot disagree about what "the same name" means.
+-    """
+-    return unicodedata.normalize("NFKC", text).casefold().strip()
+diff --git a/api/src/constellate/domain/play.py b/api/src/constellate/domain/play.py
+new file mode 100644
+index 0000000..34df273
+--- /dev/null
++++ b/api/src/constellate/domain/play.py
+@@ -0,0 +1,17 @@
++"""A play as a history file tells it."""
++
++from datetime import datetime
++from typing import NamedTuple
++
++
++class Play(NamedTuple):
++    """A thing played: its address, who made it, when it began and how long it ran."""
++
++    service: str
++    kind: str
++    value: str
++    title: str
++    creator: str | None
++    creator_id: str | None
++    at: datetime
++    ms: int | None
+diff --git a/api/src/constellate/domain/vocab.py b/api/src/constellate/domain/vocab.py
+index 448fc4a..1867a5a 100644
+--- a/api/src/constellate/domain/vocab.py
++++ b/api/src/constellate/domain/vocab.py
+@@ -12,14 +12,6 @@ from enum import StrEnum
+ type EntityId = uuid.UUID
+ 
+ 
+-class DurationBasis(StrEnum):
+-    """What an observation says about how long a play lasted."""
+-
+-    MEASURED = "measured"
+-    TO_END = "to_end"
+-    START_ONLY = "start_only"
+-
+-
+ class ItemKind(StrEnum):
+     """What an item is: a thing that is played or watched."""
+ 
+diff --git a/api/src/constellate/history.py b/api/src/constellate/history.py
+new file mode 100644
+index 0000000..74fb721
+--- /dev/null
++++ b/api/src/constellate/history.py
+@@ -0,0 +1,43 @@
++"""Read a history file into the list to choose from: ``python -m constellate.history <path>``.
++
++Takes what Spotify or Google sent, as the zip or its folder, all of it at once: the list becomes
++exactly what the files hold. A file that cannot be read changes nothing.
++"""
++
++import argparse
++import sys
++from collections import defaultdict
++from collections.abc import Sequence
++from pathlib import Path
++
++from constellate.db import SessionLocal
++from constellate.services.candidates import replace_from
++from constellate.sources.history_files import plays
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    """Read every history file at the path; returns 1 if there is none or one is damaged."""
++    parser = argparse.ArgumentParser(prog="python -m constellate.history")
++    parser.add_argument("path", type=Path, help="the zip, or its folder")
++    found, left_out = defaultdict(list), 0
++    try:
++        for play in plays(parser.parse_args(argv).path):
++            if play is None:
++                left_out += 1
++            else:
++                found[play.service].append(play)
++    except Exception as error:  # its text could quote a record, its type cannot
++        print(f"Not read ({type(error).__name__}); the list is as it was.", file=sys.stderr)
++        return 1
++    if not found:
++        print("No history file found.", file=sys.stderr)
++        return 1
++    for service, its_plays in found.items():
++        with SessionLocal() as session:
++            print(f"{service}: {replace_from(session, service, its_plays)} to choose from")
++    print(f"{left_out} records name nothing to pick")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/api/src/constellate/importers/__init__.py b/api/src/constellate/importers/__init__.py
+deleted file mode 100644
+index db78457..0000000
+--- a/api/src/constellate/importers/__init__.py
++++ /dev/null
+@@ -1 +0,0 @@
+-"""Entry points that read a file the owner has downloaded and store it through the service."""
+diff --git a/api/src/constellate/importers/files.py b/api/src/constellate/importers/files.py
+deleted file mode 100644
+index 129ae3a..0000000
+--- a/api/src/constellate/importers/files.py
++++ /dev/null
+@@ -1,65 +0,0 @@
+-"""Find the history files in a zip, a folder or a single file, and read them capped."""
+-
+-import fnmatch
+-import zipfile
+-from collections.abc import Callable, Iterator, Sequence
+-from functools import partial
+-from pathlib import Path
+-
+-# Spotify cuts its history into 12 MB files, but Takeout writes the whole history as one file, at
+-# several hundred bytes a watch. The cap is only there to refuse a zip member that is no history.
+-MAX_FILE_BYTES = 256 * 1024 * 1024
+-
+-
+-def _wanted(name: str, patterns: Sequence[str]) -> bool:
+-    base = name.replace("\\", "/").rsplit("/", 1)[-1]
+-    return any(fnmatch.fnmatchcase(base, pattern) for pattern in patterns)
+-
+-
+-def _read_capped(size: int, read: Callable[[], bytes]) -> bytes:
+-    if size > MAX_FILE_BYTES:
+-        raise RuntimeError(f"over {MAX_FILE_BYTES} bytes")
+-    return read()
+-
+-
+-def _read_file(path: Path) -> bytes:
+-    return _read_capped(path.stat().st_size, path.read_bytes)
+-
+-
+-def iter_export_files(
+-    path: Path, patterns: Sequence[str]
+-) -> Iterator[tuple[str, Callable[[], bytes]]]:
+-    """Yield ``(name, read)`` for each export file in a zip, a directory or a single file.
+-
+-    Name order. In a zip or a directory only files whose base name matches a pattern count; a
+-    single file is taken as given, and so is a zip that does not open. ``read`` returns the bytes,
+-    in memory and never extracted, or raises for a file that is damaged or over the size cap: the
+-    caller calls it, so one bad file is that file's failure. Call it before asking for the next
+-    file.
+-    """
+-    if path.is_dir():
+-        for found in sorted(
+-            p for p in path.rglob("*") if p.is_file() and _wanted(p.name, patterns)
+-        ):
+-            yield found.name, partial(_read_file, found)
+-    elif zipfile.is_zipfile(path):
+-        try:
+-            archive = zipfile.ZipFile(path)
+-        except Exception:  # a damaged table of contents raises more than BadZipFile
+-            yield path.name, partial(zipfile.ZipFile, path)  # the read fails the same way
+-            return
+-        with archive:
+-            for info in sorted(archive.infolist(), key=lambda i: i.filename):
+-                if info.is_dir() or not _wanted(info.filename, patterns):
+-                    continue
+-                read = partial(_read_capped, info.file_size, partial(archive.read, info))
+-                yield info.filename.rsplit("/", 1)[-1], read
+-    else:
+-        yield path.name, partial(_read_file, path)
+-
+-
+-def why(error: Exception) -> str:
+-    """An error in words that quote no record."""
+-    # A RuntimeError is about the configuration, the size cap, an encrypted zip or a file's
+-    # language, so its text is safe to show; any other error could quote the record it failed on.
+-    return str(error) if type(error) is RuntimeError else type(error).__name__
+diff --git a/api/src/constellate/importers/history.py b/api/src/constellate/importers/history.py
+deleted file mode 100644
+index 19ab3e5..0000000
+--- a/api/src/constellate/importers/history.py
++++ /dev/null
+@@ -1,61 +0,0 @@
+-"""Read a history file into the list to choose from: ``python -m constellate.importers.history``.
+-
+-Takes what Spotify or Google sent, as the zip, its folder or one ``.json`` file, all of it at once:
+-the list becomes exactly what the files hold. A file that cannot be read stops the run, so a
+-damaged archive never leaves a shorter list.
+-"""
+-
+-import argparse
+-import sys
+-from collections.abc import Sequence
+-from itertools import chain
+-from pathlib import Path
+-
+-from constellate.db import SessionLocal
+-from constellate.importers.files import iter_export_files, why
+-from constellate.logging_config import configure_logging
+-from constellate.services.candidates import replace_from
+-from constellate.sources.spotify_export import SpotifyExportFile
+-from constellate.sources.youtube_takeout import LANGUAGES, YoutubeTakeoutFile
+-
+-READERS = {
+-    SpotifyExportFile: ("Streaming_History_Audio_*.json", "Streaming_History_Video_*.json"),
+-    YoutubeTakeoutFile: tuple(language.member for language in LANGUAGES.values()),
+-}
+-
+-
+-def main(argv: Sequence[str] | None = None) -> int:
+-    """Read every history file at the path; returns 1 if there is none or one is damaged."""
+-    configure_logging()
+-    parser = argparse.ArgumentParser(prog="python -m constellate.importers.history")
+-    parser.add_argument("path", type=Path, help="the zip, its folder, or one .json file")
+-    path = parser.parse_args(argv).path
+-    if not path.exists():
+-        print("No such path.", file=sys.stderr)
+-        return 1
+-    found = 0
+-    for reader, members in READERS.items():
+-        rejected, batches = 0, []
+-        for name, read in iter_export_files(path, members):
+-            try:
+-                batches += reader(read()).fetch()
+-            except Exception as error:
+-                print(f"{name}: not read ({why(error)}); the list is as it was", file=sys.stderr)
+-                return 1
+-        if not batches:
+-            continue
+-        found += 1
+-        rejected = sum(batch.rejected for batch in batches)
+-        with SessionLocal() as session:
+-            count = replace_from(
+-                session, reader.service, chain.from_iterable(b.drafts for b in batches)
+-            )
+-        print(f"{reader.service}: {count} to choose from; {rejected} records not understood")
+-    if not found:
+-        print("No history file found.", file=sys.stderr)
+-        return 1
+-    return 0
+-
+-
+-if __name__ == "__main__":
+-    sys.exit(main())
+diff --git a/api/src/constellate/models/candidate.py b/api/src/constellate/models/candidate.py
+index 074c31f..2d367ea 100644
+--- a/api/src/constellate/models/candidate.py
++++ b/api/src/constellate/models/candidate.py
+@@ -5,7 +5,6 @@ import datetime as dt
+ from sqlalchemy import BigInteger, String
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+-from constellate.domain.draft import MAX_NAME_CHARS, MAX_TITLE_CHARS
+ from constellate.domain.vocab import ItemKind
+ from constellate.models.base import Base
+ from constellate.models.types import UtcDateTime, vocabulary
+@@ -27,8 +26,9 @@ class Candidate(Base):
+     year: Mapped[int] = mapped_column(primary_key=True)
+     service: Mapped[str] = mapped_column(index=True)
+     kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
+-    title: Mapped[str] = mapped_column(String(MAX_TITLE_CHARS))
+-    creator: Mapped[str | None] = mapped_column(String(MAX_NAME_CHARS))
++    title: Mapped[str] = mapped_column(String(500))
++    creator: Mapped[str | None] = mapped_column(String(300))
++    creator_id: Mapped[str | None]
+     plays: Mapped[int]
+     played_ms: Mapped[int | None] = mapped_column(BigInteger)
+     first_at: Mapped[dt.datetime] = mapped_column(UtcDateTime)
+diff --git a/api/src/constellate/models/creator.py b/api/src/constellate/models/creator.py
+index 53c95d1..128e783 100644
+--- a/api/src/constellate/models/creator.py
++++ b/api/src/constellate/models/creator.py
+@@ -5,7 +5,6 @@ import uuid
+ from sqlalchemy import ForeignKey, Index, String
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+ 
+-from constellate.domain.draft import MAX_NAME_CHARS
+ from constellate.domain.vocab import CreatorKind, CreatorRole
+ from constellate.models.base import Base, Owned
+ from constellate.models.types import vocabulary
+@@ -18,7 +17,7 @@ class Creator(Owned, Base):
+ 
+     service: Mapped[str]
+     kind: Mapped[CreatorKind] = mapped_column(vocabulary(CreatorKind, "kind"))
+-    name: Mapped[str] = mapped_column(String(MAX_NAME_CHARS))
++    name: Mapped[str] = mapped_column(String(300))
+ 
+ 
+ class CreatorRef(Base):
+diff --git a/api/src/constellate/models/item.py b/api/src/constellate/models/item.py
+index fe48917..80273b6 100644
+--- a/api/src/constellate/models/item.py
++++ b/api/src/constellate/models/item.py
+@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any
+ from sqlalchemy import ForeignKey, String, UniqueConstraint
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+ 
+-from constellate.domain.draft import MAX_TITLE_CHARS
+ from constellate.domain.vocab import ItemKind
+ from constellate.models.base import Base, Owned
+ from constellate.models.types import Json, vocabulary
+@@ -28,7 +27,7 @@ class Item(Owned, Base):
+ 
+     service: Mapped[str]
+     kind: Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))
+-    title: Mapped[str] = mapped_column(String(MAX_TITLE_CHARS))
++    title: Mapped[str] = mapped_column(String(500))
+     detail: Mapped[dict[str, Any]] = mapped_column(Json, default=dict)
+ 
+     creator_links: Mapped[list["ItemCreator"]] = relationship(
+diff --git a/api/src/constellate/services/candidates.py b/api/src/constellate/services/candidates.py
+index 760da9c..11676f3 100644
+--- a/api/src/constellate/services/candidates.py
++++ b/api/src/constellate/services/candidates.py
+@@ -1,37 +1,32 @@
+-"""Turn a history file's records into the list to choose from; the records themselves are let go."""
++"""Turn a history file's plays into the list to choose from; the plays themselves are let go."""
+ 
+ from collections.abc import Iterable
+ 
+ from sqlalchemy.orm import Session
+ 
+-from constellate.domain.draft import DraftEvent
++from constellate.domain.play import Play
+ from constellate.repos import candidates
+ 
+ 
+-def replace_from(session: Session, service: str, records: Iterable[DraftEvent]) -> int:
+-    """Replace a service's candidates by what these records name, and say how many. Commits.
++def replace_from(session: Session, service: str, plays: Iterable[Play]) -> int:
++    """Replace a service's candidates by what these plays name, and say how many. Commits.
+ 
+-    The records are all a service has, every file of its export together, because the list becomes
+-    exactly what they hold. A title or creator is the latest record's.
++    The plays are all a service has, every file of its export together, because the list becomes
++    exactly what they hold. A title or creator is the latest play's.
+     """
+     rows: dict[tuple[str, str, int], dict] = {}
+-    for record in records:
+-        if record.item_ref is None or record.item_hint is None:
+-            continue
+-        at, hint = record.started_at, record.item_hint
+-        key = (record.item_ref.namespace, record.item_ref.value, at.year)
+-        row = rows.setdefault(
+-            key,
+-            dict(namespace=key[0], value=key[1], year=key[2], service=service)
+-            | {"plays": 0, "played_ms": None, "first_at": at, "last_at": at},
+-        )
++    for play in plays:
++        key = (f"{service}:{play.kind}", play.value, play.at.year)
++        new = dict(zip(("namespace", "value", "year"), key, strict=True), service=service)
++        new |= {"plays": 0, "played_ms": None, "first_at": play.at, "last_at": play.at}
++        row = rows.setdefault(key, new)
+         row["plays"] += 1
+-        if record.duration_ms is not None:
+-            row["played_ms"] = (row["played_ms"] or 0) + record.duration_ms
+-        row["first_at"] = min(row["first_at"], at)
+-        if at >= row["last_at"]:
+-            row |= {"last_at": at, "kind": hint.kind, "title": hint.title}
+-            row["creator"] = hint.creators[0].name if hint.creators else None
++        if play.ms is not None:
++            row["played_ms"] = (row["played_ms"] or 0) + play.ms
++        row["first_at"] = min(row["first_at"], play.at)
++        if play.at >= row["last_at"]:
++            row |= {"last_at": play.at, "kind": play.kind, "title": play.title[:500]}
++            row |= {"creator": play.creator and play.creator[:300], "creator_id": play.creator_id}
+     candidates.replace(session, service, list(rows.values()))
+     session.commit()
+     return len({key[:2] for key in rows})
+diff --git a/api/src/constellate/sources/__init__.py b/api/src/constellate/sources/__init__.py
+index 5e33b5a..3ddc036 100644
+--- a/api/src/constellate/sources/__init__.py
++++ b/api/src/constellate/sources/__init__.py
+@@ -1,8 +1 @@
+-"""Source adapters.
+-
+-One module per external source — Spotify, YouTube, a Takeout export — that translates
+-what the source gives into what ``domain/`` defines: a draft event, or a catalogue's facts
+-about an item. Each adapter is reached only through its protocol in ``services/sources.py``,
+-``SourceAdapter`` or ``CatalogueAdapter``; nothing in the four layers imports a module from
+-this package directly.
+-"""
++"""Readers of what a service hands out; reached by an entry point, never by a layer."""
+diff --git a/api/src/constellate/sources/history_files.py b/api/src/constellate/sources/history_files.py
+new file mode 100644
+index 0000000..ec64d64
+--- /dev/null
++++ b/api/src/constellate/sources/history_files.py
+@@ -0,0 +1,82 @@
++"""Read the owner's history files: one tuple per play or watch that names something.
++
++The list to choose from is made of these, and so is any pattern in them; nothing is stored here. An
++ad, a removed video or a record in a form not known names nothing that can be picked: it comes out
++as None, to be counted.
++"""
++
++import json
++import re
++import zipfile
++from collections.abc import Iterator
++from datetime import UTC, datetime, timedelta
++from pathlib import Path
++from urllib.parse import parse_qs, urlparse
++
++from constellate.domain.play import Play
++
++# Where Spotify keeps the address, the title and the creator of each kind.
++SPOTIFY = {
++    "track": (
++        "spotify_track_uri",
++        "master_metadata_track_name",
++        "master_metadata_album_artist_name",
++    ),
++    "episode": ("spotify_episode_uri", "episode_name", "episode_show_name"),
++    "chapter": ("audiobook_chapter_uri", "audiobook_chapter_title", "audiobook_title"),
++}
++# Google words a watch in the account's language, and names the file in it.
++WATCHED = {
++    "watch-history.json": re.compile(r"Watched (.+)", re.DOTALL),
++    "Wiedergabeverlauf.json": re.compile(r"(.+)[ \u00a0]angesehen", re.DOTALL),
++}
++
++
++def _text(record: dict, name: str) -> str | None:
++    value = record.get(name)
++    return value if value and value.strip() else None
++
++
++def _spotify(record: dict) -> Play | None:
++    """A play; the file gives its end, and no address for an artist."""
++    for kind, (address, title, creator) in SPOTIFY.items():
++        found = re.fullmatch(rf"spotify:{kind}:([A-Za-z0-9]{{1,64}})", record.get(address) or "")
++        if found:
++            ms, end = record["ms_played"], datetime.fromisoformat(record["ts"])
++            name, by = _text(record, title), _text(record, creator)
++            at = end - timedelta(milliseconds=ms)
++            return name and Play("spotify", kind, found[1], name, by, None, at, ms)
++    return None
++
++
++def _youtube(record: dict, watched: re.Pattern[str]) -> Play | None:
++    """A watch; ``details`` marks an ad, and a video Google cannot name is titled by its URL."""
++    url = record.get("titleUrl") or ""
++    video = parse_qs(urlparse(url).query).get("v")
++    title = watched.fullmatch(record.get("title") or "")
++    if record.get("details") or not video or not title or title[1].strip() in ("", url):
++        return None
++    by = (record.get("subtitles") or [{}])[0]
++    channel = re.fullmatch(r"/channel/([\w-]{1,64})", urlparse(by.get("url") or "").path)
++    name, channel_id = (_text(by, "name"), channel[1]) if channel else (None, None)
++    at = datetime.fromisoformat(record["time"]).astimezone(UTC)
++    return Play("youtube", "video", video[0], title[1].strip(), name, channel_id, at, None)
++
++
++def plays(path: Path) -> Iterator[Play | None]:
++    """Yield every record of the history files in a zip or a folder, None for one that names nothing.
++
++    A damaged file raises, so a list made of this is whole or not made.
++    """
++    archive = zipfile.ZipFile(path) if path.is_file() else None
++    names = archive.namelist() if archive else [str(p) for p in path.rglob("*.json")]
++    for name in sorted(names):
++        base = re.split(r"[\\/]", name)[-1]
++        if not base.startswith("Streaming_History_") and base not in WATCHED:
++            continue
++        for record in json.loads(archive.read(name) if archive else Path(name).read_bytes()):
++            try:
++                watched = WATCHED.get(base)
++                yield _youtube(record, watched) if watched else _spotify(record)
++            except (AttributeError, KeyError, TypeError, ValueError):
++                yield None
+diff --git a/api/src/constellate/sources/records.py b/api/src/constellate/sources/records.py
+deleted file mode 100644
+index d0cdbf7..0000000
+--- a/api/src/constellate/sources/records.py
++++ /dev/null
+@@ -1,82 +0,0 @@
+-"""What every file adapter does with a JSON array of records, so an adapter writes only its parser.
+-
+-A leaf: it imports ``domain/`` and nothing above it, as ``sources/`` modules may.
+-"""
+-
+-import json
+-import logging
+-from collections import Counter
+-from collections.abc import Callable, Iterator, Mapping
+-from datetime import UTC, datetime
+-from typing import Any
+-
+-from constellate.domain.draft import Batch, DraftEvent
+-
+-logger = logging.getLogger(__name__)
+-
+-# Pairing compares every draft with every candidate and the service lock is held per batch.
+-BATCH_SIZE = 500
+-
+-
+-class UnknownForm(ValueError):
+-    """A record of a form its parser does not know; the text is the parser's, never content.
+-
+-    Raised rather than guessed at: a rejected record keeps its run from ``ok``, so the same file
+-    is read again once the parser knows the form (``docs/02-domain-model.md`` §2).
+-    """
+-
+-
+-def text_of(record: Mapping[str, Any], name: str) -> str | None:
+-    """Return a field's text, or None when absent, null or blank; anything else is a TypeError."""
+-    value = record.get(name)
+-    if value is None:
+-        return None
+-    if not isinstance(value, str):
+-        raise TypeError(f"{name} is not text")
+-    return value if value.strip() else None
+-
+-
+-def instant_of(record: Mapping[str, Any], name: str) -> datetime:
+-    """Return a field's ISO 8601 instant in UTC; one without an offset is a ValueError."""
+-    parsed = datetime.fromisoformat(record.get(name))
+-    if parsed.utcoffset() is None:
+-        raise ValueError(f"{name} has no offset")
+-    return parsed.astimezone(UTC)
+-
+-
+-def iter_batches(data: bytes, parse: Callable[[object], DraftEvent | str]) -> Iterator[Batch]:
+-    """Parse a JSON array and yield its drafts oldest first, in batches of ``BATCH_SIZE``.
+-
+-    ``parse`` returns a draft, or the reason, as text, that a record is no play and is left out
+-    on purpose; it raises ``ValueError``, ``TypeError`` or ``OverflowError`` for one that cannot
+-    be a draft, which is counted as rejected. One warning per cause says how many and where the
+-    first is; the cause is the exception's type, or an ``UnknownForm``'s text. Both counts ride on
+-    the first batch, once; a file with no records still yields one batch. A file that is not a
+-    JSON array fails the run, which is why parsing waits for ``fetch``.
+-    """
+-    records = json.loads(data)
+-    if not isinstance(records, list):
+-        raise ValueError("the file is not a JSON array")
+-    drafts: list[DraftEvent] = []
+-    dropped: dict[str, int] = {}
+-    rejected: Counter[str] = Counter()
+-    first: dict[str, int] = {}
+-    for index, record in enumerate(records):
+-        try:
+-            parsed = parse(record)
+-        except (ValueError, TypeError, OverflowError) as error:
+-            cause = str(error) if isinstance(error, UnknownForm) else type(error).__name__
+-            rejected[cause] += 1
+-            first.setdefault(cause, index)
+-            continue
+-        if isinstance(parsed, str):
+-            dropped[parsed] = dropped.get(parsed, 0) + 1
+-        else:
+-            drafts.append(parsed)
+-    for cause, count in rejected.items():
+-        logger.warning("%d rejected, the first at index %d: %s", count, first[cause], cause)
+-    refused = rejected.total()
+-    drafts.sort(key=lambda draft: draft.started_at)
+-    for start in range(0, max(len(drafts), 1), BATCH_SIZE):
+-        yield Batch(tuple(drafts[start : start + BATCH_SIZE]), dropped=dropped, rejected=refused)
+-        dropped, refused = {}, 0
+diff --git a/api/src/constellate/sources/spotify_export.py b/api/src/constellate/sources/spotify_export.py
+deleted file mode 100644
+index 412f66a..0000000
+--- a/api/src/constellate/sources/spotify_export.py
++++ /dev/null
+@@ -1,163 +0,0 @@
+-"""The ``spotify-export`` adapter: Spotify's extended streaming history, one file at a time.
+-
+-A file is a JSON array with one object per play (``docs/01-data-sources-spotify.md`` §1). The
+-export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``. A record that
+-cannot become a draft is counted as rejected and never stops the file. Audio and video files share
+-the shape, so both take this parser.
+-"""
+-
+-import hashlib
+-import json
+-import re
+-from collections.abc import Iterator, Mapping
+-from dataclasses import dataclass
+-from datetime import timedelta
+-from typing import Any, ClassVar
+-
+-from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
+-from constellate.domain.names import name_key
+-from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+-from constellate.sources.records import instant_of, iter_batches, text_of
+-
+-KEY = "spotify-export"
+-
+-# What tells two plays that end in one second apart when neither names an item. A fixed list, not
+-# the whole record: Spotify adds, drops and re-scales fields between exports, and a re-requested
+-# export must give a play the key its first copy had (ADR-0003).
+-_KEY_FIELDS = (
+-    "ms_played",
+-    "platform",
+-    "conn_country",
+-    "reason_start",
+-    "reason_end",
+-    "spotify_track_uri",
+-    "spotify_episode_uri",
+-    "audiobook_chapter_uri",
+-)
+-
+-_URI = re.compile(r"(?P<namespace>spotify:[a-z]+):(?P<id>[A-Za-z0-9]{1,64})")
+-
+-
+-@dataclass(frozen=True)
+-class _Kind:
+-    """Where one kind of item keeps its URI, title and creator in a record."""
+-
+-    uri_field: str
+-    namespace: str
+-    kind: ItemKind
+-    title_field: str
+-    creator_field: str
+-    creator_kind: CreatorKind
+-    creator_role: CreatorRole
+-    creator_ref_namespace: str
+-
+-
+-_KINDS = (
+-    _Kind(
+-        "spotify_track_uri",
+-        "spotify:track",
+-        ItemKind.TRACK,
+-        "master_metadata_track_name",
+-        "master_metadata_album_artist_name",
+-        CreatorKind.ARTIST,
+-        CreatorRole.ALBUM_ARTIST,
+-        "spotify:artist-name",
+-    ),
+-    _Kind(
+-        "spotify_episode_uri",
+-        "spotify:episode",
+-        ItemKind.EPISODE,
+-        "episode_name",
+-        "episode_show_name",
+-        CreatorKind.SHOW,
+-        CreatorRole.SHOW,
+-        "spotify:show-name",
+-    ),
+-    _Kind(
+-        "audiobook_chapter_uri",
+-        "spotify:chapter",
+-        ItemKind.CHAPTER,
+-        "audiobook_chapter_title",
+-        "audiobook_title",
+-        CreatorKind.SHOW,
+-        CreatorRole.SHOW,
+-        "spotify:show-name",
+-    ),
+-)
+-
+-
+-def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
+-    """The first kind whose URI field has its recognised form, with the id it carries."""
+-    for kind in _KINDS:
+-        found = _URI.fullmatch(text_of(record, kind.uri_field) or "")
+-        if found and found["namespace"] == kind.namespace:
+-            return kind, found["id"]
+-    return None
+-
+-
+-def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, ItemHint] | None:
+-    """The item a recognised URI names, or None when the record gives it no title."""
+-    title = text_of(record, kind.title_field)
+-    if title is None:
+-        return None
+-    album = text_of(record, "master_metadata_album_album_name")
+-    detail = {"album": album} if album and kind.kind is ItemKind.TRACK else {}
+-    creators: tuple[CreatorHint, ...] = ()
+-    if (name := text_of(record, kind.creator_field)) is not None:
+-        ref = Ref(kind.creator_ref_namespace, name_key(name))
+-        creators = (CreatorHint(name, kind.creator_kind, kind.creator_role, 0, ref),)
+-    return Ref(kind.namespace, uri_id), ItemHint(kind.kind, title, detail, creators)
+-
+-
+-def _record_key(found: tuple[_Kind, str] | None, ts: str, record: Mapping[str, Any]) -> str:
+-    """Key a record on its URI and ``ts``; with no URI, on a digest of ``_KEY_FIELDS`` too.
+-
+-    ``ts`` is only to the second, so two plays that name no item can end in the same second,
+-    and a key on ``ts`` alone would drop the second as delivered already.
+-    """
+-    if found is not None:
+-        kind, uri_id = found
+-        return f"{KEY}:{kind.namespace}:{uri_id}@{ts}"
+-    told_apart_by = json.dumps([record.get(name) for name in _KEY_FIELDS])
+-    return f"{KEY}:-@{ts}#{hashlib.sha256(told_apart_by.encode()).hexdigest()[:16]}"
+-
+-
+-def parse_record(record: object) -> DraftEvent:
+-    """Turn one record into a draft, or raise ``ValueError``, ``TypeError`` or ``OverflowError``.
+-
+-    ``offline_timestamp`` is never read: the export changed its unit, and only ``ts`` is
+-    trusted. It stays in ``raw`` as sent; the IP address does not.
+-    """
+-    if not isinstance(record, dict):
+-        raise TypeError("a record is not an object")
+-    ts, ended_at = record.get("ts"), instant_of(record, "ts")
+-    ms_played = record.get("ms_played")
+-    if isinstance(ms_played, bool) or not isinstance(ms_played, int):
+-        raise TypeError("ms_played is not a whole number")
+-    raw = {k: v for k, v in record.items() if not k.startswith("ip_addr")}
+-    found = _recognised(record)
+-    item = _item(record, *found) if found else None
+-    return DraftEvent(
+-        source=KEY,
+-        record_key=_record_key(found, ts, record),
+-        item_ref=item[0] if item else None,
+-        item_hint=item[1] if item else None,
+-        started_at=ended_at - timedelta(milliseconds=ms_played),
+-        duration_ms=ms_played,
+-        duration_basis=DurationBasis.MEASURED,
+-        raw=raw,
+-        ended_at=ended_at,
+-    )
+-
+-
+-@dataclass(frozen=True)
+-class SpotifyExportFile:
+-    """One export file's bytes, as a ``SourceAdapter``."""
+-
+-    data: bytes
+-    key: ClassVar[str] = KEY
+-    service: ClassVar[str] = "spotify"
+-
+-    def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
+-        """Parse the file and yield its drafts oldest first, in batches; no cursor."""
+-        yield from iter_batches(self.data, parse_record)
+diff --git a/api/src/constellate/sources/youtube_takeout.py b/api/src/constellate/sources/youtube_takeout.py
+deleted file mode 100644
+index a82ba14..0000000
+--- a/api/src/constellate/sources/youtube_takeout.py
++++ /dev/null
+@@ -1,202 +0,0 @@
+-"""The ``youtube-takeout`` adapter: a Google Takeout watch history, one file at a time.
+-
+-The file is a JSON array with one object per watch, newest first
+-(``docs/01-data-sources-youtube.md`` §2). It holds no duration, so a watch is a ``start_only``
+-event at ``time``. YouTube Music rows are in the same file and are stored like any other: the
+-product is told by ``header``, which stays in ``raw``, never by a URL.
+-
+-Takeout writes a file in the account's language. The parser is told which by the file itself and
+-refuses one it does not know whole: read in the wrong language, a row can be stored wrongly, and a
+-later import would find it a duplicate and leave it so.
+-"""
+-
+-import json
+-import re
+-from collections.abc import Iterator, Mapping
+-from dataclasses import dataclass
+-from datetime import datetime
+-from functools import partial
+-from typing import Any, ClassVar
+-from urllib.parse import parse_qs, urlparse
+-
+-from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
+-from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+-from constellate.sources.records import UnknownForm, instant_of, iter_batches, text_of
+-
+-KEY = "youtube-takeout"
+-
+-
+-@dataclass(frozen=True)
+-class Language:
+-    """How Takeout words the rows of a watch history in one account language (docs/01 §2).
+-
+-    ``control`` is the history's own name in ``activityControls``, which tells the language, and
+-    ``member`` the name of its file.
+-    ``no_watch`` holds the openings of rows that are no watch: a deleted post has no URL to tell
+-    it by. ``watch_without_url`` is whether the verb alone makes a row with no URL a watch.
+-    """
+-
+-    control: str
+-    member: str
+-    ad_label: str
+-    verb: str
+-    watch: re.Pattern[str]
+-    no_watch: Mapping[str, str]
+-    watch_without_url: bool
+-
+-
+-ENGLISH = Language(
+-    control="YouTube watch history",
+-    member="watch-history.json",
+-    ad_label="From Google Ads",
+-    verb="Watched",
+-    watch=re.compile(r"Watched (?P<video>.*)", re.DOTALL),
+-    no_watch={"Viewed ": "post", "Used ": "app use", "Visited ": "visit"},
+-    watch_without_url=True,
+-)
+-# German also closes a row that is no watch with the verb ("Hat Anzeigen ... angesehen"), and how it
+-# words posts, app use and removed videos is not known: those rows are rejected until a file shows.
+-GERMAN = Language(
+-    control="YouTube-Wiedergabeverlauf",
+-    member="Wiedergabeverlauf.json",
+-    ad_label="Von Google Anzeigen",
+-    verb="angesehen",
+-    watch=re.compile(r"(?P<video>.*)[ \u00a0]angesehen", re.DOTALL),
+-    no_watch={},
+-    watch_without_url=False,
+-)
+-LANGUAGES = {"English": ENGLISH, "German": GERMAN}
+-
+-_SITE_ROOT = re.compile(r"https?://(www|music|m)\.youtube\.com/?")
+-_VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+-_CHANNEL_PATH = re.compile(r"/channel/(?P<id>[A-Za-z0-9_-]{1,64})")
+-
+-
+-def _video_id(url: str | None) -> str | None:
+-    """The ``v`` parameter of a watch URL, wherever it stands in the query, if well formed."""
+-    if url is None:
+-        return None
+-    for value in parse_qs(urlparse(url).query).get("v", [])[:1]:
+-        if _VIDEO_ID.fullmatch(value):
+-            return value
+-    return None
+-
+-
+-def _channel(record: Mapping[str, Any]) -> CreatorHint | None:
+-    """The first subtitle as a channel; none without its id, since a name is no identity here."""
+-    subtitles = record.get("subtitles")
+-    if subtitles is None or subtitles == []:
+-        return None
+-    if not isinstance(subtitles, list) or not isinstance(subtitles[0], dict):
+-        raise TypeError("subtitles is not a list of objects")
+-    name, url = text_of(subtitles[0], "name"), text_of(subtitles[0], "url")
+-    found = _CHANNEL_PATH.fullmatch(urlparse(url).path) if url else None
+-    if name is None or found is None:
+-        return None
+-    ref = Ref("youtube:channel", found["id"])
+-    return CreatorHint(name, CreatorKind.CHANNEL, CreatorRole.CHANNEL, 0, ref)
+-
+-
+-def _is_ad(record: Mapping[str, Any], language: Language) -> bool:
+-    details = record.get("details")
+-    return isinstance(details, list) and any(
+-        isinstance(d, dict) and d.get("name") == language.ad_label for d in details
+-    )
+-
+-
+-def _no_watch(title: str | None, url: str | None, language: Language) -> str | None:
+-    """Why a row is no watch: by its URL, the same in every language, then by its opening."""
+-    if url and urlparse(url).path.startswith("/post/"):
+-        return "post"
+-    if url and _SITE_ROOT.fullmatch(url):
+-        return "visit"
+-    for opening, reason in language.no_watch.items():
+-        if title and title.startswith(opening):
+-            return reason
+-    return None
+-
+-
+-def _record_key(video_id: str | None, started_at: datetime) -> str:
+-    """Key a watch on its video and its instant, written the one way whatever the record gives.
+-
+-    The Data Portability path produces the same key for the same watch (``docs/02-domain-model.md``
+-    §2), and the two may print one instant at different precision or offset, so it is the instant
+-    in UTC to the millisecond.
+-    """
+-    instant = started_at.strftime("%Y-%m-%dT%H:%M:%S.") + f"{started_at.microsecond // 1000:03d}Z"
+-    return f"google-watch:{video_id or '-'}@{instant}"
+-
+-
+-def language_of(records: object) -> Language:
+-    """The language a history is written in, by the name its rows give the watch history.
+-
+-    A ``RuntimeError``, whose text holds no content, unless that is exactly one known language.
+-    """
+-    rows = [r for r in records if isinstance(r, dict)] if isinstance(records, list) else []
+-    lists = [r["activityControls"] for r in rows if isinstance(r.get("activityControls"), list)]
+-    found = [lang for lang in LANGUAGES.values() if any(lang.control in names for names in lists)]
+-    if len(found) != 1:
+-        known = " or ".join(LANGUAGES)
+-        raise RuntimeError(f"its activityControls do not name the watch history in {known} alone")
+-    return found[0]
+-
+-
+-def parse_record(record: object, language: Language) -> DraftEvent | str:
+-    """Turn one record into a draft, the reason, such as ``"ad"``, if it is no watch, or raise.
+-
+-    Raises ``ValueError``, ``TypeError`` or ``OverflowError`` for a record that cannot be a
+-    draft. One of a form this parser does not know is an ``UnknownForm``: an ad under an unknown
+-    label would be stored as a watch, and a title with its verb left in as the video's. A video
+-    titled by its own URL is one Takeout could not name, so its draft has no hint: an item keeps its
+-    first title here, and the URL would show for good.
+-    """
+-    if not isinstance(record, dict):
+-        raise TypeError("a record is not an object")
+-    if _is_ad(record, language):
+-        return "ad"
+-    title, url = text_of(record, "title"), text_of(record, "titleUrl")
+-    if reason := _no_watch(title, url, language):
+-        return reason
+-    if record.get("details"):
+-        raise UnknownForm("details that are not the ad label")
+-    started_at = instant_of(record, "time")
+-    watch = language.watch.fullmatch(title) if title else None
+-    if title and watch is None:
+-        raise UnknownForm(f"a title without {language.verb!r} in its place")
+-    if url is None and not language.watch_without_url:
+-        raise UnknownForm("no titleUrl")
+-    video_id = _video_id(url)
+-    if url and video_id is None:
+-        raise UnknownForm("a titleUrl with no video id")
+-    channel = _channel(record)
+-    subject = watch["video"].strip() if watch else ""
+-    named = video_id and subject and subject != url
+-    return DraftEvent(
+-        source=KEY,
+-        record_key=_record_key(video_id, started_at),
+-        item_ref=Ref("youtube:video", video_id) if video_id else None,
+-        item_hint=(
+-            ItemHint(ItemKind.VIDEO, subject, {}, (channel,) if channel else ()) if named else None
+-        ),
+-        started_at=started_at,
+-        duration_ms=None,
+-        duration_basis=DurationBasis.START_ONLY,
+-        raw=record,
+-    )
+-
+-
+-@dataclass(frozen=True)
+-class YoutubeTakeoutFile:
+-    """One Takeout watch-history file's bytes, as a ``SourceAdapter``."""
+-
+-    data: bytes
+-    key: ClassVar[str] = KEY
+-    service: ClassVar[str] = "youtube"
+-
+-    def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
+-        """Parse the file and yield its drafts oldest first, in batches; no cursor.
+-
+-        A file whose language is not known fails here, before its first batch.
+-        """
+-        language = language_of(json.loads(self.data))
+-        yield from iter_batches(self.data, partial(parse_record, language=language))
+diff --git a/api/tests/test_candidates.py b/api/tests/test_candidates.py
+index b805845..79da411 100644
+--- a/api/tests/test_candidates.py
++++ b/api/tests/test_candidates.py
+@@ -6,7 +6,7 @@ from pathlib import Path
+ 
+ import pytest
+ 
+-from constellate.importers import history
++from constellate import history
+ from factories import make_item, make_ref
+ 
+ FIXTURES = Path(__file__).parent / "fixtures"
+@@ -16,7 +16,6 @@ HISTORY = FIXTURES / "youtube_takeout" / "watch-history.json"
+ @pytest.fixture(autouse=True)
+ def _store(monkeypatch, session_factory):
+     monkeypatch.setattr(history, "SessionLocal", session_factory)
+-    monkeypatch.setattr(history, "configure_logging", lambda: None)
+ 
+ 
+ def play(track, title, ts, ms=60_000, artist="Someone"):
+@@ -57,7 +56,7 @@ def test_plays_in_several_files_become_one_row_per_song(client, tmp_path):
+ 
+ 
+ def test_a_newer_file_replaces_its_services_list_and_no_other(client, tmp_path):
+-    assert history.main([str(HISTORY)]) == 0
++    assert history.main([str(HISTORY.parent)]) == 0
+     videos = listed(client, service="youtube")
+     history.main([str(export(tmp_path / "1.zip", [play("A", "Gone", "2024-01-01T10:00:00Z")]))])
+     history.main([str(export(tmp_path / "2.zip", [play("B", "Here", "2024-01-01T10:00:00Z")]))])
+diff --git a/api/tests/test_domain_draft.py b/api/tests/test_domain_draft.py
+deleted file mode 100644
+index 738a26e..0000000
+--- a/api/tests/test_domain_draft.py
++++ /dev/null
+@@ -1,188 +0,0 @@
+-"""The draft event refuses what no column could hold."""
+-
+-from dataclasses import replace
+-from datetime import UTC, datetime, timedelta, timezone
+-
+-import pytest
+-
+-from constellate.domain.draft import (
+-    MAX_MS,
+-    MAX_NAME_CHARS,
+-    MAX_RAW_BYTES,
+-    MAX_RECORD_KEY_CHARS,
+-    MAX_TITLE_CHARS,
+-    Batch,
+-    CreatorHint,
+-    DraftEvent,
+-    ItemHint,
+-    Ref,
+-)
+-from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
+-
+-T0 = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
+-HINT = ItemHint(ItemKind.TRACK, "Song")
+-
+-
+-def draft(**changes) -> DraftEvent:
+-    base = DraftEvent(
+-        source="spotify-export",
+-        record_key="spotify-export:spotify:track:x@2026",
+-        item_ref=Ref("spotify:track", "x"),
+-        item_hint=HINT,
+-        started_at=T0,
+-        duration_ms=1000,
+-        duration_basis=DurationBasis.MEASURED,
+-        raw={"a": 1},
+-    )
+-    return replace(base, **changes)
+-
+-
+-def test_valid_draft_builds():
+-    assert draft().started_at == T0
+-
+-
+-def test_naive_started_at_is_refused():
+-    with pytest.raises(ValueError, match="UTC"):
+-        draft(started_at=datetime(2026, 11, 1, 12, 0))
+-
+-
+-def test_non_utc_started_at_is_refused():
+-    with pytest.raises(ValueError, match="UTC"):
+-        draft(started_at=datetime(2026, 11, 1, 12, 0, tzinfo=timezone(timedelta(hours=1))))
+-
+-
+-def test_measured_without_duration_is_refused():
+-    with pytest.raises(ValueError, match="measured"):
+-        draft(duration_ms=None)
+-
+-
+-def test_duration_on_an_unmeasured_basis_is_refused():
+-    with pytest.raises(ValueError, match="measured"):
+-        draft(duration_basis=DurationBasis.TO_END)
+-
+-
+-def test_unmeasured_draft_without_duration_builds():
+-    assert draft(duration_ms=None, duration_basis=DurationBasis.START_ONLY).duration_ms is None
+-
+-
+-@pytest.mark.parametrize("ms", [-1, MAX_MS + 1])
+-def test_duration_outside_int32_is_refused(ms):
+-    with pytest.raises(ValueError, match="duration_ms"):
+-        draft(duration_ms=ms)
+-
+-
+-def test_duration_at_the_int32_ceiling_and_zero_are_plays():
+-    assert draft(duration_ms=0).duration_ms == 0
+-    assert draft(duration_ms=MAX_MS).duration_ms == MAX_MS
+-
+-
+-@pytest.mark.parametrize("key", ["", "k" * (MAX_RECORD_KEY_CHARS + 1)])
+-def test_record_key_empty_or_over_512_is_refused(key):
+-    with pytest.raises(ValueError, match="record_key"):
+-        draft(record_key=key)
+-
+-
+-def test_record_key_at_512_builds():
+-    assert draft(record_key="k" * MAX_RECORD_KEY_CHARS)
+-
+-
+-def test_raw_over_64_kb_is_refused():
+-    with pytest.raises(ValueError, match="cap"):
+-        draft(raw={"blob": "x" * MAX_RAW_BYTES})
+-
+-
+-def test_raw_that_is_not_json_is_a_value_error_not_a_type_error():
+-    with pytest.raises(ValueError, match="JSON"):
+-        draft(raw={"when": T0})
+-
+-
+-def test_item_ref_without_hint_builds():
+-    assert draft(item_hint=None).item_ref is not None
+-
+-
+-def test_hint_without_item_ref_is_refused():
+-    with pytest.raises(ValueError, match="needs an item_ref"):
+-        draft(item_ref=None)
+-
+-
+-def test_a_record_naming_no_item_builds():
+-    assert draft(item_ref=None, item_hint=None).item_ref is None
+-
+-
+-def test_title_and_creator_name_are_truncated_not_rejected():
+-    hint = ItemHint(ItemKind.TRACK, "t" * (MAX_TITLE_CHARS + 50))
+-    creator = CreatorHint("n" * (MAX_NAME_CHARS + 50), CreatorKind.ARTIST, CreatorRole.ARTIST)
+-    assert len(hint.title) == MAX_TITLE_CHARS
+-    assert len(creator.name) == MAX_NAME_CHARS
+-
+-
+-def test_batch_negative_dropped_count_is_refused():
+-    with pytest.raises(ValueError, match="negative"):
+-        Batch((), dropped={"ads": -1})
+-
+-
+-def test_batch_defaults_write_no_cursor_and_drop_nothing():
+-    batch = Batch((draft(),))
+-    assert batch.cursor is None
+-    assert batch.dropped == {}
+-
+-
+-def test_batch_negative_rejected_count_is_refused():
+-    with pytest.raises(ValueError, match="negative"):
+-        Batch((), rejected=-1)
+-
+-
+-def test_batch_carries_a_rejected_count():
+-    assert Batch((), rejected=2).rejected == 2
+-
+-
+-@pytest.mark.parametrize("detail", [{"album": None}, {"track_number": 3}, {None: "LP"}])
+-def test_an_item_detail_that_is_not_text_is_refused(detail):
+-    with pytest.raises(ValueError, match="text to text"):
+-        ItemHint(ItemKind.TRACK, "Song", detail=detail)
+-
+-
+-def test_nul_anywhere_in_a_draft_is_refused():
+-    nul = "a\x00b"
+-    hint = ItemHint(ItemKind.TRACK, "Song", detail={"album": nul})
+-    credited = ItemHint(
+-        ItemKind.TRACK, "Song", creators=(CreatorHint(nul, CreatorKind.ARTIST, CreatorRole.ARTIST),)
+-    )
+-    reffed = ItemHint(
+-        ItemKind.TRACK,
+-        "Song",
+-        creators=(CreatorHint("A", CreatorKind.ARTIST, CreatorRole.ARTIST, ref=Ref("n", nul)),),
+-    )
+-    bad = (
+-        {"record_key": "k\x00"},
+-        {"item_ref": Ref("spotify:track", nul)},
+-        {"item_hint": ItemHint(ItemKind.TRACK, nul)},
+-        {"item_hint": hint},
+-        {"item_hint": credited},
+-        {"item_hint": reffed},
+-        {"raw": {"name": nul}},
+-        {"raw": {nul: 1}},
+-        {"raw": {"xs": [{"y": "\x00"}]}},
+-    )
+-    for changes in bad:
+-        with pytest.raises(ValueError, match="U\\+0000"):
+-            draft(**changes)
+-
+-
+-def test_a_backslash_u0000_in_text_is_not_a_nul():
+-    assert draft(raw={"s": "\\u0000"})
+-
+-
+-@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+-def test_nan_or_infinity_in_raw_is_refused(bad):
+-    with pytest.raises(ValueError, match="JSON"):
+-        draft(raw={"x": bad})
+-
+-
+-def test_ended_at_is_none_by_default_utc_and_not_before_the_start():
+-    assert draft().ended_at is None
+-    assert draft(ended_at=T0 + timedelta(minutes=3)).ended_at == T0 + timedelta(minutes=3)
+-    with pytest.raises(ValueError, match="ended_at"):
+-        draft(ended_at=datetime(2026, 11, 1, 12, 5))
+-    with pytest.raises(ValueError, match="precede"):
+-        draft(ended_at=T0 - timedelta(seconds=1))
+diff --git a/api/tests/test_history_files.py b/api/tests/test_history_files.py
+new file mode 100644
+index 0000000..10a9aac
+--- /dev/null
++++ b/api/tests/test_history_files.py
+@@ -0,0 +1,62 @@
++"""What a record of each history file becomes, and which records name nothing that can be picked."""
++
++import json
++from pathlib import Path
++
++import pytest
++
++from constellate.sources.history_files import plays
++
++FIXTURES = Path(__file__).parent / "fixtures"
++WATCH = {
++    "title": "Watched Good Video",
++    "titleUrl": "https://www.youtube.com/watch?feature=share&v=Good_-1&t=5",
++    "subtitles": [{"name": "Channel", "url": "https://www.youtube.com/channel/UC1"}],
++    "time": "2026-07-25T10:00:00.000Z",
++}
++
++
++def read(tmp_path, name, *records):
++    (tmp_path / name).write_text(json.dumps(records), encoding="utf-8")
++    return list(plays(tmp_path))
++
++
++def test_a_spotify_play_starts_its_length_before_its_end_and_every_kind_is_read():
++    found = [p for p in plays(FIXTURES / "spotify_export") if p]
++    first = found[0]
++    assert (first.kind, first.title, first.creator, first.ms) == (
++        "track",
++        "Alpha Song",
++        "Test Artist One",
++        30000,
++    )
++    assert first.at.isoformat() == "2026-03-01T10:00:00+00:00"
++    assert {p.kind for p in found} == {"track", "episode", "chapter"}
++
++
++@pytest.mark.parametrize(
++    ("name", "title"),
++    [
++        ("watch-history.json", "Watched Watched Twice"),
++        ("Wiedergabeverlauf.json", "Watched Twice\u00a0angesehen"),
++    ],
++)
++def test_a_watch_loses_its_verb_in_either_language_and_keeps_its_channel(tmp_path, name, title):
++    (watch,) = read(tmp_path, name, {**WATCH, "title": title})
++    assert (watch.title, watch.value) == ("Watched Twice", "Good_-1")
++    assert (watch.creator, watch.creator_id) == ("Channel", "UC1")
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"details": [{"name": "From Google Ads"}]},
++        {"titleUrl": None},
++        {"titleUrl": "https://www.youtube.com/post/1", "title": "Viewed a post"},
++        {"title": "Watched " + WATCH["titleUrl"]},
++        {"title": "Watched "},
++        {"time": "x"},
++    ],
++)
++def test_a_record_that_names_nothing_to_pick_is_left_out_and_counted(tmp_path, change):
++    assert read(tmp_path, "watch-history.json", {**WATCH, **change}, WATCH)[0] is None
+diff --git a/api/tests/test_spotify_export.py b/api/tests/test_spotify_export.py
+deleted file mode 100644
+index 5aacde9..0000000
+--- a/api/tests/test_spotify_export.py
++++ /dev/null
+@@ -1,68 +0,0 @@
+-import datetime as dt
+-import json
+-from pathlib import Path
+-
+-from constellate.sources.records import BATCH_SIZE
+-from constellate.sources.spotify_export import SpotifyExportFile
+-
+-FIXTURES = Path(__file__).parent / "fixtures" / "spotify_export"
+-AUDIO = FIXTURES / "Streaming_History_Audio_2026_0.json"
+-GOOD = {
+-    "ts": "2026-03-05T10:00:00Z",
+-    "ms_played": 5000,
+-    "spotify_track_uri": "spotify:track:G0odTrack1",
+-    "master_metadata_track_name": "Good Song",
+-}
+-# The fixture's eight plays, newest first: start, kind, title, creator.
+-PLAYS = [
+-    (
+-        "2026-03-03T07:59:00Z",
+-        "track",
+-        "Gamma Song",
+-        [("Test Artist Three", "artist", "album-artist")],
+-    ),
+-    (
+-        "2026-03-02T09:59:15Z",
+-        "track",
+-        "Alpha Song",
+-        [("Test Artist One", "artist", "album-artist")],
+-    ),
+-    ("2026-03-02T09:00:00Z", "track", "Beta Song", [("Test Artist Two", "artist", "album-artist")]),
+-    ("2026-03-01T12:59:59Z", None, None, None),
+-    ("2026-03-01T12:59:58Z", None, None, None),
+-    ("2026-03-01T11:58:00Z", "chapter", "Chapter One", [("Invented Book", "show", "show")]),
+-    ("2026-03-01T10:50:00Z", "episode", "Episode Nine", [("Invented Show", "show", "show")]),
+-    (
+-        "2026-03-01T10:00:00Z",
+-        "track",
+-        "Alpha Song",
+-        [("Test Artist One", "artist", "album-artist")],
+-    ),
+-]
+-TOTAL_MS = 30000 + 600000 + 120000 + 1000 + 2000 + 0 + 45000 + 60000
+-
+-
+-def write(path: Path, records) -> Path:
+-    path.write_text(json.dumps(records))
+-    return path
+-
+-
+-# Bytes of the zip's table of contents: an entry's signature, and the version needed to read it.
+-
+-
+-def test_a_long_file_arrives_oldest_first_and_whole_with_its_rejects_counted_once():
+-    start = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+-    plays = [
+-        {
+-            **GOOD,
+-            "spotify_track_uri": f"spotify:track:T{n}",
+-            "ts": (start + dt.timedelta(minutes=n)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+-        }
+-        for n in range(2 * BATCH_SIZE + 3)
+-    ]
+-    shuffled = [*plays[1::2], "junk", *plays[::2], {"ts": "x"}]
+-    batches = list(SpotifyExportFile(json.dumps(shuffled).encode()).fetch())
+-    assert [len(b.drafts) for b in batches] == [BATCH_SIZE, BATCH_SIZE, 3]
+-    assert [b.rejected for b in batches] == [2, 0, 0]
+-    starts = [d.started_at for b in batches for d in b.drafts]
+-    assert starts == sorted(starts) and len(set(starts)) == len(plays)
+diff --git a/api/tests/test_youtube_takeout.py b/api/tests/test_youtube_takeout.py
+deleted file mode 100644
+index 7a1fc39..0000000
+--- a/api/tests/test_youtube_takeout.py
++++ /dev/null
+@@ -1,129 +0,0 @@
+-from functools import partial
+-from pathlib import Path
+-
+-import pytest
+-
+-from constellate.sources import youtube_takeout as adapter
+-from constellate.sources.youtube_takeout import ENGLISH, GERMAN
+-
+-parse_record = partial(adapter.parse_record, language=ENGLISH)
+-
+-FIXTURES = Path(__file__).parent / "fixtures" / "youtube_takeout"
+-HISTORY = FIXTURES / "watch-history.json"
+-GOOD = {
+-    "header": "YouTube",
+-    "title": "Watched Good Video",
+-    "titleUrl": "https://www.youtube.com/watch?v=GoodVideo01",
+-    "time": "2026-07-25T10:00:00.000Z",
+-    "activityControls": ["YouTube watch history"],
+-}
+-GUT = {
+-    **GOOD,
+-    "title": "Gutes Video angesehen",
+-    "activityControls": ["Web- & App-Aktivitäten", "YouTube-Wiedergabeverlauf"],
+-}
+-OWN_URL = "https://www.youtube.com/watch?v=GoodVideo01"
+-ALPHA = ("Alpha Video", [("Invented Channel", "channel", "channel")])
+-# The fixture's five watches, newest first: start, kind, title, channel.
+-WATCHES = [
+-    ("2026-07-24T12:34:56Z", "video", *ALPHA),
+-    (
+-        "2026-07-24T09:00:00Z",
+-        "video",
+-        "Invented Song",
+-        [("Invented Singer - Topic", "channel", "channel")],
+-    ),
+-    ("2026-07-23T15:00:00Z", None, None, None),
+-    ("2026-07-22T08:00:00Z", "video", "Beta Video", []),
+-    ("2026-07-21T18:30:15Z", "video", *ALPHA),
+-]
+-
+-
+-def test_a_key_is_cut_to_the_millisecond_not_rounded():
+-    draft = parse_record({**GOOD, "time": "2026-07-24T12:34:56.123987Z"})
+-    assert draft.record_key.endswith("@2026-07-24T12:34:56.123Z")
+-
+-
+-@pytest.mark.parametrize(
+-    ("url", "video_id"),
+-    [
+-        ("https://www.youtube.com/watch?v=Abc_-123", "Abc_-123"),
+-        ("https://www.youtube.com/watch?feature=share&v=Abc_-123&t=5", "Abc_-123"),
+-        ("https://music.youtube.com/watch?v=Abc_-123", "Abc_-123"),
+-        (None, None),
+-    ],
+-)
+-def test_the_video_is_the_v_parameter_and_without_one_there_is_no_item(url, video_id):
+-    draft = parse_record({**GOOD, "titleUrl": url})
+-    assert draft.record_key.startswith(f"google-watch:{video_id or '-'}@")
+-    if video_id:
+-        assert (draft.item_ref.namespace, draft.item_ref.value) == ("youtube:video", video_id)
+-        assert draft.item_hint.title == "Good Video"
+-    else:
+-        assert draft.item_ref is None and draft.item_hint is None
+-
+-
+-@pytest.mark.parametrize(
+-    "subtitle",
+-    [
+-        {"name": "Invented Channel", "url": "https://www.youtube.com/@invented"},
+-        {"name": "Invented Channel", "url": "https://www.youtube.com/channel/"},
+-        {"name": "Invented Channel"},
+-        {"url": "https://www.youtube.com/channel/UCinventedchannel01"},
+-    ],
+-)
+-def test_a_channel_without_its_id_or_name_is_no_creator_but_the_watch_is_kept(subtitle):
+-    draft = parse_record({**GOOD, "subtitles": [subtitle]})
+-    assert draft.item_hint.creators == ()
+-
+-
+-@pytest.mark.parametrize(
+-    ("title", "shown"),
+-    [
+-        ("Watched Good Video", "Good Video"),
+-        ("Watched Watched Twice", "Watched Twice"),
+-    ],
+-)
+-def test_only_a_leading_watched_is_stripped_from_the_title(title, shown):
+-    assert parse_record({**GOOD, "title": title}).item_hint.title == shown
+-
+-
+-@pytest.mark.parametrize("title", ["Watched ", "  ", None])
+-def test_a_watch_whose_record_has_no_title_describes_no_item_but_keeps_its_id(title):
+-    draft = parse_record({**GOOD, "title": title})
+-    assert draft.item_hint is None and draft.item_ref.value == "GoodVideo01"
+-    assert draft.record_key.startswith("google-watch:GoodVideo01@")
+-
+-
+-INVENTED = {**GOOD, "activityControls": ["Invented"]}
+-
+-
+-@pytest.mark.parametrize("language", [ENGLISH, GERMAN])
+-def test_a_video_titled_by_its_own_url_describes_no_item_but_keeps_its_id(language):
+-    title = {"Watched": f"Watched {OWN_URL}", "angesehen": f"{OWN_URL} angesehen"}[language.verb]
+-    draft = adapter.parse_record({**GOOD, "title": title, "titleUrl": OWN_URL}, language)
+-    assert draft.item_hint is None and draft.item_ref.value == "GoodVideo01"
+-    assert draft.record_key == "google-watch:GoodVideo01@2026-07-25T10:00:00.000Z"
+-
+-
+-@pytest.mark.parametrize("language", [ENGLISH, GERMAN])
+-@pytest.mark.parametrize(
+-    ("url", "reason"),
+-    [
+-        ("https://www.youtube.com/post/Ugkinvented", "post"),
+-        ("https://music.youtube.com/", "visit"),
+-        ("https://www.youtube.com", "visit"),
+-    ],
+-)
+-def test_a_url_that_is_no_video_tells_a_post_and_a_visit_in_any_language(language, url, reason):
+-    record = {**GOOD, "title": "Invented wording", "titleUrl": url}
+-    assert adapter.parse_record(record, language) == reason
+-
+-
+-def test_the_channel_is_the_first_subtitle_with_its_id():
+-    subtitles = [
+-        {"name": "First", "url": "https://www.youtube.com/channel/UCfirst"},
+-        {"name": "Second", "url": "https://www.youtube.com/channel/UCsecond"},
+-    ]
+-    (creator,) = parse_record({**GOOD, "subtitles": subtitles}).item_hint.creators
+-    assert (creator.name, creator.ref.value) == ("First", "UCfirst")
+diff --git a/compare.py b/compare.py
+new file mode 100644
+index 0000000..a2f07ed
+--- /dev/null
++++ b/compare.py
+@@ -0,0 +1,82 @@
++"""The readers kept "unchanged" against the small one, on the same files: same rows? how long? And patterns.
++
++Run from view-drop with PYTHONPATH=api/src. No database: the row builder of the cut copy is used as it is
++and its write is caught, so only reading and adding up are timed.
++"""
++import json, os, random, sys, time
++from collections import Counter, defaultdict
++from datetime import timedelta
++from pathlib import Path
++os.environ["CONSTELLATE_DATABASE_URL"] = "sqlite://"
++from constellate.importers import history as kept
++from constellate.repos import candidates
++from history_lean import plays
++
++ROOT = Path("C:/wt/constellate-lite")
++work = ROOT / "view-drop" / "samples"; work.mkdir(exist_ok=True)
++
++# A German file and one of awkward rows, made from the invented English one.
++rows = json.loads((ROOT / "hist/y1/watch-history.json").read_bytes())
++german = [{**r, "title": r["title"].removeprefix("Watched ") + (" " if i % 2 else "\u00a0") + "angesehen", "activityControls": ["Web- & App-Aktivitäten", "YouTube-Wiedergabeverlauf"]} for i, r in enumerate(rows)]
++base = rows[0]; own = "https://www.youtube.com/watch?v=OwnUrl00001"
++odd = [
++    {**base, "details": [{"name": "From Google Ads"}]}, {**base, "details": [{"name": "Something new"}]},
++    {**base, "title": "Watched " + own, "titleUrl": own}, {**base, "title": "Watched "}, {**base, "title": None},
++    {**base, "titleUrl": None, "title": "Watched a video that has been removed"}, {**base, "title": "Viewed a post", "titleUrl": "https://www.youtube.com/post/Ugk"},
++    {**base, "title": "Visited YouTube Music", "titleUrl": "https://music.youtube.com/"}, {**base, "title": "Used YouTube"}, {**base, "title": "Watched Watched Twice", "titleUrl": "https://music.youtube.com/watch?feature=share&v=Twice&t=5"},
++    {**base, "subtitles": []}, {**base, "subtitles": [{"name": "No id", "url": "https://www.youtube.com/@noid"}], "titleUrl": "https://www.youtube.com/watch?v=NoChan"}, {**base, "time": "x"}, "junk", {**base, "title": 5},
++]
++for name, member, data in (("german", "Wiedergabeverlauf.json", german), ("odd", "watch-history.json", rows[:50] + odd)):
++    (work / name).mkdir(exist_ok=True); (work / name / member).write_text(json.dumps(data), encoding="utf-8")
++song = json.loads((ROOT / "hist/s1/Streaming_History_Audio_2016_1.json").read_bytes())[:50]; s = song[0]
++odd = [{**s, "master_metadata_track_name": None}, {**s, "spotify_track_uri": None}, {**s, "spotify_track_uri": "spotify:local:x"}, {**s, "ms_played": "5"}, {**s, "ts": "x"}, {**s, "master_metadata_album_artist_name": " "},
++       {**s, "spotify_track_uri": None, "spotify_episode_uri": "spotify:episode:E1", "episode_name": "Nine", "episode_show_name": "Show"}, "junk"]
++(work / "oddsp").mkdir(exist_ok=True); (work / "oddsp" / "Streaming_History_Audio_2020_0.json").write_text(json.dumps(song + odd), encoding="utf-8")
++
++caught = {}
++class NoSession:
++    def __enter__(self): return self
++    def __exit__(self, *a): pass
++    def commit(self): pass
++kept.SessionLocal = NoSession; kept.configure_logging = lambda: None
++candidates.replace = lambda s, service, rows: caught.__setitem__(service, rows)
++import logging; logging.disable(logging.CRITICAL)
++
++def small(path):
++    out = {}
++    for p in plays(path):
++        if p is None: continue
++        r = out.setdefault((p.service + ":" + p.kind, p.value, p.at.year), [0, None, p.at, p.at, None, None, None])
++        r[0] += 1
++        if p.ms is not None: r[1] = (r[1] or 0) + p.ms
++        r[2] = min(r[2], p.at)
++        if p.at >= r[3] or r[4] is None: r[3:] = [max(p.at, r[3]), p.kind, p.title[:500], p.creator and p.creator[:300]]
++    return out
++
++fixtures = ROOT / "view-drop/api/tests/fixtures"
++for label, path in {"Spotify, whole": ROOT / "hist/sp", "YouTube, whole": ROOT / "hist/yt", "YouTube, German": work / "german", "YouTube, awkward rows": work / "odd", "Spotify, awkward rows": work / "oddsp", "repo's Spotify fixture": fixtures / "spotify_export", "repo's YouTube fixture": fixtures / "youtube_takeout"}.items():
++    caught.clear(); a = time.perf_counter(); sys.stdout = open(os.devnull, "w"); code = kept.main([str(path)]); sys.stdout = sys.__stdout__; t_kept = time.perf_counter() - a
++    want = {(r["namespace"], r["value"], r["year"]): [r["plays"], r["played_ms"], r["first_at"], r["last_at"], str(r["kind"]), r["title"], r["creator"]] for rows in caught.values() for r in rows}
++    a = time.perf_counter(); got = small(path); t_small = time.perf_counter() - a
++    print(f"{label}: exit {code}, rows {len(want)} / {len(got)}, same: {want == got}; kept {t_kept:.1f} s, small {t_small:.1f} s")
++    if want != got: print("   differs:", [(k, want.get(k), got.get(k)) for k in set(want) | set(got) if want.get(k) != got.get(k)][:3])
++
++# Patterns, straight from the files. No table, no import, nothing stored.
++a = time.perf_counter()
++everything = [p for path in (ROOT / "hist/sp", ROOT / "hist/yt") for p in plays(path) if p]
++read = time.perf_counter() - a; a = time.perf_counter()
++month, hour, who, first, last = Counter(), Counter(), defaultdict(Counter), {}, {}
++for p in everything:
++    month[p.service, p.at.year, p.at.month] += p.ms or 0; hour[p.at.weekday(), p.at.hour] += 1
++    maker = (p.service, p.creator); who[p.at.year][maker] += 1
++    first[maker] = min(first.get(maker, p.at), p.at); last[maker] = max(last.get(maker, p.at), p.at)
++top = {y: c.most_common(5) for y, c in who.items()}
++found = Counter(d.year for d in first.values())
++total = sum(who.values(), Counter()); end = max(last.values())
++forgotten = [m for m, n in total.most_common() if n >= 50 and end - last[m] > timedelta(days=365)]
++everything.sort(key=lambda p: p.at); runs = Counter(); streak = 1
++for one, two in zip(everything, everything[1:]):
++    streak = streak + 1 if (one.creator, one.service) == (two.creator, two.service) and two.at - one.at < timedelta(hours=1) else 1
++    if streak == 5: runs[two.service, two.creator] += 1
++print(f"patterns over {len(everything)} plays: read {read:.1f} s, work out {time.perf_counter() - a:.1f} s; {len(month)} months, top of {len(top)} years, new creators in {len(found)} years, {len(forgotten)} forgotten, {len(runs)} binges")
++print("creators in the list:", Counter(m[0] for m in total), "| channels with an address in the file:", len({p.creator_id for p in everything if p.creator_id}))
+diff --git a/drop_bc.py b/drop_bc.py
+new file mode 100644
+index 0000000..1c0b997
+--- /dev/null
++++ b/drop_bc.py
+@@ -0,0 +1,622 @@
++"""Step B: one small reader for both files. Step C: one table of entries for the five item and creator tables."""
++import re, sys
++from pathlib import Path
++api = Path("api"); src = api / "src/constellate"; t = api / "tests"
++def edit(p, *pairs):
++    s = p.read_text(encoding="utf-8")
++    for a, b in pairs:
++        assert a in s, (str(p), a[:80]); s = s.replace(a, b, 1)
++    p.write_text(s, encoding="utf-8", newline="\n")
++def cut(p, start, end):
++    s = p.read_text(encoding="utf-8"); i = s.index(start); j = s.index(end, i); p.write_text(s[:i] + s[j:], encoding="utf-8", newline="\n")
++def write(p, s): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(s, encoding="utf-8", newline="\n")
++def drop(*ps):
++    for p in ps: p.unlink()
++
++if sys.argv[1] == "B":
++    drop(src / "domain/draft.py", src / "domain/names.py", src / "sources/records.py", src / "sources/spotify_export.py", src / "sources/youtube_takeout.py", src / "importers/__init__.py", src / "importers/files.py", src / "importers/history.py",
++         t / "test_domain_draft.py", t / "test_spotify_export.py", t / "test_youtube_takeout.py")
++    lean = Path("history_lean.py").read_text(encoding="utf-8")
++    i, j = lean.index("class Play(NamedTuple):"), lean.index("# Where Spotify keeps")
++    write(src / "domain/play.py", '"""A play as a history file tells it."""\n\nfrom datetime import datetime\nfrom typing import NamedTuple\n\n\n' + lean[i:j].rstrip() + "\n")
++    lean = (lean[:i] + lean[j:]).replace("from typing import NamedTuple\n", "").replace("from urllib.parse import parse_qs, urlparse\n", "from urllib.parse import parse_qs, urlparse\n\nfrom constellate.domain.play import Play\n")
++    write(src / "sources/history_files.py", lean)
++    write(src / "sources/__init__.py", '"""Readers of what a service hands out; reached by an entry point, never by a layer."""\n')
++    write(src / "services/candidates.py", '''"""Turn a history file's plays into the list to choose from; the plays themselves are let go."""
++
++from collections.abc import Iterable
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.play import Play
++from constellate.repos import candidates
++
++
++def replace_from(session: Session, service: str, plays: Iterable[Play]) -> int:
++    """Replace a service's candidates by what these plays name, and say how many. Commits.
++
++    The plays are all a service has, every file of its export together, because the list becomes
++    exactly what they hold. A title or creator is the latest play's.
++    """
++    rows: dict[tuple[str, str, int], dict] = {}
++    for play in plays:
++        key = (f"{service}:{play.kind}", play.value, play.at.year)
++        new = dict(zip(("namespace", "value", "year"), key, strict=True), service=service)
++        new |= {"plays": 0, "played_ms": None, "first_at": play.at, "last_at": play.at}
++        row = rows.setdefault(key, new)
++        row["plays"] += 1
++        if play.ms is not None:
++            row["played_ms"] = (row["played_ms"] or 0) + play.ms
++        row["first_at"] = min(row["first_at"], play.at)
++        if play.at >= row["last_at"]:
++            row |= {"last_at": play.at, "kind": play.kind, "title": play.title[:500]}
++            row |= {"creator": play.creator and play.creator[:300], "creator_id": play.creator_id}
++    candidates.replace(session, service, list(rows.values()))
++    session.commit()
++    return len({key[:2] for key in rows})
++''')
++    write(src / "history.py", '''"""Read a history file into the list to choose from: ``python -m constellate.history <path>``.
++
++Takes what Spotify or Google sent, as the zip or its folder, all of it at once: the list becomes
++exactly what the files hold. A file that cannot be read changes nothing.
++"""
++
++import argparse
++import sys
++from collections import defaultdict
++from collections.abc import Sequence
++from pathlib import Path
++
++from constellate.db import SessionLocal
++from constellate.services.candidates import replace_from
++from constellate.sources.history_files import plays
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    """Read every history file at the path; returns 1 if there is none or one is damaged."""
++    parser = argparse.ArgumentParser(prog="python -m constellate.history")
++    parser.add_argument("path", type=Path, help="the zip, or its folder")
++    found, left_out = defaultdict(list), 0
++    try:
++        for play in plays(parser.parse_args(argv).path):
++            if play is None:
++                left_out += 1
++            else:
++                found[play.service].append(play)
++    except Exception as error:  # its text could quote a record, its type cannot
++        print(f"Not read ({type(error).__name__}); the list is as it was.", file=sys.stderr)
++        return 1
++    if not found:
++        print("No history file found.", file=sys.stderr)
++        return 1
++    for service, its_plays in found.items():
++        with SessionLocal() as session:
++            print(f"{service}: {replace_from(session, service, its_plays)} to choose from")
++    print(f"{left_out} records name nothing to pick")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
++''')
++    m = src / "models/candidate.py"
++    edit(m, ("from constellate.domain.draft import MAX_NAME_CHARS, MAX_TITLE_CHARS\n", ""), ("String(MAX_TITLE_CHARS)", "String(500)"), ("    creator: Mapped[str | None] = mapped_column(String(MAX_NAME_CHARS))\n", "    creator: Mapped[str | None] = mapped_column(String(300))\n    creator_id: Mapped[str | None]\n"))
++    edit(src / "models/item.py", ("from constellate.domain.draft import MAX_TITLE_CHARS\n", ""), ("String(MAX_TITLE_CHARS)", "String(500)"))
++    edit(src / "models/creator.py", ("from constellate.domain.draft import MAX_NAME_CHARS\n", ""), ("String(MAX_NAME_CHARS)", "String(300)"))
++    cut(src / "domain/vocab.py", "class DurationBasis(StrEnum):", "class ItemKind(StrEnum):")
++    v = api / "alembic/versions/0001_start.py"
++    edit(v, ('        sa.Column("creator", sa.String(length=300), nullable=True),\n', '        sa.Column("creator", sa.String(length=300), nullable=True),\n        sa.Column("creator_id", sa.String(), nullable=True),\n'))
++    c = t / "test_candidates.py"
++    edit(c, ("from constellate.importers import history\n", "from constellate import history\n"), ('    monkeypatch.setattr(history, "configure_logging", lambda: None)\n', ""), ("history.main([str(HISTORY)])", "history.main([str(HISTORY.parent)])"))
++    write(t / "test_history_files.py", '''"""What a record of each history file becomes, and which records name nothing that can be picked."""
++
++import json
++from pathlib import Path
++
++import pytest
++
++from constellate.sources.history_files import plays
++
++FIXTURES = Path(__file__).parent / "fixtures"
++WATCH = {
++    "title": "Watched Good Video",
++    "titleUrl": "https://www.youtube.com/watch?feature=share&v=Good_-1&t=5",
++    "subtitles": [{"name": "Channel", "url": "https://www.youtube.com/channel/UC1"}],
++    "time": "2026-07-25T10:00:00.000Z",
++}
++
++
++def read(tmp_path, name, *records):
++    (tmp_path / name).write_text(json.dumps(records), encoding="utf-8")
++    return list(plays(tmp_path))
++
++
++def test_a_spotify_play_starts_its_length_before_its_end_and_every_kind_is_read():
++    found = [p for p in plays(FIXTURES / "spotify_export") if p]
++    first = found[0]
++    assert (first.kind, first.title, first.creator, first.ms) == (
++        "track",
++        "Alpha Song",
++        "Test Artist One",
++        30000,
++    )
++    assert first.at.isoformat() == "2026-03-01T10:00:00+00:00"
++    assert {p.kind for p in found} == {"track", "episode", "chapter"}
++
++
++@pytest.mark.parametrize(
++    ("name", "title"),
++    [
++        ("watch-history.json", "Watched Watched Twice"),
++        ("Wiedergabeverlauf.json", "Watched Twice\\u00a0angesehen"),
++    ],
++)
++def test_a_watch_loses_its_verb_in_either_language_and_keeps_its_channel(tmp_path, name, title):
++    (watch,) = read(tmp_path, name, {**WATCH, "title": title})
++    assert (watch.title, watch.value) == ("Watched Twice", "Good_-1")
++    assert (watch.creator, watch.creator_id) == ("Channel", "UC1")
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"details": [{"name": "From Google Ads"}]},
++        {"titleUrl": None},
++        {"titleUrl": "https://www.youtube.com/post/1", "title": "Viewed a post"},
++        {"title": "Watched " + WATCH["titleUrl"]},
++        {"title": "Watched "},
++        {"time": "x"},
++    ],
++)
++def test_a_record_that_names_nothing_to_pick_is_left_out_and_counted(tmp_path, change):
++    assert read(tmp_path, "watch-history.json", {**WATCH, **change}, WATCH)[0] is None
++''')
++
++if sys.argv[1] == "C":
++    drop(src / "models/item.py", src / "models/creator.py", src / "repos/items.py", src / "domain/vocab.py", t / "test_repos_items.py", api / "alembic/versions/0001_start.py")
++    write(src / "domain/links.py", '''"""What a shared or pasted address points at, and the way back."""
++
++import re
++from urllib.parse import parse_qsl, urlencode, urlsplit
++
++# Pattern, namespace, what an entry is that starts from it, and the address again.
++_KNOWN = [
++    (r"open\\.spotify\\.com/(?:intl-\\w+/)?artist/(\\w+)", "spotify:artist", "artist"),
++    (r"open\\.spotify\\.com/(?:intl-\\w+/)?track/(\\w+)", "spotify:track", "song"),
++    (r"open\\.spotify\\.com/(?:intl-\\w+/)?album/(\\w+)", "spotify:album", "album"),
++    (r"(?:\\w+\\.)?youtube\\.com/channel/([\\w-]+)", "youtube:channel", "channel"),
++    (r"(?:\\w+\\.)?youtube\\.com/(@[\\w.%-]+)", "youtube:handle", "channel"),
++    (r"(?:(?:\\w+\\.)?youtube\\.com/(?:shorts/|watch\\?(?:\\S*&)?v=)|youtu\\.be/)([\\w-]+)", "youtube:video", "video"),
++]
++_ADDRESS = {
++    "spotify:artist": "https://open.spotify.com/artist/",
++    "spotify:track": "https://open.spotify.com/track/",
++    "spotify:album": "https://open.spotify.com/album/",
++    "youtube:channel": "https://www.youtube.com/channel/",
++    "youtube:handle": "https://www.youtube.com/",
++    "youtube:video": "https://www.youtube.com/watch?v=",
++    "url": "",
++}
++
++
++def read_link(text: str) -> tuple[str, str, str] | None:
++    """Return namespace, value and kind for the first address in a text, for an app shares words too."""
++    found = re.search(r"https?://\\S+", text)
++    if not found:
++        return None
++    for pattern, namespace, kind in _KNOWN:
++        if known := re.match(rf"https?://{pattern}", found[0]):
++            return namespace, known[1], kind
++    url = urlsplit(found[0])
++    query = [(k, v) for k, v in parse_qsl(url.query) if not k.startswith("utm_")]
++    return "url", url._replace(query=urlencode(query), fragment="").geturl(), "page"
++
++
++def address(namespace: str, value: str) -> str:
++    """Return the address a link was read from."""
++    return _ADDRESS[namespace] + value
++''')
++    write(src / "models/entry.py", '''"""The collection: ``entry``, what the owner chose and wrote, and the addresses it has."""
++
++import uuid
++
++from sqlalchemy import ForeignKey, String, Text
++from sqlalchemy.orm import Mapped, mapped_column, relationship
++
++from constellate.models.base import Base, Owned
++
++
++class Entry(Owned, Base):
++    """An artist, a channel, a video, a song or a page the owner chose, with their words on it.
++
++    One table for all of them, so whatever points at an entry points at one thing. ``by`` is plain
++    text: who made a thing is an entry of its own only once the owner chooses them too.
++    """
++
++    __tablename__ = "entry"
++
++    kind: Mapped[str] = mapped_column(String(20))
++    name: Mapped[str] = mapped_column(String(500))
++    by: Mapped[str | None] = mapped_column(String(300))
++    text: Mapped[str] = mapped_column(Text)
++
++    links: Mapped[list["EntryLink"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
++
++
++class EntryLink(Base):
++    """An address of an entry, on whatever service; the pair is the key, so none has two entries."""
++
++    __tablename__ = "entry_link"
++
++    namespace: Mapped[str] = mapped_column(primary_key=True)
++    value: Mapped[str] = mapped_column(primary_key=True)
++    entry_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("entry.id", ondelete="CASCADE"), index=True
++    )
++''')
++    edit(src / "models/__init__.py", ("from constellate.models.creator import Creator, CreatorRef, ItemCreator\nfrom constellate.models.item import Item, ItemRef\n", "from constellate.models.entry import Entry, EntryLink\n"), ('    "Creator",\n    "CreatorRef",\n    "Item",\n    "ItemCreator",\n    "ItemRef",\n', '    "Entry",\n    "EntryLink",\n'))
++    edit(src / "models/candidate.py", ("from constellate.domain.vocab import ItemKind\n", ""), ("import UtcDateTime, vocabulary", "import UtcDateTime"), ('Mapped[ItemKind] = mapped_column(vocabulary(ItemKind, "kind"))', "Mapped[str]"))
++    cut(src / "models/types.py", "class _AssignedJson(JSON):", "class UtcDateTime(")
++    s = (src / "models/types.py").read_text(encoding="utf-8"); s = s[: s.index("def vocabulary[")].rstrip() + "\n"
++    s = s.replace("from enum import StrEnum\n", "").replace("from sqlalchemy import JSON, DateTime, Enum\nfrom sqlalchemy.dialects.postgresql import JSONB\n", "from sqlalchemy import DateTime\n"); write(src / "models/types.py", s)
++    write(src / "repos/entries.py", '''"""The entries of the collection and the addresses they have."""
++
++import uuid
++
++from sqlalchemy import or_, select
++from sqlalchemy.orm import Session
++
++from constellate.models import Entry, EntryLink
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry | None:
++    """Return an entry with its links, or None."""
++    return s.get(Entry, entry_id)
++
++
++def owner_of(s: Session, namespace: str, value: str) -> uuid.UUID | None:
++    """Return the id of the entry that has this address, or None."""
++    return s.scalar(
++        select(EntryLink.entry_id).where(EntryLink.namespace == namespace, EntryLink.value == value)
++    )
++
++
++def find(s: Session, *, text: str | None, kind: str | None, limit: int, offset: int) -> list[Entry]:
++    """Entries whose name, maker or text holds the words, the newest first."""
++    query = select(Entry).order_by(Entry.created_at.desc(), Entry.id.desc())
++    if kind:
++        query = query.where(Entry.kind == kind)
++    if text:
++        fields = (Entry.name, Entry.by, Entry.text)
++        query = query.where(or_(*(field.icontains(text, autoescape=True) for field in fields)))
++    return list(s.scalars(query.limit(limit).offset(offset)))
++''')
++    write(src / "services/entries.py", '''"""Add, change and remove what the owner collects."""
++
++import uuid
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.links import read_link
++from constellate.models import Entry, EntryLink
++from constellate.repos import entries
++from constellate.services.errors import Conflict, Malformed, NotFound
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry:
++    """Return an entry, or raise ``NotFound``."""
++    entry = entries.get(s, entry_id)
++    if entry is None:
++        raise NotFound("No such entry")
++    return entry
++
++
++def save(
++    s: Session,
++    entry_id: uuid.UUID | None,
++    *,
++    kind: str | None,
++    name: str,
++    by: str | None,
++    text: str,
++    links: list[str],
++) -> Entry:
++    """Store an entry, new without an id, with exactly these links. Commits.
++
++    An address another entry has is a ``Conflict``: the owner opens that one instead. Without a
++    kind, the first address says what it is.
++    """
++    read = [read_link(link) for link in links]
++    if None in read or not (read or kind):
++        raise Malformed("An entry needs an address, or a kind and no address")
++    entry = get(s, entry_id) if entry_id else Entry()
++    for namespace, value, _ in read:
++        if entries.owner_of(s, namespace, value) not in (None, entry_id):
++            raise Conflict("Another entry has this address")
++    entry.kind, entry.name, entry.by, entry.text = kind or read[0][2], name, by, text
++    had = {(link.namespace, link.value): link for link in entry.links}
++    keys = dict.fromkeys(pair[:2] for pair in read)
++    entry.links = [had.get(k) or EntryLink(namespace=k[0], value=k[1]) for k in keys]
++    s.add(entry)
++    s.commit()
++    return entry
++
++
++def remove(s: Session, entry_id: uuid.UUID) -> None:
++    """Delete an entry with its links, or raise ``NotFound``. Commits."""
++    s.delete(get(s, entry_id))
++    s.commit()
++''')
++    write(src / "api/routers/entries.py", '''"""The collection: what the owner chose, and what they say about it."""
++
++import datetime as dt
++import uuid
++from typing import Annotated
++
++from fastapi import APIRouter, Query, Response
++from pydantic import BaseModel, Field
++
++from constellate.api.deps import LimitParam, SessionDep
++from constellate.api.errors import RESPONSES
++from constellate.domain.links import address
++from constellate.models import Entry
++from constellate.repos import entries as repo
++from constellate.services import entries as service
++
++router = APIRouter(tags=["entries"], responses=RESPONSES)
++
++
++class EntryIn(BaseModel):
++    """An entry as the owner writes it; a link may be a shared text with an address in it."""
++
++    name: str = Field(min_length=1, max_length=500)
++    links: list[Annotated[str, Field(max_length=2000)]] = Field(default=[], max_length=20)
++    kind: str | None = Field(default=None, min_length=1, max_length=20)
++    by: str | None = Field(default=None, max_length=300)
++    text: str = Field(default="", max_length=100_000)
++
++
++class EntryOut(BaseModel):
++    """An entry of the collection."""
++
++    id: uuid.UUID
++    kind: str
++    name: str
++    by: str | None
++    text: str
++    links: list[str]
++    created_at: dt.datetime
++
++
++def _out(entry: Entry) -> EntryOut:
++    links = [address(link.namespace, link.value) for link in entry.links]
++    return EntryOut.model_validate({**vars(entry), "links": links})
++
++
++@router.get("/entries")
++def list_entries(
++    session: SessionDep,
++    text: Annotated[str | None, Query(max_length=100)] = None,
++    kind: str | None = None,
++    limit: LimitParam = 50,
++    offset: Annotated[int, Query(ge=0)] = 0,
++) -> list[EntryOut]:
++    """Return the collection, the newest first."""
++    return [_out(e) for e in repo.find(session, text=text, kind=kind, limit=limit, offset=offset)]
++
++
++@router.post("/entries", status_code=201)
++def add_entry(body: EntryIn, session: SessionDep) -> EntryOut:
++    """Add an entry."""
++    return _out(service.save(session, None, **body.model_dump()))
++
++
++@router.get("/entries/{entry_id}")
++def read_entry(entry_id: uuid.UUID, session: SessionDep) -> EntryOut:
++    """Return one entry."""
++    return _out(service.get(session, entry_id))
++
++
++@router.put("/entries/{entry_id}")
++def change_entry(entry_id: uuid.UUID, body: EntryIn, session: SessionDep) -> EntryOut:
++    """Replace an entry by this."""
++    return _out(service.save(session, entry_id, **body.model_dump()))
++
++
++@router.delete("/entries/{entry_id}", status_code=204)
++def remove_entry(entry_id: uuid.UUID, session: SessionDep) -> Response:
++    """Delete an entry."""
++    service.remove(session, entry_id)
++    return Response(status_code=204)
++''')
++    edit(src / "main.py", ("import auth, candidates, health", "import auth, candidates, entries, health"), ("protected.include_router(candidates.router)\n", "protected.include_router(candidates.router)\nprotected.include_router(entries.router)\n"))
++    r = src / "repos/candidates.py"
++    edit(r, ("import Candidate, ItemRef", "import Candidate, EntryLink"), ("        ItemRef.namespace == Candidate.namespace, ItemRef.value == Candidate.value\n", "        EntryLink.namespace == Candidate.namespace, EntryLink.value == Candidate.value\n"))
++    s = r.read_text(encoding="utf-8"); s += '''
++
++def creators(
++    s: Session, *, service: str | None, year: int | None, text: str | None, limit: int, offset: int
++) -> list[RowMapping]:
++    """One page of who made what was played, most plays first: artists, shows and channels.
++
++    A channel comes with its id and whether it is picked; Spotify's file has only an artist's name.
++    """
++    channel = func.max(Candidate.creator_id)
++    picked = exists().where(
++        EntryLink.namespace == "youtube:channel", EntryLink.value == Candidate.creator_id
++    )
++    query = (
++        select(
++            Candidate.service,
++            func.max(Candidate.creator).label("name"),
++            channel.label("channel_id"),
++            _PLAYS,
++            _TIME,
++            func.min(Candidate.first_at).label("first_at"),
++            _LAST,
++            func.count(Candidate.value.distinct()).label("titles"),
++            picked.label("picked"),
++        )
++        .where(Candidate.creator.is_not(None))
++        .group_by(Candidate.service, func.coalesce(Candidate.creator_id, Candidate.creator))
++        .order_by(_PLAYS.desc(), func.max(Candidate.creator))
++    )
++    if service:
++        query = query.where(Candidate.service == service)
++    if year:
++        query = query.where(Candidate.year == year)
++    if text:
++        query = query.where(Candidate.creator.icontains(text, autoescape=True))
++    return list(s.execute(query.limit(limit).offset(offset)).mappings())
++'''; write(r, s)
++    q = src / "api/routers/candidates.py"
++    edit(q, ("from constellate.domain.vocab import ItemKind\n", ""), ("    kind: ItemKind\n", "    kind: str\n"))
++    s = q.read_text(encoding="utf-8"); s += '''
++
++class CreatorOut(BaseModel):
++    """An artist, a show or a channel of the history files; only a channel has an address there."""
++
++    service: str
++    name: str
++    channel_id: str | None
++    plays: int
++    played_ms: int | None
++    first_at: dt.datetime
++    last_at: dt.datetime
++    titles: int
++    picked: bool
++
++
++@router.get("/candidates/creators")
++def list_creators(
++    session: SessionDep,
++    service: str | None = None,
++    year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
++    text: Annotated[str | None, Query(max_length=100)] = None,
++    limit: LimitParam = 50,
++    offset: Annotated[int, Query(ge=0)] = 0,
++) -> list[CreatorOut]:
++    """Return who made what the history files name, most played first."""
++    rows = candidates.creators(
++        session, service=service, year=year, text=text, limit=limit, offset=offset
++    )
++    return [CreatorOut.model_validate(row) for row in rows]
++'''; write(q, s)
++    # Tests: factories, models, candidates, and the collection's own.
++    f = t / "factories.py"; s = f.read_text(encoding="utf-8"); s = s[: s.index("def make_item(")].rstrip() + '''
++
++
++def make_entry(session: Session, **over) -> Entry:
++    """An artist with one address, unique per call unless ``links`` is given."""
++    links = over.pop("links", [("spotify:artist", uuid.uuid4().hex)])
++    row = Entry(**{"kind": "artist", "name": "Artist", "text": "", **over})
++    row.links = [EntryLink(namespace=namespace, value=value) for namespace, value in links]
++    return _add(session, row)
++'''
++    s = s.replace("from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind\n", ""); s = re.sub(r"from constellate\.models import \(.*?\)\n", "from constellate.models import AuthSession, Entry, EntryLink\n", s, flags=re.S); write(f, s)
++    m = t / "test_models.py"; s = m.read_text(encoding="utf-8"); tail = s[s.index("# -- the time type"):]
++    tail = tail[: tail.index("def test_a_relationship_is_never_lazy_loaded")].rstrip() + "\n"
++    tail = tail.replace("    item = make_item(session)\n    session.expire_all()\n    assert session.get(Item, item.id).created_at.tzinfo is not None", "    entry = make_entry(session)\n    session.expire_all()\n    assert session.get(Entry, entry.id).created_at.tzinfo is not None")
++    write(m, '''import datetime as dt
++
++import pytest
++from sqlalchemy.exc import IntegrityError, StatementError
++
++from constellate.models import AuthSession, Entry
++from factories import T0, make_auth_session, make_entry
++
++
++def test_an_address_belongs_to_one_entry(session):
++    make_entry(session, links=[("spotify:artist", "a")])
++    make_entry(session, links=[("spotify:album", "a")])
++    with pytest.raises(IntegrityError):
++        make_entry(session, links=[("spotify:artist", "a")])
++
++
++''' + tail)
++    c = t / "test_candidates.py"
++    edit(c, ("from factories import make_item, make_ref\n", "from factories import make_entry\n"), ('    make_ref(session, item_id=make_item(session).id, namespace="spotify:track", value="B")\n', '    make_entry(session, links=[("spotify:track", "B")])\n'))
++    s = c.read_text(encoding="utf-8"); s += '''
++
++def test_a_channel_is_listed_with_its_id_and_knows_that_it_is_picked(client, session):
++    history.main([str(HISTORY.parent)])
++    make_entry(session, kind="channel", links=[("youtube:channel", "UCinventedchannel01")])
++    session.commit()
++    first, second = client.get("/candidates/creators").json()
++    assert (first["name"], first["plays"], first["titles"]) == ("Invented Channel", 2, 1)
++    assert (first["channel_id"], first["picked"]) == ("UCinventedchannel01", True)
++    assert (second["name"], second["picked"]) == ("Invented Singer - Topic", False)
++'''; write(c, s)
++    write(t / "test_entries.py", '''"""The collection's first step: share an artist or a channel, say something, find it again."""
++
++import pytest
++
++ARTIST = "https://open.spotify.com/intl-de/artist/4AbC?si=xyz"
++CHANNEL = "https://youtube.com/@invented?si=abc"
++
++
++def add(client, **entry):
++    return client.post("/entries", json={"name": "Someone", "links": [ARTIST], **entry})
++
++
++def test_a_shared_artist_is_an_entry_with_what_the_owner_says(client):
++    shared = f"Listen to Someone on Spotify: {ARTIST}"
++    made = add(client, links=[shared], text="Seen live, small club.")
++    assert made.status_code == 201
++    assert (made.json()["kind"], made.json()["links"]) == (
++        "artist",
++        ["https://open.spotify.com/artist/4AbC"],
++    )
++    (found,) = client.get("/entries", params={"text": "small club"}).json()
++    assert found == made.json()
++
++
++def test_an_artist_and_their_channel_are_one_entry_with_one_text(client):
++    entry = add(client, text="Mine").json()
++    both = {"name": "Someone", "text": "Mine", "links": [ARTIST, CHANNEL]}
++    changed = client.put(f"/entries/{entry['id']}", json=both).json()
++    assert (changed["kind"], changed["text"], len(changed["links"])) == ("artist", "Mine", 2)
++    assert len(client.get("/entries").json()) == 1
++
++
++def test_an_address_another_entry_has_is_refused(client):
++    add(client)
++    again = add(client, name="Again")
++    assert (again.status_code, again.json()["error"]["code"]) == (409, "conflict")
++
++
++@pytest.mark.parametrize(
++    ("link", "kind", "address"),
++    [
++        (CHANNEL, "channel", "https://www.youtube.com/@invented"),
++        ("https://www.youtube.com/channel/UC1", "channel", "https://www.youtube.com/channel/UC1"),
++        ("https://youtu.be/vid?t=3", "video", "https://www.youtube.com/watch?v=vid"),
++        ("https://music.youtube.com/watch?list=x&v=vid", "video", "https://www.youtube.com/watch?v=vid"),
++        ("https://open.spotify.com/track/1", "song", "https://open.spotify.com/track/1"),
++        ("https://a.example/b?utm_source=x&q=1#top", "page", "https://a.example/b?q=1"),
++    ],
++)
++def test_the_address_says_what_an_entry_is(client, link, kind, address):
++    made = add(client, links=[link]).json()
++    assert (made["kind"], made["links"]) == (kind, [address])
++
++
++def test_an_entry_can_have_no_address_but_then_says_what_it_is(client):
++    assert add(client, links=[], kind="book", by="An Author").json()["by"] == "An Author"
++    assert add(client, links=[]).status_code == 422
++    assert add(client, links=["no address"]).status_code == 422
++
++
++def test_a_removed_entry_is_gone_and_its_address_free(client):
++    path = f"/entries/{add(client).json()['id']}"
++    assert client.delete(path).status_code == 204
++    assert client.get(path).status_code == 404
++    assert add(client).status_code == 201
++
++
++def test_the_collection_needs_a_sign_in(anon_client):
++    assert anon_client.get("/entries").status_code == 401
++''')
++    m = t / "test_migrations.py"; cut(m, "def test_every_check_constraint_in_the_revision_is_the_models", "\x00") if "\x00" in m.read_text(encoding="utf-8") else None
++    s = m.read_text(encoding="utf-8"); s = s[: s.index("def test_every_check_constraint_in_the_revision_is_the_models")].rstrip() + "\n"
++    s = s.replace("from sqlalchemy import CheckConstraint, create_engine, inspect", "from sqlalchemy import create_engine, inspect").replace("# A table CHECK spells its column bare, as the revision does; the default compile qualifies it.\n_LITERAL = {\"literal_binds\": True, \"include_table\": False}\n", ""); write(m, s)
+diff --git a/history_lean.py b/history_lean.py
+new file mode 100644
+index 0000000..32641bb
+--- /dev/null
++++ b/history_lean.py
+@@ -0,0 +1,95 @@
++"""Read the owner's history files: one tuple per play or watch that names something.
++
++The list to choose from is made of these, and so is any pattern in them; nothing is stored here. An
++ad, a removed video or a record in a form not known names nothing that can be picked: it comes out
++as None, to be counted.
++"""
++
++import json
++import re
++import zipfile
++from collections.abc import Iterator
++from datetime import UTC, datetime, timedelta
++from pathlib import Path
++from typing import NamedTuple
++from urllib.parse import parse_qs, urlparse
++
++
++class Play(NamedTuple):
++    """A thing played: its address, who made it, when it began and how long it ran."""
++
++    service: str
++    kind: str
++    value: str
++    title: str
++    creator: str | None
++    creator_id: str | None
++    at: datetime
++    ms: int | None
++
++
++# Where Spotify keeps the address, the title and the creator of each kind.
++SPOTIFY = {
++    "track": (
++        "spotify_track_uri",
++        "master_metadata_track_name",
++        "master_metadata_album_artist_name",
++    ),
++    "episode": ("spotify_episode_uri", "episode_name", "episode_show_name"),
++    "chapter": ("audiobook_chapter_uri", "audiobook_chapter_title", "audiobook_title"),
++}
++# Google words a watch in the account's language, and names the file in it.
++WATCHED = {
++    "watch-history.json": re.compile(r"Watched (.+)", re.DOTALL),
++    "Wiedergabeverlauf.json": re.compile(r"(.+)[ \u00a0]angesehen", re.DOTALL),
++}
++
++
++def _text(record: dict, name: str) -> str | None:
++    value = record.get(name)
++    return value if value and value.strip() else None
++
++
++def _spotify(record: dict) -> Play | None:
++    """A play; the file gives its end, and no address for an artist."""
++    for kind, (address, title, creator) in SPOTIFY.items():
++        found = re.fullmatch(rf"spotify:{kind}:([A-Za-z0-9]{{1,64}})", record.get(address) or "")
++        if found:
++            ms, end = record["ms_played"], datetime.fromisoformat(record["ts"])
++            name, by = _text(record, title), _text(record, creator)
++            at = end - timedelta(milliseconds=ms)
++            return name and Play("spotify", kind, found[1], name, by, None, at, ms)
++    return None
++
++
++def _youtube(record: dict, watched: re.Pattern[str]) -> Play | None:
++    """A watch; ``details`` marks an ad, and a video Google cannot name is titled by its URL."""
++    url = record.get("titleUrl") or ""
++    video = parse_qs(urlparse(url).query).get("v")
++    title = watched.fullmatch(record.get("title") or "")
++    if record.get("details") or not video or not title or title[1].strip() in ("", url):
++        return None
++    by = (record.get("subtitles") or [{}])[0]
++    channel = re.fullmatch(r"/channel/([\w-]{1,64})", urlparse(by.get("url") or "").path)
++    name, channel_id = (_text(by, "name"), channel[1]) if channel else (None, None)
++    at = datetime.fromisoformat(record["time"]).astimezone(UTC)
++    return Play("youtube", "video", video[0], title[1].strip(), name, channel_id, at, None)
++
++
++def plays(path: Path) -> Iterator[Play | None]:
++    """Yield every record of the history files in a zip or a folder, None for one that names nothing.
++
++    A damaged file raises, so a list made of this is whole or not made.
++    """
++    archive = zipfile.ZipFile(path) if path.is_file() else None
++    names = archive.namelist() if archive else [str(p) for p in path.rglob("*.json")]
++    for name in sorted(names):
++        base = re.split(r"[\\/]", name)[-1]
++        if not base.startswith("Streaming_History_") and base not in WATCHED:
++            continue
++        for record in json.loads(archive.read(name) if archive else Path(name).read_bytes()):
++            try:
++                watched = WATCHED.get(base)
++                yield _youtube(record, watched) if watched else _spotify(record)
++            except (AttributeError, KeyError, TypeError, ValueError):
++                yield None
