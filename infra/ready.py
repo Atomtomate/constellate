@@ -44,6 +44,7 @@ def _run(args: list[str], cwd: Path) -> str:
             cwd=cwd,
             # Nobody is there to answer: a command that would ask for a password fails instead.
             stdin=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
