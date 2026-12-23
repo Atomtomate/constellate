@@ -56,5 +56,5 @@ project by `.claude/agents.local.md`
 boards in step, and `scripts/` says when they are not. The rules are in
 [`CLAUDE.md`](CLAUDE.md).
 
-After cloning, and in every new worktree, `python infra/ready.py` installs what the checks need; in
-the clone, once, also `git config extensions.worktreeConfig true`.
+After cloning, and in every new worktree, `python infra/ready.py` switches the git hooks on, fetches
+the agent fleet and installs what the checks need.

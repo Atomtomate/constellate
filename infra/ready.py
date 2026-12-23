@@ -79,8 +79,9 @@ def hooks(root: Path) -> str:
     """Switch the repository's git hooks on, whatever git was told about hooks before.
 
     At the worktree's own level, because that one wins: `git worktree add` copies a path of the
-    main checkout's into it.
+    main checkout's into it. Git has that level only once the extension is on.
     """
+    _run(["git", "config", "extensions.worktreeConfig", "true"], root)
     _run(["git", "config", "--worktree", "core.hooksPath", ".githooks"], root)
     return "on"
 

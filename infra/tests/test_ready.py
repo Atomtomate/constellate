@@ -90,10 +90,14 @@ class GitTest(unittest.TestCase):
         env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         with tempfile.TemporaryDirectory() as root, mock.patch.dict(os.environ, env, clear=True):
             ready._run(["git", "init", "--quiet"], root)
-            ready._run(["git", "config", "extensions.worktreeConfig", "true"], root)
-            ready._run(["git", "config", "--worktree", "core.hooksPath", "gone/.githooks"], root)
-            ready.hooks(root)
-            self.assertEqual(ready._run(["git", "config", "core.hooksPath"], root), ".githooks\n")
+            for level in ("--local", "--worktree"):
+                ready._run(["git", "config", level, "core.hooksPath", "gone/.githooks"], root)
+                ready.hooks(root)
+                said = ready._run(["git", "config", "core.hooksPath"], root)
+                self.assertEqual(said, ".githooks\n")
+            # Without it git refuses the second level in a clone that has several worktrees.
+            said = ready._run(["git", "config", "extensions.worktreeConfig"], root)
+            self.assertEqual(said, "true\n")
 
     def test_only_the_recorded_commit_makes_the_fleet_ready(self):
         # The hook ends 0 whatever happened; what it said is the reason git's answer lacks.
@@ -120,7 +124,8 @@ class CommandTest(unittest.TestCase):
         def broken(root):
             raise ready.PartFailedError("no network")
 
-        code, said = self.run_main({"hooks": lambda root: "on", "api": broken, "web": lambda r: "in"})
+        parts = {"hooks": lambda root: "on", "api": broken, "web": lambda root: "in"}
+        code, said = self.run_main(parts)
         self.assertEqual(code, 1)
         self.assertIn("api: FAILED\n    no network", said)
         self.assertIn("web: in", said)
