@@ -8,8 +8,7 @@ Ordered by dependency, not by date. Written on the day the repository was create
 the same day, when the owner named the tracker as the first priority; the calendar was inserted as
 M3 on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose
 collected and nothing recorded ([00](00-vision-and-scope.md)); the same day they ended M1 as it is
-built, and M2 is next. The GitHub milestones mirror the headings here, and
-`scripts/check_board.py` says when they do not.
+built, and M2 is next. The GitHub milestones mirror the headings here.
 
 ---
 

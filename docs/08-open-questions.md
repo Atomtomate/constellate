@@ -82,13 +82,6 @@ a creator, the same files give every row a new id, and one entry may hold an art
 channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
 preparing it.
 
-### Smaller, for later
-
-- **Should the generic record scripts move into the fleet repository?** `scripts/` is a
-  copy of the sibling project's with its product checks left out, and two copies drift.
-  The fleet's own rule is that project-measuring tooling stays with the project; these
-  measure the record rather than the product, which argues for the move.
-
 ---
 
 ## Answered
@@ -144,3 +137,7 @@ it now", against the director's leaning; [`02-domain-model.md`](02-domain-model.
 ask and what it costs, and its §8 states which tables carry it, what it holds and what uniqueness
 does with it, settled by the director within the owner's words (2026-11-04). No ADR: none rules
 the column out, and `00-vision-and-scope.md` defers multiple users, not the column.
+
+**Should the generic record scripts move into the fleet repository?** → **They are gone instead**
+*(2026-12-23)*. The owner agreed to one text per change, so there is nothing left for them to compare.
+ADR-0001 is revised to it.

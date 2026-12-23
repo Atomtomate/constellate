@@ -53,9 +53,8 @@ Start the API from `api/` with `.venv/Scripts/uvicorn constellate.main:app`. In 
 A shared fleet of Claude Code agents, mounted at `.claude/agents/` and told about this
 project by `.claude/agents.local.md`
 ([ADR-0001](docs/adr/0001-adopt-the-shared-agent-fleet.md)). Every PR gets one review pass, by
-`pr-review`; every task ends with a handoff; the closing step keeps the record and the two GitHub
-boards in step, and `scripts/` says when they are not. The rules are in
-[`CLAUDE.md`](CLAUDE.md).
+`pr-review`, and its text is the only one a change has. What is no change stands in
+[`docs/where-things-stand.md`](docs/where-things-stand.md). The rules are in [`CLAUDE.md`](CLAUDE.md).
 
 After cloning, and in every new worktree, `python infra/ready.py` switches the git hooks on, fetches
 the agent fleet and installs what the checks need.
