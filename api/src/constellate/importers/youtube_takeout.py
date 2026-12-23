@@ -13,9 +13,9 @@ from constellate.db import SessionLocal
 from constellate.importers.files import import_files
 from constellate.logging_config import configure_logging
 from constellate.services.ingest import RunSummary, ingest, record_reoffer, record_unreadable
-from constellate.sources.youtube_takeout import YoutubeTakeoutFile
+from constellate.sources.youtube_takeout import LANGUAGES, YoutubeTakeoutFile
 
-DEFAULT_MEMBERS = ("watch-history.json", "Wiedergabeverlauf.json")
+DEFAULT_MEMBERS = tuple(language.member for language in LANGUAGES.values())
 
 
 def _store(data: bytes, sha256: str) -> RunSummary:

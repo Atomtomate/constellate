@@ -129,7 +129,8 @@ S9, S11]**.
   no URL **[S9, reported]**. The first form keeps the video id. They cannot be enriched, so their
   duration stays unknown.
 - **Rows that are no watch**: a post (`titleUrl` under `/post/`) and "Used Shorts creation tools",
-  with no `titleUrl` **[S38, verified]**; "Visited YouTube Music" **[S39, reported]**. No page I
+  with no `titleUrl` **[S38, verified]**; "Visited YouTube Music", with no URL **[S39, reported]** or
+  with `https://music.youtube.com/` **[S40, verified]**. No page I
   found gives their German wording, or a removed video's.
 - **Rewatches.** Each play appears to be its own record. Scrobbling tools count repeat plays
   of a song by counting its records **[S14, inferred from its code]**.
@@ -150,7 +151,8 @@ S9, S11]**.
   five downloads **[S4, verified]**.
 - **Recurring**: Takeout offers "every 2 months for one year", and can deliver to Drive,
   Dropbox, OneDrive or Box instead of by email **[S4, verified]**. It now also offers every month
-  for a year; the owner's runs monthly since 2026-12-23, history only, as JSON. Each is a full
+  for a year; the owner's runs monthly since 2026-12-23, history only, as JSON **[reported: the owner's
+  own schedule]**. Each is a full
   archive rather than a delta **[inferred]**. It cannot meet `docs/00`'s
   "in the log by the next morning". It is a safety net, not the capture.
 
@@ -366,7 +368,7 @@ spike settles the first. A week of extension data beside the history settles the
 
 ## Sources
 
-Read on 2026-09-23; S35 to S39 on 2026-12-23.
+Read on 2026-09-23; S35 to S40 on 2026-12-23.
 
 - **S1**: History on/off; paused history records nothing; TV controls separate.
   https://support.google.com/youtube/answer/95725
@@ -446,3 +448,5 @@ Read on 2026-09-23; S35 to S39 on 2026-12-23.
   https://raw.githubusercontent.com/vaaibhavmishra/ytmusic-stats/main/docs/fixtures/watch-history.json
 - **S39**: "Visited YouTube Music", an entry with no video URL.
   https://github.com/OpenTubeX/OpenTubeX/pull/2503
+- **S40**: A test fixture with "Visited YouTube Music" at the site's root.
+  https://github.com/bighydro/logbook/blob/4067e9c8626fefc624c4d6fdc8edb7d7e55d9d40/tests/fixtures/takeout/YouTube%20and%20YouTube%20Music/history/watch-history.json

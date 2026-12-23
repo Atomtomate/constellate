@@ -265,7 +265,7 @@ reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles o
 not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
 it like any other miss (§4).
 
-**A record that names no item has no identifier to key on.** Takeout's keys on its time,
+**A record with no URI or video id has no identifier to key on.** Takeout's keys on its time,
 `google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b). The export's `ts` is
 only to the second (Spotify §1), so its row with no URI needs more than `ts`: two such rows ending
 in the same second would share a key, and step 1 would drop the second as delivered again. What

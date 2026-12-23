@@ -25,19 +25,20 @@ from constellate.sources.records import UnknownForm, instant_of, iter_batches, t
 
 KEY = "youtube-takeout"
 
-_AD_LABELS = {"From Google Ads", "Von Google Anzeigen"}
-
 
 @dataclass(frozen=True)
 class Language:
     """How Takeout words the rows of a watch history in one account language (docs/01 §2).
 
-    ``control`` is the history's own name in ``activityControls``, which tells the language.
+    ``control`` is the history's own name in ``activityControls``, which tells the language, and
+    ``member`` the name of its file.
     ``no_watch`` holds the openings of rows that are no watch: a deleted post has no URL to tell
     it by. ``watch_without_url`` is whether the verb alone makes a row with no URL a watch.
     """
 
     control: str
+    member: str
+    ad_label: str
     verb: str
     watch: re.Pattern[str]
     no_watch: Mapping[str, str]
@@ -46,15 +47,19 @@ class Language:
 
 ENGLISH = Language(
     control="YouTube watch history",
+    member="watch-history.json",
+    ad_label="From Google Ads",
     verb="Watched",
     watch=re.compile(r"Watched (?P<video>.*)", re.DOTALL),
-    no_watch={"Viewed ": "post", "Used ": "app use"},
+    no_watch={"Viewed ": "post", "Used ": "app use", "Visited ": "visit"},
     watch_without_url=True,
 )
 # German also closes a row that is no watch with the verb ("Hat Anzeigen ... angesehen"), and how it
 # words posts, app use and removed videos is not known: those rows are rejected until a file shows.
 GERMAN = Language(
     control="YouTube-Wiedergabeverlauf",
+    member="Wiedergabeverlauf.json",
+    ad_label="Von Google Anzeigen",
     verb="angesehen",
     watch=re.compile(r"(?P<video>.*)[ \u00a0]angesehen", re.DOTALL),
     no_watch={},
@@ -92,10 +97,10 @@ def _channel(record: Mapping[str, Any]) -> CreatorHint | None:
     return CreatorHint(name, CreatorKind.CHANNEL, CreatorRole.CHANNEL, 0, ref)
 
 
-def _is_ad(record: Mapping[str, Any]) -> bool:
+def _is_ad(record: Mapping[str, Any], language: Language) -> bool:
     details = record.get("details")
     return isinstance(details, list) and any(
-        isinstance(d, dict) and d.get("name") in _AD_LABELS for d in details
+        isinstance(d, dict) and d.get("name") == language.ad_label for d in details
     )
 
 
@@ -147,7 +152,7 @@ def parse_record(record: object, language: Language) -> DraftEvent | str:
     """
     if not isinstance(record, dict):
         raise TypeError("a record is not an object")
-    if _is_ad(record):
+    if _is_ad(record, language):
         return "ad"
     title, url = text_of(record, "title"), text_of(record, "titleUrl")
     if reason := _no_watch(title, url, language):

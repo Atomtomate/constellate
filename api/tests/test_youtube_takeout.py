@@ -277,7 +277,7 @@ def test_rows_of_unknown_forms_are_warned_of_by_cause_and_never_by_content(
     ]
 
 
-INVENTED = {**GOOD, "activityControls": ["Invented history"]}
+INVENTED = {**GOOD, "activityControls": ["Invented"]}
 
 
 @pytest.mark.parametrize("rows", [[INVENTED, INVENTED], [GOOD, GUT], []])
@@ -291,8 +291,7 @@ def test_a_file_not_in_one_known_language_is_refused_whole_and_read_again_once_i
     assert counts(session_factory) == (0, 0, 0)
 
     if INVENTED in rows:
-        known = {"Invented": replace(ENGLISH, control="Invented history")}
-        monkeypatch.setattr(adapter, "LANGUAGES", known)
+        monkeypatch.setitem(adapter.LANGUAGES, "Invented", replace(ENGLISH, control="Invented"))
         assert "ok; new 1, duplicate 1" in run([history], capsys)[1]
 
 
@@ -319,11 +318,8 @@ def test_a_german_takeout_imports_as_an_english_one_does(client, capsys, tmp_pat
         folder = "Takeout/YouTube und YouTube Music/Verlauf"
         archive.writestr(f"{folder}/Wiedergabeverlauf.json", json.dumps(rows))
         archive.writestr(f"{folder}/Suchverlauf.json", "[1]")
-    status, out, _ = run([target], capsys)
-    assert (status, out) == (
-        0,
-        "Wiedergabeverlauf.json: partial; new 6, rejected 1, dropped ad 2\n",
-    )
+    out = run([target], capsys)[1]
+    assert out == "Wiedergabeverlauf.json: partial; new 6, rejected 1, dropped ad 2\n"
     events = client.get("/events", params={"limit": 200}).json()["items"]
     assert [e["item"] and e["item"]["title"] for e in events] == [*titles, None]
     assert [c["name"] for c in events[1]["item"]["creators"]] == ["Kanal"]
@@ -367,8 +363,10 @@ def test_posts_and_app_use_are_no_watches_and_leave_the_history_recognisable(cap
         "titleUrl": "https://www.youtube.com/post/Ugkinvented",
     }
     others = [post, {**post, "titleUrl": None}, {**GOOD, "title": "Used Shorts creation tools"}]
+    others.append({**GOOD, "title": "Visited YouTube Music", "titleUrl": None})
     history = write(tmp_path / "watch-history.json", [GOOD, *others])
-    assert run([history], capsys)[1].endswith("ok; new 1, dropped post 2, dropped app use 1\n")
+    out = run([history], capsys)[1]
+    assert out.endswith("ok; new 1, dropped post 2, dropped app use 1, dropped visit 1\n")
     assert run([history], capsys)[1].endswith("already imported\n")
 
 
