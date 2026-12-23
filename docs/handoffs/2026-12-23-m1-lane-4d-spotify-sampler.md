@@ -1,0 +1,29 @@
+# M1 Lane 4d: the Spotify playback sampler
+**Summary:** `python -m constellate.poll spotify-poller`, fired every five minutes, puts each Spotify play in the log once it ends, with the time actually listened, podcasts included. `python -m constellate.spotify_sign_in` signs the owner in.
+**State:** Open — the PR waits for the coordinator's merge, and the sampler for the owner's Spotify app and sign-in.
+
+## What was done
+
+A run samples `GET /me/player` for four and a half minutes and exits. The play that is open is the
+source's cursor, stored after each sample. How a play opens, grows and closes is `docs/02` §2's, and
+the plan, `docs/reviews/m1-lane-4d/impl-backend.md`, works five cases through in numbers. The tokens
+live in a file beside `.env`. The poller now takes a lock per source, so a run that finds another at
+it leaves at once and writes no run row.
+
+## How it was verified
+
+By the API suite, on a simulated Spotify and clock: twelve listening patterns, each sampled at five
+phases, held against what was played. 51 one-line breaks of the code each fail a test. The lock is
+tested on Postgres, in CI. **Not verified:** a real answer from Spotify, and a real sign-in.
+
+## What remains open
+
+- **The scheduled task** (#14) has to fire the sampler every five minutes, in `api/`, where `.env`
+  and the token file are. Over six minutes between two samples counts as the PC having slept.
+- **The disconnect**, which Spotify's terms require, is this lane's next PR.
+- **The end of the sign-in is not announced beforehand**, which #13 asks for: the command prints the
+  date, and a run fails and names the command once it has passed.
+- **Whether `timestamp` behaves as documented**: compare `raw.timestamp` with `started_at` on the
+  owner's first plays. It decides only the start of an item resumed in its middle.
+- **A play split by sleep** while the music went on elsewhere counts its first part twice once the
+  export arrives; the import shows it as `unmatched_live`.

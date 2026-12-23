@@ -2,6 +2,8 @@
 
 import datetime as dt
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,6 +41,28 @@ def set_cursor(s: Session, source: Source, cursor: dict[str, Any] | None) -> Non
     """
     source.cursor = cursor
     s.flush()
+
+
+@contextmanager
+def run_lock(s: Session, key: str) -> Iterator[bool]:
+    """Hold a source's lock for a whole run; yields False, at once, if another run holds it.
+
+    On a connection of its own, because a run commits many times and a session keeps no connection
+    past a commit. A process that dies loses its connection, and the lock with it. Off Postgres
+    there is no such lock, and every run is told it holds it.
+    """
+    engine = s.get_bind()
+    if engine.dialect.name != "postgresql":
+        yield True
+        return
+    lock = func.hashtext(f"run:{key}")
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        held = connection.scalar(select(func.pg_try_advisory_lock(lock)))
+        try:
+            yield held
+        finally:
+            if held:
+                connection.execute(select(func.pg_advisory_unlock(lock)))
 
 
 def start_run(

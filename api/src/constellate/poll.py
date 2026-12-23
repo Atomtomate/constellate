@@ -6,9 +6,8 @@ never stops the next. It exits 1 if any source failed, and 2 for a name no sourc
 be named because they are due at different times (``docs/08-open-questions.md``, Q-E): a sampler
 every few minutes, a pull once a day.
 
-A source is added by one line in ``SOURCES``. While a setting it needs is missing or empty it is
-skipped with a log line and leaves no row. No source is registered yet: without a name the command
-logs that and exits 0, and any name exits 2.
+A source is added by one line in ``SOURCES``. While a setting it needs is missing or empty, or while
+another run of it is going, it is skipped with a log line and leaves no row.
 """
 
 import argparse
@@ -20,16 +19,21 @@ from constellate.config import settings
 from constellate.db import SessionLocal
 from constellate.domain.draft import Batch
 from constellate.logging_config import configure_logging
+from constellate.repos.sources import run_lock
 from constellate.services.ingest import ingest
 from constellate.services.sources import SourceAdapter, shown_error
+from constellate.sources.spotify_poller import SpotifyPoller
 
 # Named, not __name__: run as `python -m constellate.poll` this module is `__main__`, which is
 # no child of the "constellate" logger the handler is installed on, and the line would be lost.
 logger = logging.getLogger("constellate.poll")
 
 #: Each source's adapter class, in the order they run, with the names of the settings its
-#: constructor takes, in that order. The key and the service are read from the class.
-SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {}
+#: constructor takes, in that order. The key and the service are read from the class. The Spotify
+#: sampler stays last: it runs for minutes, and would keep the others waiting.
+SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {
+    SpotifyPoller: ("spotify_client_id",),
+}
 
 
 class _Guarded:
@@ -60,7 +64,10 @@ def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
         logger.info("poll: %s: skipped, not set: %s", source.key, ", ".join(missing))
         return True
     try:
-        with SessionLocal() as session:
+        with SessionLocal() as session, run_lock(session, source.key) as free:
+            if not free:
+                logger.info("poll: %s: skipped, another run of it is going", source.key)
+                return True
             summary = ingest(session, _Guarded(source, needs))
     except Exception:
         logger.exception("poll: %s: failed", source.key)
@@ -81,8 +88,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="the key of a source to run; every source runs when none is named",
     )
     named = parser.parse_args(argv).sources
-    if not SOURCES:
-        logger.info("poll: no sources configured, nothing to do")
     results = [
         _poll(source, needs)
         for source, needs in SOURCES.items()

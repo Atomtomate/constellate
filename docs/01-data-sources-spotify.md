@@ -403,11 +403,11 @@ three months that is at most three months of estimates, all corrected (inferred)
    download the zip while signed in and keep it unmodified.
 2. **Say whether the account has Premium.** Development mode requires it of the app owner (S18,
    S20). Without it, ongoing capture is exports alone.
-3. **When M1 starts:** register one app in the Spotify Developer Dashboard with a
-   `http://127.0.0.1:<port>/callback` redirect URI, sign in once, and keep the Client ID with
-   the tracker's configuration.
-4. **Every six months:** sign in again when the tracker says the refresh token is due (S13). A
-   calendar reminder at five months is the fallback.
+3. **Once, for the poller:** register one app in the Spotify Developer Dashboard with the
+   redirect URI `http://127.0.0.1:8765/callback`, put its Client ID in `api/.env` as
+   `CONSTELLATE_SPOTIFY_CLIENT_ID`, and run `python -m constellate.spotify_sign_in` from `api/`.
+4. **Every six months:** run that command again (S13). It prints the date the sign-in ends; after
+   it, each poller run fails and names the command. A calendar reminder at five months avoids that.
 5. **Every three months or so:** request the extended history again, and hand the zip to the
    tracker's import.
 6. **Optional:** connect Spotify to Last.fm in its application settings, as insurance for
@@ -662,7 +662,8 @@ they arrive.
 - **The privacy page's own wording** on preparation time, and how long a download link lasts:
   the page requires signing in. The 30 days is from third parties (S3, S4).
 - **Whether `played_at` marks the start or the end** of a play (S26, unanswered), and whether
-  `currently-playing`'s `timestamp` changes as documented. Both are measurable in M1.
+  `currently-playing`'s `timestamp` changes as documented. Both are measurable in M1: the poller
+  keeps the `timestamp` each play opened with in its record, beside the start it worked out.
 - **The exclusion of partial plays** from `recently-played`: consistent community reports
   (S24), no statement from Spotify.
 - **Whether `currently-playing` returns plays in a private session**: the device object has an

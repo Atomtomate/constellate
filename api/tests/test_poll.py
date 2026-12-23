@@ -8,6 +8,7 @@ child of the ``constellate`` logger and the promised line would be dropped.
 import logging
 import subprocess
 import sys
+from contextlib import nullcontext
 from datetime import UTC, datetime
 
 import pytest
@@ -35,8 +36,9 @@ def poll_run(tmp_path_factory) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_poll_emits_the_no_source_line(poll_run):
-    assert "poll: no sources configured" in poll_run.stdout
+def test_poll_says_which_setting_a_source_lacks(poll_run):
+    skipped = "poll: spotify-poller: skipped, not set: CONSTELLATE_SPOTIFY_CLIENT_ID"
+    assert skipped in poll_run.stdout
 
 
 def test_poll_exits_zero(poll_run):
@@ -131,6 +133,14 @@ def test_only_the_sources_named_run(monkeypatch, client, log):
     register(monkeypatch, FakeSource(A), FakeSource(B), FakeSource(C))
     assert poll.main([C, A]) == 0
     assert set(last_runs(client)) == {A, C}
+
+
+def test_a_source_another_run_is_at_is_skipped_and_leaves_no_run(monkeypatch, client, log):
+    register(monkeypatch, FakeSource(A))
+    monkeypatch.setattr(poll, "run_lock", lambda session, key: nullcontext(False))
+    assert poll.main([]) == 0
+    assert last_runs(client) == {}
+    assert f"poll: {A}: skipped, another run of it is going" in log.text
 
 
 def test_a_name_no_source_has_is_refused_and_not_a_quiet_run(monkeypatch, log):

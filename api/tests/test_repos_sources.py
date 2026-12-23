@@ -1,5 +1,7 @@
 import datetime as dt
 
+import pytest
+
 from constellate.models import RunOutcome
 from constellate.repos import sources
 from factories import OWNER, T0, make_run, make_source
@@ -95,3 +97,15 @@ def test_source_statuses_give_recent_runs_newest_first_and_a_last_success_beyond
     assert (with_runs.source.key, without.source.key) == ("busy", "idle")
     assert without.last_success_at is None
     assert len(without.recent_runs) == 1
+
+
+def test_a_run_lock_is_one_runs_until_that_run_ends(engine, session_factory, session):
+    if engine.dialect.name != "postgresql":
+        pytest.skip("advisory locks are Postgres only")
+    with session_factory() as other:
+        with sources.run_lock(session, "a") as first:
+            session.commit()  # a run commits many times, and keeps the lock
+            with sources.run_lock(other, "a") as second, sources.run_lock(other, "b") as elsewhere:
+                assert (first, second, elsewhere) == (True, False, True)
+        with sources.run_lock(other, "a") as after:
+            assert after

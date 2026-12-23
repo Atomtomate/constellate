@@ -226,7 +226,7 @@ service needs, so the service never has to go back to the source.
 | `item_ref` | Namespace and value, or none when the record names no item. |
 | `item_hint` | Kind, title, album, creator refs and names, as the record gives them. |
 | `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`. |
-| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
+| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample, or the start of the item that came next; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
 | `duration_ms` | The time measured, or none. |
 | `duration_basis` | `measured`, `to_end` or `start_only`. |
 | `raw` | The record as sent, less the catalogue facts below and the export's `ip_addr` (§8). |
@@ -308,11 +308,23 @@ older plays of the same poll, and they would never be asked for again.
 
 File imports have no cursor, because a file is complete and step 1 absorbs the overlap. The
 extension pushes, so it has none either. The playback poller's cursor is its open play — item,
-start, milliseconds so far, last sample. A crash loses the open play. If it was completed,
-Last.fm still has it; if not, the next export does.
+start, milliseconds so far, last sample — stored after every sample, so the next run goes on with
+it.
 
-The Spotify sign-in date, which starts a six-month clock (Spotify §2, S13), is source state
-beside the cursor. The tokens themselves are secrets and belong in none of these tables.
+**How the poller's play opens and closes** *(2026-12-23, Lane 4d; the numbers are worked through in
+`docs/reviews/m1-lane-4d/impl-backend.md`)*. It opens at the first sample that finds its item
+playing, and began as long before as its position says, but never before the last sample: an item
+found further in was resumed there. Between two samples it grows by what its position moved, never
+by more than the clock did, so a pause adds nothing and a jump adds only the time that passed. A
+pause, however long, leaves it open. It closes when another item plays, when nothing does, or when
+the same item starts again near its end, and it is stored then, once. Two samples more than six
+minutes apart did not watch what lay between, as when the PC slept: the play closes at the last
+moment it was seen, and what plays now is a new one. If it went on elsewhere meanwhile, the export
+has one record where the poller has two plays; it replaces the later one, and the earlier stays as
+a miss (§4).
+
+The Spotify sign-in date, which starts a six-month clock (Spotify §2, S13), is kept with the tokens.
+Those are secrets and belong in none of these tables: they live in a file beside `.env`.
 
 ## 3. Identity across sources
 
