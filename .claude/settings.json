@@ -1,9 +1,15 @@
 {
-  "attribution": {
-    "sessionUrl": false
-  },
   "hooks": {
     "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python infra/cloud_start.py",
+            "timeout": 180
+          }
+        ]
+      },
       {
         "matcher": "startup|clear",
         "hooks": [

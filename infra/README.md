@@ -3,7 +3,7 @@
 What is here now:
 
 - `ready.py` — makes a checkout ready to work in, below.
-- `cloud-setup.sh` — makes a cloud machine ready for a build session, below.
+- `cloud_start.py` — what a cloud session runs first, below.
 - `postgres/init-constellate.sql` — creates the `constellate` database and the role that owns
   it on the Postgres that `compose.yaml` at the repository root describes. That file says how
   one server on port 5432 is shared with the sibling project; this one says how the database
@@ -12,7 +12,7 @@ What is here now:
 The serving rig follows Q-E (`docs/08-open-questions.md`), whose store half is answered: the stack
 script, the Caddyfile, the scheduled task's definition and its installer arrive with the PR that
 brings that host up, and ADR-0002's Consequences say they belong here when they do. Until then the
-`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and `ready.py`; the
+`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and the two commands; the
 Caddyfile-validate and stack-script checks the ADR's appendix names arrive with that same PR. No
 specialist owns this directory; it is edited from the session (`.claude/agents.local.md`).
 
@@ -30,18 +30,16 @@ the fleet to the commit the checkout records, and installs only what `api/pyproj
 
 ## Build sessions in the cloud
 
-A build session can run on a cloud machine instead of the PC, and goes on while the PC is off. The
-coordinating sessions, the real data, marking ready, merging and the boards stay on the PC.
+A build session can run on a cloud machine of Claude Code instead of the PC, and goes on while the
+PC is off. It runs in the environment `Constellate`, which needs no setup script and holds no key
+and no data: whenever a session starts, `cloud_start.py` runs `ready.py` and says what differs from
+the PC.
 
-**The environment**, which the owner makes once at claude.ai/code: network access `Limited`, no
-variables, and `cloud-setup.sh` as the setup script. The Claude GitHub App is installed on this
-repository and on the fleet's. No key and no data goes in. The script runs on a new machine, and
-what it installed is kept for the sessions after it; when the script changes, the owner puts the new
-one in. What it said is in `/var/log/constellate-setup.log` on the machine.
-
-**In every session**, `scripts/hook_session_start.py` runs `ready.py` and says what differs from the
-PC. The fleet comes from the address beside this repository's own (`.gitmodules`), because a cloud
-machine has no SSH key.
+- **One repository.** Start it with this repository alone, outside a claude.ai project. With a
+  second one, even the fleet's, Claude Code runs no hook of `.claude/settings.json`: nothing is set
+  up, and nothing asks for the review.
+- **The fleet** comes from the address beside this repository's own (`.gitmodules`), because a cloud
+  machine has no SSH key.
 
 ## Creating the database
 

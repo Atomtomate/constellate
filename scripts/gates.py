@@ -241,6 +241,7 @@ AREAS = [
             ),
             Check("the compose file", ["docker", "compose", "config", "--quiet"], needs="docker"),
         ],
+        ci_only="the start of a cloud session (CI-only)",
     ),
 ]
 

@@ -55,8 +55,8 @@ jobs:
         run: python infra/ready.py hooks api web
 
   cloud:
-    # The setup script of the cloud environment, on the nearest machine there is to one of its own:
-    # the same Ubuntu, without Python 3.13. `uv` is there on a cloud machine and not here.
+    # How a session starts on a cloud machine of Claude Code, on the nearest thing to one: the same
+    # Ubuntu, without Python 3.13. `uv` is there on a cloud machine and not here.
     runs-on: ubuntu-24.04
 
     steps:
@@ -64,17 +64,11 @@ jobs:
 
       - run: pipx install uv
 
-      - name: The cloud machine's setup script installs what the build needs
+      - name: A session that starts in the cloud finds the checkout ready
+        # Everything but the fleet, as above: that part says so and the start goes on.
         run: |
-          ! command -v python3.13
-          sudo env "PATH=$PATH" bash infra/cloud-setup.sh
-          ! grep FAILED /var/log/constellate-setup.log
-          docker image inspect postgres:17-alpine --format '{{.RepoTags}}'
-
-      - name: A start hook in the cloud makes the checkout ready
-        # Everything but the fleet, as above; the hook says so and goes on.
-        run: |
-          CLAUDE_CODE_REMOTE=true python scripts/hook_session_start.py | tee start.txt
+          test -z "$(python infra/cloud_start.py)"
+          CLAUDE_CODE_REMOTE=true python infra/cloud_start.py | tee start.txt
           grep "^api: installed" start.txt
           grep "^web: installed" start.txt
-          api/.venv/bin/python --version | grep "3.13"
+          grep "uv/python/cpython-3.13" api/.venv/pyvenv.cfg

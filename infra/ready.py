@@ -71,9 +71,16 @@ def _current(folder: Path, source: Path) -> bool:
 
 
 def _interpreter(source: Path) -> list[str]:
-    """The command that starts the Python version `api/pyproject.toml` asks for."""
-    asked = re.search(r'requires-python = ">=([\d.]+)"', source.read_text(encoding="utf-8"))
-    return ["py", f"-{asked[1]}"] if os.name == "nt" else [f"python{asked[1]}"]
+    """The command that starts the Python version `api/pyproject.toml` asks for.
+
+    `uv` fetches that version on a machine that has only the tool, as a cloud machine does.
+    """
+    asked = re.search(r'requires-python = ">=([\d.]+)"', source.read_text(encoding="utf-8"))[1]
+    if os.name == "nt":
+        return ["py", f"-{asked}"]
+    if shutil.which(f"python{asked}") or not shutil.which("uv"):
+        return [f"python{asked}"]
+    return ["uv", "run", "--no-project", "--python", asked, "python"]
 
 
 def hooks(root: Path) -> str:

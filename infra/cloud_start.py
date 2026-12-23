@@ -1,0 +1,37 @@
+"""Make a session on a cloud machine of Claude Code able to work, and say what differs there.
+
+`.claude/settings.json` runs this whenever a session starts, is taken up again, cleared or
+compacted: the machine can be a new one each time, and the note has to stay in the context. The
+setup itself is `ready.py`'s, which on the PC is a command somebody runs. Anywhere but on a cloud
+machine this does nothing, and it never stops a session: a part that failed says so in its line.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+NOTE = """\
+This is a cloud session. What differs from one on the owner's PC:
+- Push after every commit: an idle machine can be taken away, with everything that was not pushed.
+- `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/Atomtomate/constellate/...` works.
+  Open the draft with `gh api repos/Atomtomate/constellate/pulls -F draft=true -f base=main
+  -f head=BRANCH -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
+- Marking ready, the boards and every check with `--fetch` need the PC. End with the pull
+  request's number and what is left to do there.
+- Postgres, for the API tests' second backend: `service docker start` and, once `docker info`
+  answers, `docker compose up -d --wait`."""
+
+
+def main() -> None:
+    """Print the note, then what `ready.py` did, on a cloud machine only."""
+    if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
+        return
+    print(NOTE, flush=True)
+    subprocess.run([sys.executable, Path(__file__).with_name("ready.py")])
+
+
+if __name__ == "__main__":
+    main()
