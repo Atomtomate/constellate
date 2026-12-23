@@ -25,7 +25,8 @@ What the owner said, paraphrased.
 
 ## Not clear yet
 
-- Which kind of picture the front page shows: by day, ranked, or a map by theme.
+- What the front page looks like, and what kind of picture it shows. Standard charts in a plain
+  frame were turned down as too plain.
 - What the picture is drawn from, and how fresh that can be.
 
 ## For the coordinator
