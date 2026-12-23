@@ -2,7 +2,7 @@
 import { onlineManager, QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { queryKeys } from "./api/queryKeys";
@@ -60,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   onlineManager.setOnline(true);
   act(() => root.unmount());
   host.remove();
@@ -145,12 +146,21 @@ async function shows(text: string) {
   expect(host.textContent).toContain(text);
 }
 
+/** The browser's Back, which jsdom's memory router has no button for. */
+let back: () => void;
+function Back() {
+  const navigate = useNavigate();
+  back = () => navigate(-1);
+  return null;
+}
+
 function open(path: string) {
   act(() =>
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[path]}>
           <App />
+          <Back />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -242,6 +252,30 @@ it("says that a screen failed to load while offline, and loads it on reconnectin
   act(() => onlineManager.setOnline(true));
   await shows("No plays in this range");
   expect(host.querySelectorAll('[role="alert"]')).toHaveLength(0);
+});
+
+it("opens another screen at its top, and leaves Back and a filter where they were", async () => {
+  const scrolled = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  expect(scrolled).not.toHaveBeenCalled();
+
+  const select = host.querySelector<HTMLSelectElement>("#f-kind")!;
+  act(() => {
+    select.value = "video";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await shows("No plays match these filters");
+  expect(scrolled).not.toHaveBeenCalled();
+
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  act(() => host.querySelector<HTMLElement>('a[href="/totals"]')!.click());
+  await shows("No plays in this range");
+  expect(scrolled.mock.calls).toEqual([[0, 0]]);
+
+  act(() => back());
+  await shows("No plays match these filters");
+  expect(scrolled).toHaveBeenCalledTimes(1);
 });
 
 it("pages by the cursor, keeps its rows when a page fails, and heads a day once", async () => {

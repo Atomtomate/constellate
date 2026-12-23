@@ -1,4 +1,5 @@
-import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Navigate, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSession } from "../hooks/useSession";
@@ -12,6 +13,13 @@ export function SignedInLayout() {
   const session = useSession();
   const signOut = useSignOut();
   const location = useLocation();
+  const navigationType = useNavigationType();
+
+  // A link opens its screen at the top. Back is the browser's to restore, and a filter stays on
+  // its path, so the path alone decides when this runs.
+  useLayoutEffect(() => {
+    if (navigationType === "PUSH") window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   switch (session.status) {
     case "pending":
