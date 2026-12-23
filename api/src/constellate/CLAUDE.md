@@ -22,10 +22,14 @@ middleware sets, and a value both reach lives below both rather than the filter 
 members and never subclasses it; a leaf imports no module of `sources/` any more than a layer
 does, and a helper only an adapter imports is a leaf too, held to a leaf's rule.
 
-**`poll.py` is the poller** `docs/03` describes, `python -m constellate.poll`. Today it logs
-that no source is configured and exits 0, so the scheduled task can be wired before a source
-exists. Once it has adapters to run, it will skip an unconfigured source with a log line rather
-than abort the run — the design its docstring carries, not behaviour it has yet.
+**A catalogue has its own `Protocol` there, `CatalogueAdapter`**: it answers for ref values and
+its facts reach the cache only, through `services/enrich.py`, never the log. Both kinds of adapter
+word a failure by `SourceAdapter.fetch`'s rule, and whoever stores or logs one passes it through
+`shown_error`.
+
+**`poll.py` is the poller** `docs/03` describes, `python -m constellate.poll [source ...]`. No
+source is registered in its `SOURCES`, and none is planned since nothing is recorded, so without a
+name it logs that and exits 0, and with one it exits 2.
 
 **The readiness probe's `select 1`** (`docs/03`, Health) is sanctioned in `check_layering.py` by
 file and statement together, so a second statement in `api/routers/health.py`, or that one
@@ -54,7 +58,7 @@ commit either, for the same reason (`api/tests/CLAUDE.md`).
 | How do I fetch this efficiently? | `repos/` |
 | Is this draft event complete? | `domain/` |
 | Which local day does an instant fall in? | `repos/`: one helper for the configured zone, so totals and the timeline agree (ADR-0002, the store) |
-| What happens when a poll lands, or an export is imported? | `services/` |
+| What happens when an export is imported? | `services/` |
 | How does what Spotify or Takeout returns become a draft event? | `sources/` |
 | What status code, what JSON shape? | `api/` |
 

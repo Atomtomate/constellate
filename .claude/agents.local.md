@@ -45,7 +45,7 @@ backend is SQL: `repos/` is the only module that knows it. `<pkg>` is `api/src/c
 |-------|------|---------------|
 | `impl-database` | `<pkg>/models/`, `<pkg>/repos/`, `<pkg>/db.py`, `api/alembic/`, and their tests under `api/tests/` | routers, services, sources, the contract |
 | `impl-backend` | `<pkg>/api/`, `<pkg>/services/`, `<pkg>/domain/`, `<pkg>/sources/`, `<pkg>/main.py`, `<pkg>/poll.py`, `api/openapi.json`, `api/scripts/`, and their tests under `api/tests/` | migrations, SQL |
-| `impl-frontend` | `web/`, and `extension/` once it comes — desktop seconds watched, after the Data Portability spike (`docs/00`'s out-of-scope table; Q-F) | anything under `api/` |
+| `impl-frontend` | `web/` | anything under `api/` |
 
 **A module these rows do not name belongs to the agent whose layer imports it** — to the lower
 one where both do, which is the direction the layering already runs — **and a module nothing
@@ -166,24 +166,23 @@ here in the same PR.
   directly. Its `service`, from the draft's source, and its `owner_id` are not resolved: set when
   the event is created, and never changed. The event carries no source, and its item may be null
   (ADR-0003, its revision of 2026-11-03; `docs/02-domain-model.md` §1).
-- **Observations are immutable**, and deleted only with the ingest run that brought them,
-  where their source's terms require it, or once the export re-sources a live play, the
-  poller's or Last.fm's (ADR-0003, its Consequences and its amendment;
-  `docs/02-domain-model.md` §4).
+- **Observations are immutable**, and deleted only with the ingest run that brought them or
+  where their source's terms require it (ADR-0003, its Consequences; `docs/02-domain-model.md`
+  §4).
 - **A record delivered again is dropped by its `record_key`**, the upstream record's identity,
-  never the path's (ADR-0003; `docs/02-domain-model.md` §2).
+  never the path's (ADR-0003). One whose key changed because an identifier came or went is dropped
+  by its stream, start and duration (`docs/02-domain-model.md` §2).
 - **A source's cursor commits in the same transaction as the observations it covers**, and
   drafts are stored oldest first (ADR-0003; `docs/02-domain-model.md` §2).
 - **The root's two constraints from ADR-0003** — no catalogue data in the log, no item merged
   across services — bind as it states them; within a service, a merge rests only on an
   identifier the service gives, a Spotify ISRC (`docs/02-domain-model.md` §3).
-- **Nothing depends on the poller.** No event's existence, start, measured duration, item or
-  creator depends on the Spotify Web API poller or on a cache row; stopping either costs
-  precision, never a play (`docs/02-domain-model.md` §4).
+- **Nothing depends on the cache.** No event's existence, start, measured duration, item or
+  creator depends on a cache row; emptying the cache costs precision, never a play
+  (`docs/02-domain-model.md` §4).
 - **Retention follows each service's terms as `docs/02-domain-model.md` §4 sets them**: the
-  cache's refresh-or-delete window, the Web API's deletion as a set, Last.fm's cap and its
-  deletion on termination, and the backups' short life. That section owns the numbers, and a
-  change is checked against it.
+  cache's refresh-or-delete window, and how long a backup that holds cache rows may live. That
+  section owns the numbers, and a change is checked against it.
 
 ## Anti-patterns of this project
 
@@ -213,10 +212,10 @@ fleet's to state, and the commands that drive both boards are `scripts/README.md
 
 ## The running stack (for `ops`)
 
-**There is no rig.** Nothing is deployed, `infra/stack.py` does not exist, and the three
-facts the `ops` definition reads back from here — the main checkout to run stack commands
-from, the rig's milestone, the test login — have no values. `ops` has nothing to operate
-until the host Q-E chose runs its first service; invoked before then it should say so and stop.
+**There is no rig.** Nothing is deployed, `infra/stack.py` does not exist, and the three facts
+the `ops` definition reads back from here — the main checkout to run stack commands from, the
+rig's milestone, the test login — have no values. `ops` has nothing to operate until Q-E is
+answered and its host runs a first service; invoked before then it should say so and stop.
 
 - **Main checkout** — `C:\Users\Atomt\Documents\favorites_tracker`, for when there is
   something to run from it. The rig's milestone and the test login: none yet.
