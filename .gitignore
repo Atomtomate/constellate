@@ -2,6 +2,8 @@
 Thumbs.db
 node_modules/
 .env
+# The Spotify sign-in's tokens, and the copy that replaces them (spotify_tokens.py).
+.spotify-tokens.*
 .venv/
 __pycache__/
 *.py[cod]

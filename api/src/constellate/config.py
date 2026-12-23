@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # The owner's key for YouTube's Data API. Unset, `python -m constellate.enrich` asks nothing.
     youtube_api_key: SecretStr | None = None
 
+    # The Client ID of the owner's Spotify app, no secret. Unset, the poller skips Spotify.
+    spotify_client_id: str | None = None
+
     @field_validator("timezone")
     @classmethod
     def _known_zone(cls, name: str) -> str:

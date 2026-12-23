@@ -240,6 +240,7 @@ def test_the_command_run_as_the_scheduler_runs_it_logs_and_exits_zero_without_a_
     assert (exited.value.code, "skipped, not set" in log.text) == (0, True)
 
 
-def test_a_real_key_in_the_owners_env_file_does_not_reach_the_suite(tmp_path):
-    (tmp_path / ".env").write_text("CONSTELLATE_YOUTUBE_API_KEY=real")
-    assert not Settings(_env_file=tmp_path / ".env").youtube_api_key
+@pytest.mark.parametrize("name", ["youtube_api_key", "spotify_client_id"])
+def test_a_real_key_in_the_owners_env_file_does_not_reach_the_suite(tmp_path, name):
+    (tmp_path / ".env").write_text(f"CONSTELLATE_{name.upper()}=real")
+    assert not getattr(Settings(_env_file=tmp_path / ".env"), name)
