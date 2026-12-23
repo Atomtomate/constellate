@@ -6,17 +6,34 @@ the handoffs still open, and `open_work.py --fetch`, the queue the closing step 
 that ended without closing leaves drift; this is where the next session sees it, rather than a
 retro weeks later. When `gh` is not there, `open_work.py` runs without `--fetch` and lists the
 record half alone. It never fails the start: a script that did not run is one line.
+
+On a cloud machine it first makes the checkout ready to work in, which on the PC is a command
+somebody runs, and says what differs there.
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
+import gh_json
 import mode
 
 ROOT = Path(__file__).resolve().parent.parent
+
+#: What a session on a cloud machine must do differently; how one is set up is `infra/README.md`'s.
+CLOUD = f"""\
+This is a cloud session. What differs from one on the owner's PC:
+- Push after every commit: an idle machine can be taken away, and what was not pushed with it.
+- `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/{gh_json.REPO}/...` works. Open the
+  draft with `gh api repos/{gh_json.REPO}/pulls -F draft=true -f base=main -f head=BRANCH
+  -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
+- Marking ready, merging, the boards and every closing check that asks GitHub are the
+  coordinator's, on the PC. End with the pull request's number and what is left for them.
+- Postgres, for the API tests' second backend: `docker compose up -d --wait`, after `service docker
+  start` when Docker is down."""
 
 
 def run(*args: str, timeout: int = 60) -> tuple[int, str]:
@@ -34,6 +51,9 @@ def run(*args: str, timeout: int = 60) -> tuple[int, str]:
 def main() -> int:
     """Print the digest; exit 0 whatever happened."""
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        print(CLOUD)
+        print(run("infra/ready.py", timeout=150)[1])
     print("Session start — the tree and the open work (scripts/hook_session_start.py):")
     print(
         f"Mode: {mode.read(ROOT)} "
