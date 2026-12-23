@@ -292,7 +292,7 @@ def test_a_file_not_in_one_known_language_is_refused_whole_and_read_again_once_i
 
     if INVENTED in rows:
         monkeypatch.setitem(adapter.LANGUAGES, "Invented", replace(ENGLISH, control="Invented"))
-        assert "ok; new 1, duplicate 1" in run([history], capsys)[1]
+        assert "ok; new 1, repeated 1" in run([history], capsys)[1]
 
 
 def test_a_german_takeout_imports_as_an_english_one_does(client, capsys, tmp_path):

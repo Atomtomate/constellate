@@ -7,6 +7,8 @@ catalogue fact are treated.
 """
 
 import uuid
+from collections import defaultdict
+from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -15,7 +17,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from constellate.config import settings
-from constellate.domain.draft import Batch, CreatorHint, DraftEvent
+from constellate.domain.draft import Batch, CreatorHint, DraftEvent, has_identifier
 from constellate.domain.matching import (
     NAME_REF_NAMESPACE,
     MatchWindows,
@@ -88,14 +90,15 @@ def ingest(
     )
     session.commit()
 
-    keys = ("new", "duplicate", "matched", "refused", "rejected", "resourced", "unmatched_live")
-    counts: dict[str, Any] = {**dict.fromkeys(keys, 0), "dropped": {}}
+    keys = "new duplicate repeated named_later matched refused rejected resourced unmatched_live"
+    counts: dict[str, Any] = {**dict.fromkeys(keys.split(), 0), "dropped": {}}
+    given: set[str] = set()
     span: list[datetime] = []
     try:
         for batch in adapter.fetch(source.cursor):
             # Counted on a copy, so a batch that rolls back leaves no count behind.
             counted = deepcopy(counts)
-            _store_batch(session, adapter, source, run, batch, counted)
+            _store_batch(session, adapter, source, run, batch, counted, given)
             session.commit()
             counts = counted
             span.extend(d.started_at for d in batch.drafts)
@@ -174,28 +177,24 @@ def _store_batch(
     run: IngestRun,
     batch: Batch,
     counts: dict[str, Any],
+    given: set[str],
 ) -> None:
-    """Store one batch in ADR-0003's order and add to ``counts``; the caller commits."""
+    """Store one batch in ADR-0003's order; the caller commits.
+
+    Adds to ``counts``, and to ``given`` the keys the run has been given so far.
+    """
     events.lock_service(s, adapter.service)
     counts["rejected"] += batch.rejected
     for reason, count in batch.dropped.items():
         counts["dropped"][reason] = counts["dropped"].get(reason, 0) + count
 
-    stored = observations.existing_record_keys(s, [d.record_key for d in batch.drafts])
-    drafts: list[DraftEvent] = []
-    for draft in batch.drafts:
-        if draft.record_key in stored:
-            counts["duplicate"] += 1
-        else:
-            stored.add(draft.record_key)
-            drafts.append(draft)
-
+    drafts = _undelivered(s, adapter, batch.drafts, counts, given)
     refs = [_resolve_item(s, adapter.service, d) for d in drafts]
     plays = [
         play_from_draft(d, ref.item_id if ref else None)
         for d, ref in zip(drafts, refs, strict=True)
     ]
-    candidates = _candidates(s, adapter.service, drafts)
+    candidates = _candidates(s, adapter, drafts)
     paired = pair_in_order(
         [Slot(tuple(map(_play_of, e.observations))) for e in candidates], plays, WINDOWS
     )
@@ -258,13 +257,67 @@ def _store_batch(
         source_repo.set_cursor(s, source, dict(batch.cursor))
 
 
-def _candidates(s: Session, service: str, drafts: list[DraftEvent]) -> list[Event]:
-    """Read the service's events that any draft's instants could reach, padded by a window."""
+def _undelivered(
+    s: Session,
+    adapter: SourceAdapter,
+    drafts: Sequence[DraftEvent],
+    counts: dict[str, Any],
+    given: set[str],
+) -> list[DraftEvent]:
+    """Drop the records the log already has, counting each; return the rest.
+
+    By key first: ``repeated`` for one this run was given before, ``duplicate`` for one an
+    earlier run stored. A record that gained or lost its identifier since has another key, so
+    the rest are looked for by their moment (``docs/02`` §2): the same stream, start and
+    duration, and only one of the two with an identifier. Each stored record answers for one
+    draft. One that gained its own is ``named_later``: its event stays without an item.
+    """
+    stored = observations.existing_record_keys(s, [d.record_key for d in drafts])
+    fresh: list[DraftEvent] = []
+    for draft in drafts:
+        if draft.record_key in given:
+            counts["repeated"] += 1
+        elif draft.record_key in stored:
+            counts["duplicate"] += 1
+        else:
+            fresh.append(draft)
+        given.add(draft.record_key)
+
+    others: dict[tuple[object, ...], list[str]] = defaultdict(list)
+    for o in observations.observations_starting_at(
+        s, source_keys=sources_of({stream_of(adapter.key)}), instants=[d.started_at for d in fresh]
+    ):
+        if o.record_key not in given:
+            bare = not has_identifier(o.record_key)
+            others[bare, o.started_at, o.duration_ms].append(o.record_key)
+    left: list[DraftEvent] = []
+    for draft in fresh:
+        # One with its identifier looks among the bare, and a bare one among those with theirs.
+        identified = has_identifier(draft.record_key)
+        if same := others[identified, draft.started_at, draft.duration_ms]:
+            given.add(same.pop())
+            counts["named_later" if identified else "duplicate"] += 1
+        else:
+            left.append(draft)
+    return left
+
+
+def _candidates(s: Session, adapter: SourceAdapter, drafts: list[DraftEvent]) -> list[Event]:
+    """Read the events a draft could also be of: near one in time, by a stream it pairs with.
+
+    No others: one batch can span years, as the export's video file does, and would load every
+    play its own stream ever recorded, to pair with none of them.
+    """
     instants = [t for d in drafts for t in (d.started_at, d.ended_at) if t is not None]
     if not instants:
         return []
-    pad = WINDOWS.widest
-    return events.events_in_span(s, service=service, lo=min(instants) - pad, hi=max(instants) + pad)
+    return events.events_in_span(
+        s,
+        service=adapter.service,
+        source_keys=sources_of(WINDOWS.partners(stream_of(adapter.key))),
+        lo=min(instants) - WINDOWS.widest,
+        hi=max(instants) + WINDOWS.widest,
+    )
 
 
 def _play_of(observation: Observation) -> Play:

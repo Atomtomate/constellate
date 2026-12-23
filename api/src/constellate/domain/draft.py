@@ -26,6 +26,15 @@ MAX_RAW_BYTES = 64 * 1024
 MAX_MS = 2**31 - 1
 
 
+def has_identifier(record_key: str) -> bool:
+    """Say whether a key holds the identifier of what was played, and not the ``-`` for none.
+
+    The one part of a key anything reads: ``<store>:<identifier>@<moment>``, as
+    ``docs/02-domain-model.md`` §2 has it for the export and Google's history.
+    """
+    return not record_key.partition(":")[2].startswith("-@")
+
+
 def _contains_nul(value: object) -> bool:
     """Say whether a string, or anything inside a dataclass, mapping or list, holds U+0000."""
     if isinstance(value, str):
@@ -112,8 +121,8 @@ class DraftEvent:
     ``started_at`` is already derived (the export's is ``ts - ms_played``), and
     ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
     ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
-    closing sample), none for a scrobble or a watch; matching compares it, never
-    ``started_at + duration_ms``, which a pause makes wrong.
+    closing sample), none for a scrobble, a watch or a play made offline; matching compares it,
+    never ``started_at + duration_ms``, which a pause makes wrong.
     """
 
     source: str
