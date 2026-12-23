@@ -10,7 +10,7 @@
 > with no item (§1), the key type, the owner column and the import choices (§8). What stays open
 > is the rest of §8.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
 
 ## The model in brief
 
@@ -99,10 +99,11 @@ on an event is of one service, and its item, when it has one, is of that service
 is therefore set when the event is created, from the draft's source, and never re-resolved, and a
 total per service reads it, since an event with no item could not read it through the item.
 
-**An event with no item.** A removed or private video appears in Takeout with a generic title and
-no usable URL or channel (`01-data-sources-youtube.md` §2, S9). The watch happened, at a known
-time, so it is an event, with a null item. The timeline shows it, per-item totals cannot, and a
-total says how many such events it left out. A play the Spotify export names by a URI but no title
+**An event with no item.** A removed or private video appears in Takeout titled by its own URL, with
+no channel, or with a generic title and no URL (`01-data-sources-youtube.md` §2). The watch happened,
+at a known time, so it is an event, with a null item; where there is a URL, the `record_key` keeps
+the video's id. The URL is not taken as a title, because a YouTube item keeps its first one. The
+timeline shows the event, per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a URI but no title
 is such an event too, because an item's title is the owner's own record's; it stays one, since a
 later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
@@ -131,7 +132,7 @@ A track, a podcast episode, an audiobook chapter, a video; later a web page. Fie
 name).
 
 The **title** comes from the owner's own records: the export's track name, or Takeout's title with
-the localised "Watched" stripped (`01-data-sources-youtube.md` §2). It never comes from a
+its verb stripped, "Watched" or the German "angesehen" (`01-data-sources-youtube.md` §2). It never comes from a
 catalogue lookup, because a catalogue's data expires (§4). The one stand-in: a Spotify track the
 Web API or Last.fm reported before any export named it carries that title until the export's
 replaces it.
