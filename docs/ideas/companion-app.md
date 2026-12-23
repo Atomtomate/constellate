@@ -43,8 +43,9 @@ did not object.
 
 ## If it comes back
 
-The one review of this page ([report](../reviews/main-qw1egv/pr-review.md)) found it not ready.
-These come before any core is agreed:
+The one review of this page
+([report](https://github.com/Atomtomate/constellate/blob/06c8477/docs/reviews/main-qw1egv/pr-review.md))
+found it not ready. These come before any core is agreed:
 
 - **The server has no rule for changes yet.** `_step` in PR #59 needs a sample every few minutes:
   given only "started" and "paused 40 minutes later" it stores nothing. The app would also have to

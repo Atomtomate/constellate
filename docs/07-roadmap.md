@@ -6,10 +6,10 @@
 
 Ordered by dependency, not by date. Written on the day the repository was created and reordered the
 same day, when the owner named the tracker as the first priority; the calendar was inserted as M3
-on 2026-10-06, at the owner's direction. On 2026-12-23 the owner put the collection first and
-turned recording down ([00](00-vision-and-scope.md)), so M1 ends with the import of the history
-files. The GitHub milestones mirror the headings here, and `scripts/check_board.py` says when they
-do not.
+on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose collected
+and nothing recorded ([00](00-vision-and-scope.md)); that M1 therefore ends with the import of the
+history files, and M2 is next, is the coordinator's reading. The GitHub milestones mirror the
+headings here, and `scripts/check_board.py` says when they do not.
 
 ---
 
@@ -53,14 +53,24 @@ the owner to choose from.
 - A timeline of both, and totals by day, week and month, and by artist, channel, track and
   video — **done** *(2026-12-16, PRs #43 and #47; seen with invented plays only)*.
 - The whole log exported, in a plain format, at any time (00's success criterion): the copy kept
-  for years, because a database backup holds cache rows and live plays past what the services'
-  terms allow and is kept at most five days (`02-domain-model.md` §4). Added 2026-11-04, from the
+  for years, because a database backup holds cache rows past what the services' terms
+  allow and is kept at most five days (`02-domain-model.md` §4). Added 2026-11-04, from the
   M1 plan's Lane 9, which builds it: the criterion is 00's own, so no owner decision was needed —
   **done** *(2026-12-16, PR #48)*.
 - Private, single user; the owner signs in — **done** *(2026-12-16, PRs #41 and #44)*.
 
-**Dropped on 2026-12-23:** every live source. The Last.fm scrobbles (#12), the Spotify poller (#13,
-#14), YouTube's daily capture (#11), and the totals split that waited behind them (#29).
+**Set aside on 2026-12-23**, by the coordinator's reading of "nothing recorded": every live source.
+The Last.fm scrobbles (#12), the Spotify poller (#13, #14) and YouTube's daily capture (#11). The
+issues stay open and nobody works on them.
+
+**After M1**, at the owner's word of 2026-11-03 (`02-domain-model.md` §8; issue #29): the YouTube
+Music split and private-session filtering, as columns promoted from `raw`. Until then the totals
+count private-session plays and do not split YouTube Music. Both belong to the patterns, which come
+second to the collection.
+
+**Video lengths** are built (#57) and only the totals use them. They are not fetched for the owner's
+real history before something runs once a day to delete the rows older than 30 days, as YouTube's
+terms require (`02-domain-model.md` §4).
 
 **Done when:** both files are imported, and a favourite of years ago can be found in them.
 
@@ -70,12 +80,14 @@ the owner to choose from.
 
 **The product, and next.** What the owner chooses, with what they want to say about it.
 
-What they want to add first, what they write down about an entry and how they add one is being
-asked; the bullets below are what was planned before and change with the answers.
+It does not wait for the end of M1: an entry needs no play, and Spotify's file comes only around
+2027-01-22. **Artists and channels first**, added with the phone's **Share button** (the owner,
+2026-12-23). What they want to write down about one is being asked, and the bullets below change
+with the answer.
 
-- Add a video, a song, a creator or a site: pick it from the imported history, or bring it in from
-  outside, from the phone too. An entry needs no play: `02-domain-model.md` §5 has room for it.
-- Describe it: a rating, a note, themes. Creator and link come with it.
+- Add an artist or a channel: shared from the phone, or picked from the imported history. Then
+  videos, songs and websites. Where title and creator of an entry nobody played come from is Q-H.
+- Describe it: a rating, a note, themes.
 - Browse and search by theme, creator, source, time and rating.
 
 **Done when:** the owner's existing favourites are in, and a new one goes in from a phone in
@@ -125,9 +137,8 @@ Nothing here is designed until M2 is in use.
 
 ## Sequencing rules
 
-1. **The collection before anything that reads it.** The calendar and the constellations are made
-   of its entries.
-2. **Ask before planning in full.** One question about the goal, then the plan. The companion app
-   was planned the other way round.
-3. **Sources are adapters.** Every source produces the same item; the first source decides nothing
-   the second cannot use.
+1. **The collection before anything that reads it.** The calendar, the constellations and the
+   patterns come after its first version is in use. It replaces "The log before the atlas" and "Ship
+   M1 before starting M2": the item model those protected is built.
+2. **Sources are adapters.** Every source produces the same event and the same item; the first
+   source decides nothing the second cannot use.

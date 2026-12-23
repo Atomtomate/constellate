@@ -4,13 +4,13 @@
 
 ## What was done
 
-The owner decided two things on 2026-12-23: Constellate gathers what they choose themselves, with
-their own reviews and details; and the history files of Spotify and YouTube stay, only to choose
-from. `docs/00`, `02`, `07`, `08`, `README.md` and ADR-0003 were changed to that. Nothing in the
-code changed.
+The owner decided four things on 2026-12-23, listed at the head of `docs/00-vision-and-scope.md`:
+collect what they choose, record nothing, patterns later and second, artists and channels first by
+the phone's Share button. The scope, the model, the architecture, the roadmap, the open questions,
+both source documents, ADR-0002, ADR-0003 and the README follow. No code changed.
 
-What these documents derive from the two decisions is the coordinator's reading: that Last.fm, the
-poller, the daily capture and the split of the totals are dropped, and that M2 is next.
+The rest is the coordinator's reading, and marked so where it stands: every live source is set
+aside, M1 ends with the two imports, and M2 starts now.
 
 ## How it was verified
 
@@ -18,14 +18,16 @@ poller, the daily capture and the split of the totals are dropped, and that M2 i
 
 ## What remains open
 
-- What the owner wants to add first, write down about an entry, and how they add it. The plan for M2
-  follows the answers; none is written before.
-- PR #60 goes on, because an import must be right before the owner's file arrives, around
-  2027-01-22. #59, #62 and #64 are closed when this has merged, and issues #11 to #14 and #29 with
-  them.
-- Code on `main` that only a live source would use, and the root `CLAUDE.md` with the overlay, which
-  still describe a log: the text for the two is in this pull request's body, for the owner's yes.
-- Where it runs (Q-E).
+- What the owner wants to write down about an artist or a channel, and whether they keep favourites
+  somewhere already. The plan for M2 follows; none is written before. Q-H goes with it.
+- PR #60 goes on: an import must be right before Spotify's file arrives, around 2027-01-22. PRs #59,
+  #62 and #64 stay drafts, untouched.
+- Whether the log stays at all. A trial by the project's reviewer says that a list of titles to
+  choose from needs no stored plays and half the code. The patterns the owner wants do need them, so
+  nothing is removed; the owner is asked when the trial's page is ready.
+- The root `CLAUDE.md` and the overlay still describe a log. The text for both is in this pull
+  request's body, for the owner's yes.
+- Where it runs, and on which store (Q-E).
 
 ## What carried it
 

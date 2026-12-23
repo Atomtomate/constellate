@@ -6,6 +6,10 @@
 
 *Last updated: 2026-12-23*
 
+> **Since 2026-12-23 only what this says of Google Takeout is in use.** The owner wants nothing
+> recorded, so its steps for live capture are not to be followed (Q-D in [08](08-open-
+> questions.md)).
+
 ## The answer in brief
 
 Google keeps one record per video started, on every signed-in device, with the video, the

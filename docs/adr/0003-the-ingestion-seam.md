@@ -174,8 +174,12 @@ services' history files stay only to choose from (`docs/08-open-questions.md`, Q
 keeps two sources, both files: Spotify's extended history and Google Takeout. What this ADR and its
 amendment say of Last.fm, the poller, the daily capture and the extension, the deletion of live
 records when an export arrives among it, has nothing left to apply to. This is safe because no live
-source was ever built into `main` and no live record was ever stored. The decision's sentence
-stands, and is what a later source would have to follow.
+source was ever built into `main` and no live record was ever stored.
+
+With one stream left per service, the alternative "deduplicate by key only" no longer fails for the
+reason given below. The split stands for two others: it is built, and it keeps every record as it
+arrived, so that a corrected reader recomputes the plays instead of asking for a file that takes a
+month. The patterns the owner wants later read those plays.
 
 **What is expensive to reverse.**
 

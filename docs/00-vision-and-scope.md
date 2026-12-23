@@ -18,13 +18,18 @@ And, the same day, the first priority:
 > First things: I need tracker for spotify, youtube. what I watch/listen to how long and
 > when.
 
-**Three months later the owner turned the priority around** *(2026-12-23)*: Constellate gathers
-what they choose themselves, with their own reviews, thoughts and details. It does not record what
-they do. The history files Spotify and YouTube hand out stay, only as something to choose from.
-Their words are kept outside this repository. What follows from the decision below is this
-document's reading, not theirs, where it does not say otherwise.
+**Three months later the owner turned the priority around** *(2026-12-23)*. They decided:
 
-## Long-term vision (the thing we are steering toward, not building now)
+- Constellate gathers what they choose themselves, with their own reviews, thoughts and details. It
+  does not record what they do.
+- The history files Spotify and YouTube hand out stay, to choose from.
+- Patterns in the full history are wanted too, and come second to the collection.
+- Artists and channels are collected first, and added with the phone's Share button.
+
+Their words are kept outside this repository. Everything else in this document that is dated
+2026-12-23 is the coordinator's reading of these four.
+
+## Long-term vision (the thing we are steering toward)
 
 One collection, and what helps to fill it:
 
@@ -39,17 +44,18 @@ One collection, and what helps to fill it:
 
 2. **The history files.** What Spotify and YouTube say the owner played, imported from the files
    they hand out on request, so that a favourite of years ago can be found and picked instead of
-   remembered. Nothing in them is part of the collection until the owner picks it.
+   remembered. Nothing in them is part of the collection until the owner picks it. Later, patterns
+   in them.
 
 Reachable from a website and from whatever "a system of apps" turns out to mean (Q-F in
 [08](08-open-questions.md)).
 
 ## What "v1" means
 
-**The collection**: a private website where the owner adds something they chose, from the phone as
-easily as from the desk, writes down what they want to remember about it, and finds it again. What
-they add first, what they write down and how they add it is being asked; [07](07-roadmap.md)'s M2
-follows the answers.
+**The entries of the collection and their themes**: a private website where the owner adds an artist
+or a channel they chose, from the phone's Share button, writes down what they want to remember about
+it, and finds it again. Videos, songs and websites follow. The links between entries are M4's. What
+they want to write down is being asked; [07](07-roadmap.md)'s M2 follows the answer.
 
 ## In scope for the first release
 
@@ -60,7 +66,8 @@ follows the answers.
   [`01-data-sources-youtube.md`](01-data-sources-youtube.md).
 - Everything exported, in a plain format, at any time.
 
-The timeline and the totals built before the decision stay as they are; nothing is added to them.
+The timeline and the totals built before the decision stay as they are, and nothing is added to them
+before the collection is in use.
 
 ## Explicitly out of scope for the first release (proposed)
 
@@ -70,7 +77,7 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 |----------|-------------------------|
 | Constellations and recommendation lists | M4: they are made of entries, so the entries come first. |
 | A calendar of concerts and releases | Its own milestone, M3, after the collection, whose favourites and bookmarks it reads *(the owner, 2026-10-06)*. |
-| Recording what is played, by any means: a poller, Last.fm, a daily export, an app, an extension | Turned down by the owner *(2026-12-23)*. The plan for an app is kept in [`ideas/companion-app.md`](ideas/companion-app.md). |
+| Recording what is played, by any means: a poller, Last.fm, a daily export, an app, an extension | The owner wants nothing recorded *(2026-12-23)*; that this means each of these is the coordinator's reading. Nothing of it is built or planned. The plan for an app is kept in [`ideas/companion-app.md`](ideas/companion-app.md). |
 | Browsing history | Nothing is recorded. A website the owner picks is an entry like any other. |
 | Playback of anything | The item links out; the source plays it. |
 | Automatic recommendations | The owner is the recommender; the tool remembers. A model can be laid over a well-tagged log later and constrains nothing now. |
@@ -88,6 +95,6 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 
 - Something the owner comes across is in the collection within thirty seconds, from the phone, with
   what they want to say about it.
-- "Who were those creators again?" is answered by the site, in one screen.
+- "Who were those creators again?" is answered by the site for a theme, in one screen.
 - An old favourite can be found in the imported history and picked, without remembering its name.
 - Everything can be exported, in a plain format, at any time.
