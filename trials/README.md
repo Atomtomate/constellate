@@ -21,6 +21,7 @@ one row per title and year, made from the history files, to choose from.
 | `list-only-adds` | `without-the-log` | Repairs faults 2 and 4 below | Every case in `scripts/list/lose.py` passes; the list's own test expects the old behaviour |
 | `list-one-row-per-play` | `without-the-log` | The list keeps every play, with the readers of #60 | 59 lines more than the list; lists read in 0.1 to 0.6 s |
 | `first-version` | e98dd0d | A first collection beside the log: an artist or channel by its link, with own words | 291 hand-written lines |
+| `own-tables-beside-the-log` | e98dd0d, and `main` at 11bb173 | The API half of a first collection with tables of its own, the log untouched | Unfinished: 461 API tests pass, 3 fail |
 | `log-out-later` | `first-version` | The log out after the collection has begun | 184 API and 56 website tests pass |
 | `one-file-with-the-log` | e98dd0d | SQLite as the only database, log included | 23 files, 105 lines in, 398 out |
 | `leaner/1` to `leaner/5` | `without-the-log`, in order | A second trial that drops more, see below | 110 API tests pass at the end; 4,859 hand-written lines |
@@ -34,6 +35,12 @@ one row per title and year, made from the history files, to choose from.
 3. The list's query selects the title but groups by the address only. Postgres refuses that by its
    manual; all tests ran on SQLite.
 4. The list keeps a channel's name but not its id, so two channels of one name become one.
+
+`own-tables-beside-the-log` fits the path of 23 December, the collection first and the log left as it
+is. One table of entries and one of their links, neither pointing at the log, so no import can reach
+a review. The three failing tests list tables and revisions by name and need the new ones. It also
+fails the layering and the contract check, and it has no page yet. The same agent wrote it as the
+trial below.
 
 `leaner` is the work of an agent that argued for dropping more. Only its last state was tested
 again. In order: YouTube details out (159 tests, 6,069 lines); one small reader instead of two (the

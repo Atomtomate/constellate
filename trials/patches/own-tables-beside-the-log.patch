@@ -1,0 +1,445 @@
+diff --git a/api/alembic/versions/0004_entry.py b/api/alembic/versions/0004_entry.py
+new file mode 100644
+index 0000000..8417be5
+--- /dev/null
++++ b/api/alembic/versions/0004_entry.py
+@@ -0,0 +1,43 @@
++"""entry"""
++
++import sqlalchemy as sa
++from alembic import op
++
++revision = "0004"
++down_revision = "0003_auth_session"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "entry",
++        sa.Column("kind", sa.String(length=20), nullable=False),
++        sa.Column("name", sa.String(length=500), nullable=False),
++        sa.Column("by", sa.String(length=300), nullable=True),
++        sa.Column("text", sa.Text(), nullable=False),
++        sa.Column("id", sa.Uuid(), nullable=False),
++        sa.Column(
++            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
++        ),
++        sa.PrimaryKeyConstraint("id", name=op.f("pk_entry")),
++    )
++    op.create_table(
++        "entry_link",
++        sa.Column("namespace", sa.String(), nullable=False),
++        sa.Column("value", sa.String(), nullable=False),
++        sa.Column("entry_id", sa.Uuid(), nullable=False),
++        sa.ForeignKeyConstraint(
++            ["entry_id"],
++            ["entry.id"],
++            name=op.f("fk_entry_link_entry_id_entry"),
++            ondelete="CASCADE",
++        ),
++        sa.PrimaryKeyConstraint("namespace", "value", name=op.f("pk_entry_link")),
++    )
++    op.create_index(op.f("ix_entry_link_entry_id"), "entry_link", ["entry_id"], unique=False)
++
++
++def downgrade() -> None:
++    op.drop_table("entry_link")
++    op.drop_table("entry")
+diff --git a/api/src/constellate/api/routers/entries.py b/api/src/constellate/api/routers/entries.py
+new file mode 100644
+index 0000000..e2a52d3
+--- /dev/null
++++ b/api/src/constellate/api/routers/entries.py
+@@ -0,0 +1,81 @@
++"""The collection: what the owner chose, and what they say about it."""
++
++import datetime as dt
++import uuid
++from typing import Annotated
++
++from fastapi import APIRouter, Query, Response
++from pydantic import BaseModel, Field
++
++from constellate.api.deps import LimitParam, SessionDep
++from constellate.api.errors import RESPONSES
++from constellate.domain.links import address
++from constellate.models import Entry
++from constellate.repos import entries as repo
++from constellate.services import entries as service
++
++router = APIRouter(tags=["entries"], responses=RESPONSES)
++
++
++class EntryIn(BaseModel):
++    """An entry as the owner writes it; a link may be a shared text with an address in it."""
++
++    name: str = Field(min_length=1, max_length=500)
++    links: list[Annotated[str, Field(max_length=2000)]] = Field(default=[], max_length=20)
++    kind: str | None = Field(default=None, min_length=1, max_length=20)
++    by: str | None = Field(default=None, max_length=300)
++    text: str = Field(default="", max_length=100_000)
++
++
++class EntryOut(BaseModel):
++    """An entry of the collection."""
++
++    id: uuid.UUID
++    kind: str
++    name: str
++    by: str | None
++    text: str
++    links: list[str]
++    created_at: dt.datetime
++
++
++def _out(entry: Entry) -> EntryOut:
++    links = [address(link.namespace, link.value) for link in entry.links]
++    return EntryOut.model_validate({**vars(entry), "links": links})
++
++
++@router.get("/entries")
++def list_entries(
++    session: SessionDep,
++    text: Annotated[str | None, Query(max_length=100)] = None,
++    kind: str | None = None,
++    limit: LimitParam = 50,
++    offset: Annotated[int, Query(ge=0)] = 0,
++) -> list[EntryOut]:
++    """Return the collection, the newest first."""
++    return [_out(e) for e in repo.find(session, text=text, kind=kind, limit=limit, offset=offset)]
++
++
++@router.post("/entries", status_code=201)
++def add_entry(body: EntryIn, session: SessionDep) -> EntryOut:
++    """Add an entry."""
++    return _out(service.save(session, None, **body.model_dump()))
++
++
++@router.get("/entries/{entry_id}")
++def read_entry(entry_id: uuid.UUID, session: SessionDep) -> EntryOut:
++    """Return one entry."""
++    return _out(service.get(session, entry_id))
++
++
++@router.put("/entries/{entry_id}")
++def change_entry(entry_id: uuid.UUID, body: EntryIn, session: SessionDep) -> EntryOut:
++    """Replace an entry by this."""
++    return _out(service.save(session, entry_id, **body.model_dump()))
++
++
++@router.delete("/entries/{entry_id}", status_code=204)
++def remove_entry(entry_id: uuid.UUID, session: SessionDep) -> Response:
++    """Delete an entry."""
++    service.remove(session, entry_id)
++    return Response(status_code=204)
+diff --git a/api/src/constellate/domain/links.py b/api/src/constellate/domain/links.py
+new file mode 100644
+index 0000000..2df61b5
+--- /dev/null
++++ b/api/src/constellate/domain/links.py
+@@ -0,0 +1,45 @@
++"""What a shared or pasted address points at, and the way back."""
++
++import re
++from urllib.parse import parse_qsl, urlencode, urlsplit
++
++# Pattern, namespace, what an entry is that starts from it, and the address again.
++_KNOWN = [
++    (r"open\.spotify\.com/(?:intl-\w+/)?artist/(\w+)", "spotify:artist", "artist"),
++    (r"open\.spotify\.com/(?:intl-\w+/)?track/(\w+)", "spotify:track", "song"),
++    (r"open\.spotify\.com/(?:intl-\w+/)?album/(\w+)", "spotify:album", "album"),
++    (r"(?:\w+\.)?youtube\.com/channel/([\w-]+)", "youtube:channel", "channel"),
++    (r"(?:\w+\.)?youtube\.com/(@[\w.%-]+)", "youtube:handle", "channel"),
++    (
++        r"(?:(?:\w+\.)?youtube\.com/(?:shorts/|watch\?(?:\S*&)?v=)|youtu\.be/)([\w-]+)",
++        "youtube:video",
++        "video",
++    ),
++]
++_ADDRESS = {
++    "spotify:artist": "https://open.spotify.com/artist/",
++    "spotify:track": "https://open.spotify.com/track/",
++    "spotify:album": "https://open.spotify.com/album/",
++    "youtube:channel": "https://www.youtube.com/channel/",
++    "youtube:handle": "https://www.youtube.com/",
++    "youtube:video": "https://www.youtube.com/watch?v=",
++    "url": "",
++}
++
++
++def read_link(text: str) -> tuple[str, str, str] | None:
++    """Return namespace, value and kind for the first address in a text; an app shares words too."""
++    found = re.search(r"https?://\S+", text)
++    if not found:
++        return None
++    for pattern, namespace, kind in _KNOWN:
++        if known := re.match(rf"https?://{pattern}", found[0]):
++            return namespace, known[1], kind
++    url = urlsplit(found[0])
++    query = [(k, v) for k, v in parse_qsl(url.query) if not k.startswith("utm_")]
++    return "url", url._replace(query=urlencode(query), fragment="").geturl(), "page"
++
++
++def address(namespace: str, value: str) -> str:
++    """Return the address a link was read from."""
++    return _ADDRESS[namespace] + value
+diff --git a/api/src/constellate/main.py b/api/src/constellate/main.py
+index 51e5dd4..7648607 100644
+--- a/api/src/constellate/main.py
++++ b/api/src/constellate/main.py
+@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI
+ 
+ from constellate.api import errors, request_id
+ from constellate.api.deps import require_session
+-from constellate.api.routers import auth, events, health, sources, totals
++from constellate.api.routers import auth, entries, events, health, sources, totals
+ from constellate.logging_config import configure_logging
+ 
+ configure_logging()
+@@ -44,4 +44,5 @@ protected.include_router(auth.router)
+ protected.include_router(events.router)
+ protected.include_router(totals.router)
+ protected.include_router(sources.router)
++protected.include_router(entries.router)
+ app.include_router(protected)
+diff --git a/api/src/constellate/models/__init__.py b/api/src/constellate/models/__init__.py
+index 8e3c9eb..1d0916c 100644
+--- a/api/src/constellate/models/__init__.py
++++ b/api/src/constellate/models/__init__.py
+@@ -8,11 +8,14 @@ from constellate.models.auth import AuthSession
+ from constellate.models.base import Base, Owned, OwnerScoped
+ from constellate.models.cache import CacheStatus, CatalogueCache
+ from constellate.models.creator import Creator, CreatorRef, ItemCreator
++from constellate.models.entry import Entry, EntryLink
+ from constellate.models.event import Event, Observation
+ from constellate.models.ingest import IngestRun, RunOutcome, Source
+ from constellate.models.item import Item, ItemRef
+ 
+ __all__ = [
++    "Entry",
++    "EntryLink",
+     "AuthSession",
+     "Base",
+     "CacheStatus",
+diff --git a/api/src/constellate/models/entry.py b/api/src/constellate/models/entry.py
+new file mode 100644
+index 0000000..25828a2
+--- /dev/null
++++ b/api/src/constellate/models/entry.py
+@@ -0,0 +1,37 @@
++"""The collection: ``entry``, what the owner chose and wrote, and the addresses it has."""
++
++import uuid
++
++from sqlalchemy import ForeignKey, String, Text
++from sqlalchemy.orm import Mapped, mapped_column, relationship
++
++from constellate.models.base import Base, Owned
++
++
++class Entry(Owned, Base):
++    """An artist, a channel, a video, a song or a page the owner chose, with their words on it.
++
++    One table for all of them, so whatever points at an entry points at one thing. ``by`` is plain
++    text: who made a thing is an entry of its own only once the owner chooses them too.
++    """
++
++    __tablename__ = "entry"
++
++    kind: Mapped[str] = mapped_column(String(20))
++    name: Mapped[str] = mapped_column(String(500))
++    by: Mapped[str | None] = mapped_column(String(300))
++    text: Mapped[str] = mapped_column(Text)
++
++    links: Mapped[list["EntryLink"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
++
++
++class EntryLink(Base):
++    """An address of an entry, on whatever service; the pair is the key, so none has two entries."""
++
++    __tablename__ = "entry_link"
++
++    namespace: Mapped[str] = mapped_column(primary_key=True)
++    value: Mapped[str] = mapped_column(primary_key=True)
++    entry_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("entry.id", ondelete="CASCADE"), index=True
++    )
+diff --git a/api/src/constellate/repos/entries.py b/api/src/constellate/repos/entries.py
+new file mode 100644
+index 0000000..2ee20a9
+--- /dev/null
++++ b/api/src/constellate/repos/entries.py
+@@ -0,0 +1,31 @@
++"""The entries of the collection and the addresses they have."""
++
++import uuid
++
++from sqlalchemy import or_, select
++from sqlalchemy.orm import Session
++
++from constellate.models import Entry, EntryLink
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry | None:
++    """Return an entry with its links, or None."""
++    return s.get(Entry, entry_id)
++
++
++def owner_of(s: Session, namespace: str, value: str) -> uuid.UUID | None:
++    """Return the id of the entry that has this address, or None."""
++    return s.scalar(
++        select(EntryLink.entry_id).where(EntryLink.namespace == namespace, EntryLink.value == value)
++    )
++
++
++def find(s: Session, *, text: str | None, kind: str | None, limit: int, offset: int) -> list[Entry]:
++    """Entries whose name, maker or text holds the words, the newest first."""
++    query = select(Entry).order_by(Entry.created_at.desc(), Entry.id.desc())
++    if kind:
++        query = query.where(Entry.kind == kind)
++    if text:
++        fields = (Entry.name, Entry.by, Entry.text)
++        query = query.where(or_(*(field.icontains(text, autoescape=True) for field in fields)))
++    return list(s.scalars(query.limit(limit).offset(offset)))
+diff --git a/api/src/constellate/services/entries.py b/api/src/constellate/services/entries.py
+new file mode 100644
+index 0000000..0a5af64
+--- /dev/null
++++ b/api/src/constellate/services/entries.py
+@@ -0,0 +1,55 @@
++"""Add, change and remove what the owner collects."""
++
++import uuid
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.links import read_link
++from constellate.models import Entry, EntryLink
++from constellate.repos import entries
++from constellate.services.errors import Conflict, Malformed, NotFound
++
++
++def get(s: Session, entry_id: uuid.UUID) -> Entry:
++    """Return an entry, or raise ``NotFound``."""
++    entry = entries.get(s, entry_id)
++    if entry is None:
++        raise NotFound("No such entry")
++    return entry
++
++
++def save(
++    s: Session,
++    entry_id: uuid.UUID | None,
++    *,
++    kind: str | None,
++    name: str,
++    by: str | None,
++    text: str,
++    links: list[str],
++) -> Entry:
++    """Store an entry, new without an id, with exactly these links. Commits.
++
++    An address another entry has is a ``Conflict``: the owner opens that one instead. Without a
++    kind, the first address says what it is.
++    """
++    read = [read_link(link) for link in links]
++    if None in read or not (read or kind):
++        raise Malformed("An entry needs an address, or a kind and no address")
++    entry = get(s, entry_id) if entry_id else Entry()
++    for namespace, value, _ in read:
++        if entries.owner_of(s, namespace, value) not in (None, entry_id):
++            raise Conflict("Another entry has this address")
++    entry.kind, entry.name, entry.by, entry.text = kind or read[0][2], name, by, text
++    had = {(link.namespace, link.value): link for link in entry.links}
++    keys = dict.fromkeys(pair[:2] for pair in read)
++    entry.links = [had.get(k) or EntryLink(namespace=k[0], value=k[1]) for k in keys]
++    s.add(entry)
++    s.commit()
++    return entry
++
++
++def remove(s: Session, entry_id: uuid.UUID) -> None:
++    """Delete an entry with its links, or raise ``NotFound``. Commits."""
++    s.delete(get(s, entry_id))
++    s.commit()
+diff --git a/api/tests/test_entries.py b/api/tests/test_entries.py
+new file mode 100644
+index 0000000..7ad0618
+--- /dev/null
++++ b/api/tests/test_entries.py
+@@ -0,0 +1,73 @@
++"""The collection's first step: share an artist or a channel, say something, find it again."""
++
++import pytest
++
++ARTIST = "https://open.spotify.com/intl-de/artist/4AbC?si=xyz"
++CHANNEL = "https://youtube.com/@invented?si=abc"
++
++
++def add(client, **entry):
++    return client.post("/entries", json={"name": "Someone", "links": [ARTIST], **entry})
++
++
++def test_a_shared_artist_is_an_entry_with_what_the_owner_says(client):
++    shared = f"Listen to Someone on Spotify: {ARTIST}"
++    made = add(client, links=[shared], text="Seen live, small club.")
++    assert made.status_code == 201
++    assert (made.json()["kind"], made.json()["links"]) == (
++        "artist",
++        ["https://open.spotify.com/artist/4AbC"],
++    )
++    (found,) = client.get("/entries", params={"text": "small club"}).json()
++    assert found == made.json()
++
++
++def test_an_artist_and_their_channel_are_one_entry_with_one_text(client):
++    entry = add(client, text="Mine").json()
++    both = {"name": "Someone", "text": "Mine", "links": [ARTIST, CHANNEL]}
++    changed = client.put(f"/entries/{entry['id']}", json=both).json()
++    assert (changed["kind"], changed["text"], len(changed["links"])) == ("artist", "Mine", 2)
++    assert len(client.get("/entries").json()) == 1
++
++
++def test_an_address_another_entry_has_is_refused(client):
++    add(client)
++    again = add(client, name="Again")
++    assert (again.status_code, again.json()["error"]["code"]) == (409, "conflict")
++
++
++@pytest.mark.parametrize(
++    ("link", "kind", "address"),
++    [
++        (CHANNEL, "channel", "https://www.youtube.com/@invented"),
++        ("https://www.youtube.com/channel/UC1", "channel", "https://www.youtube.com/channel/UC1"),
++        ("https://youtu.be/vid?t=3", "video", "https://www.youtube.com/watch?v=vid"),
++        (
++            "https://music.youtube.com/watch?list=x&v=vid",
++            "video",
++            "https://www.youtube.com/watch?v=vid",
++        ),
++        ("https://open.spotify.com/track/1", "song", "https://open.spotify.com/track/1"),
++        ("https://a.example/b?utm_source=x&q=1#top", "page", "https://a.example/b?q=1"),
++    ],
++)
++def test_the_address_says_what_an_entry_is(client, link, kind, address):
++    made = add(client, links=[link]).json()
++    assert (made["kind"], made["links"]) == (kind, [address])
++
++
++def test_an_entry_can_have_no_address_but_then_says_what_it_is(client):
++    assert add(client, links=[], kind="book", by="An Author").json()["by"] == "An Author"
++    assert add(client, links=[]).status_code == 422
++    assert add(client, links=["no address"]).status_code == 422
++
++
++def test_a_removed_entry_is_gone_and_its_address_free(client):
++    path = f"/entries/{add(client).json()['id']}"
++    assert client.delete(path).status_code == 204
++    assert client.get(path).status_code == 404
++    assert add(client).status_code == 201
++
++
++def test_the_collection_needs_a_sign_in(anon_client):
++    assert anon_client.get("/entries").status_code == 401
