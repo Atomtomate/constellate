@@ -25,5 +25,9 @@ Two ADRs, answering Q-I and Q-J. No product code and no migration.
 - The first version needs, besides what the ADRs say: icons in the manifest, or Chrome does not
   install the site and the Share button does not offer it; search that finds "Ägypten" for
   "ägypten", which SQLite does not do; and a question before an entry is removed.
+- `api/src/constellate/main.py` sets `root_path`, which FastAPI now calls deprecated. ADR-0006's own
+  `/api` prefix would end that; without it, it needs a small change of its own.
 - The trial dropped what was typed under one kind when another was chosen before saving. ADR-0005's
   fourth rule forbids that.
+- Q-J in `docs/08-open-questions.md` says further clients went with the recording. Q-F still plans
+  apps that add an entry; the line is corrected whatever the owner answers.

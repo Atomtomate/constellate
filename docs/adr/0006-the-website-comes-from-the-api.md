@@ -2,23 +2,23 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-23
+- **Revises:** ADR-0002, its website and its contract, once accepted
 
 ## Context
 
 ADR-0002 made the website a React project of its own, with a client generated from the committed
 contract. Its reasons were that the ownership map was proven, and that a second client was coming:
-an extension, or an app. Since 2026-12-23 nothing is recorded, and the extension and the app went
-with the recording. The website is the only client there is.
+an extension, or an app. Since 2026-12-23 nothing is recorded, so none is needed for that. Apps that
+add an entry may still come, at M5 (Q-F). Until then the website is the only client.
 
 The collection's screens do not exist yet, so this is the cheapest moment to ask again (Q-J in
-`docs/08-open-questions.md`). Both ways
-were built on one backend, on invented data: share, add, read, change, search, and a form that
-changes with the kind. Both were walked through in Chromium at a phone's width.
+`docs/08-open-questions.md`). Both ways were built on one backend, on invented data: share, add,
+read, change, search, and a form that changes with the kind. Both were walked through in Chromium at a phone's width.
 
 | | Pages from the API | React and the generated client |
 |---|---|---|
-| Hand-written lines for these screens | 431, sign-in included | 806 |
-| The same in characters, fairer because the pages have longer lines | 19,700 | 28,700 |
+| Hand-written lines for these screens | 431, sign-in included | 622, and 184 for the JSON endpoints they call |
+| The same in characters, fairer because the pages have longer lines | 19,700 | 22,900 and 5,800 |
 | Hand-written lines around them | none | 481, built already |
 | Generated and locked files | none | about 7,600 lines |
 | Script the phone loads | 17 lines | 91 KB, compressed |
@@ -60,7 +60,11 @@ record's screens go.**
 - `impl-frontend` has nothing to own once `web/` goes; pages are `impl-backend`'s.
 - **What is thrown away**: `web/`, about 2,800 hand-written lines, 1,100 of them tests. About 900
   serve only the record's timeline, totals and sources, which would go with the record anyway.
-  Until then `web/` stays as it is, unserved.
+  Until then `web/` stays in the repository and is not served. The owner loses no data by it: those
+  screens are empty, because the history files are not imported.
+- **On acceptance** these change: the two constraints in the root `CLAUDE.md`; ADR-0002, by a dated
+  note; `docs/03-architecture.md`, "The contract is the only path to data" and "One origin";
+  `web/CLAUDE.md`; the ownership map in `.claude/agents.local.md`; and Q-J closes.
 - A screen that lives from movement, such as a sky of stars to drag, would be a script of its own
   on one page.
 
@@ -71,7 +75,7 @@ away. Either grows with every screen.
 ## Alternatives considered
 
 - **Stay with React.** Sign-in, error handling and the checks exist and work, and a client apart
-  from the API keeps the door open for others. Lost because that door has no one behind it since
-  2026-12-23, while each screen costs about half as much code again, and a second program for good.
-- **Both: pages for the collection, React for the record.** That is the state until the record goes,
-  not an aim.
+  from the API is ready for others. The screens themselves cost little more, so it is close. Lost
+  because the website alone pays for a second program, a generated client and Node for good, while an
+  app at M5 would need only the endpoints it uses, over the same services.
+- **Both: pages for the collection, React for the record.** Two programs, for screens that are empty.
