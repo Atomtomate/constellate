@@ -49,7 +49,8 @@ record's screens go.**
 
 ## Consequences
 
-- One program to install, start and update on the server, and no Node on it or in its build.
+- One program of ours to install, start and update on the server, beside the database service, which
+  runs either way; and no Node on it or in its build.
 - A field added to an entry changes the table, the service and one template. It no longer passes
   through a schema, a committed contract, a generated client and a hook.
 - **Two standing constraints change**: "the API is the only path to data" becomes "`services/` is
