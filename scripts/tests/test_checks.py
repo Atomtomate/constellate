@@ -117,7 +117,7 @@ class PullRequest(unittest.TestCase):
         self.assertIsNone(self.why(text, self.merged))
         self.assertIsNone(self.why(text, heading="## Review pass"))
         self.assertIn("mine.py", self.why(text, self.fixed))
-        for between in ("", "\n### 1. A finding\n", "\n#23 is about this.\n"):
+        for between in ("", "\n### 1. A finding\n", "\n#23 is this.\n", "\n```\n# a\n```\n"):
             with self.subTest(between):
                 self.assertIsNone(self.why(f"{text}{between}\nFolded at `{self.fixed}`.", self.fixed))
 
