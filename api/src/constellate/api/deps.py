@@ -1,13 +1,13 @@
 """Shared FastAPI dependencies.
 
-The database session all endpoints share, and ``require_session``, which makes an endpoint need
-a sign-in, and the query parameters the reads of the log share.
+The database session all endpoints share, ``require_session``, which makes an endpoint need a
+sign-in, ``no_store``, which marks its answer, and the query parameters the reads of the log share.
 """
 
 import datetime as dt
 from typing import Annotated
 
-from fastapi import Depends, Query
+from fastapi import Depends, Query, Response
 from fastapi.security import APIKeyCookie
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,14 @@ def require_session(
 
 #: The signed-in session; a route that wants to know who is calling declares a parameter of it.
 CurrentSession = Annotated[AuthSession, Depends(require_session)]
+
+
+def no_store(response: Response) -> None:
+    """Mark the endpoint's answer ``Cache-Control: no-store``.
+
+    An endpoint that returns a ``Response`` of its own loses the header; inject one instead.
+    """
+    response.headers["Cache-Control"] = "no-store"
 
 
 def log_filter(

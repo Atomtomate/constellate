@@ -56,6 +56,7 @@ def _hash_password() -> int:
             if password != getpass.getpass("Again: "):
                 print("The passwords differ.", file=sys.stderr)
                 return 1
+            print(f"Read {len(password)} character(s).", file=sys.stderr)
         else:
             password = _piped_password()
         print(auth.hash_password(password))

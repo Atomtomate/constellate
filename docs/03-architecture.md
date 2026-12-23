@@ -167,7 +167,7 @@ scaffold ships the generic codes:
 |--------|--------|-------|
 | `invalid_request` | 422 | Unreadable: a malformed body, a bad parameter. Carries `fields`. |
 | `not_found` | 404 | The thing referenced does not exist. |
-| `conflict` | 409 | Collides with something that already exists. |
+| `conflict` | 409 | Collides with something that already exists or is under way. |
 | `unauthenticated` | 401 | The caller has no live session (ADR-0004). |
 | `forbidden` | 403 | Signed in, but not allowed. |
 | `internal_error` | 500 | Nothing more specific caught it. A fixed message, never the exception's text, so no stack detail reaches a client. |
@@ -180,9 +180,9 @@ sharing a status is deliberate, since 422 *is* "well-formed but semantically wro
 per code except `internal_error`, each carrying no status of its own; `api/errors.py` maps class
 to status and code in one place, registers the handlers, and maps the few `HTTPException`s
 Starlette raises itself (an unroutable path, a rejected dependency) back to the same codes by
-status; a status the table does not list — Starlette's own 405 for a wrong method — travels as
-`invalid_request` with that status, the nearest generic code, until an endpoint advertises
-otherwise. A router raises a service error and never an `HTTPException`, and attaches `RESPONSES`
+status; a status the table does not list — Starlette's own 405 for a wrong method, or 413 for a
+body over the limit — travels as `invalid_request` with that status, the nearest generic code,
+until an endpoint advertises otherwise. A router raises a service error and never an `HTTPException`, and attaches `RESPONSES`
 so the contract advertises the error statuses it can return — without that the spec claims 200
 and 422, and every 404 is invisible to codegen.
 
@@ -214,6 +214,10 @@ the server's log. It is declared once in the contract, under `components.headers
 referenced from every operation's responses, so a generated client sees it. The 500 path sets
 the header itself, because Starlette sends an unhandled error's response outside the
 middleware's wrapped `send`; the module says so where it does it.
+
+**Bodies and caching.** A body a route reads is at most 4 KiB, one constant in
+`api/body_limit.py`. What an endpoint behind the session returns is `Cache-Control: no-store`, so
+the browser keeps no copy of it (`api/deps.py`).
 
 **Health.** The scaffold's two endpoints, and the first the conventions apply to. `GET /health`
 answers `200 {"status": "ok"}` and touches no database: the process is up. `GET /health/ready`
