@@ -68,3 +68,15 @@ to mind: there will be more, and the focus will shift. The orbits and the map ar
 topics differ, and for topics with recurring sessions, such as board game nights or a weekly round,
 they may fit. A section is missing: events, linked to concerts and to games such as pen-and-paper
 rounds, and the board games heading should widen to games.
+
+Four more front pages of the same round were finished afterwards and put on the page as a stock of
+forms for topics they may suit: a wall of covers (each thing hangs as its cover from its section's
+rail), a river of days (one stream per thing), a star atlas (each thing a star, themes as
+constellations) and a night line map (each theme a line from Monday to today).
+
+## 7. Second pass of the instrument bench, 2026-12-23, being drawn
+
+Six versions: the bench for whatever is alive, with two new instruments (Games as orbits of
+recurring rounds over eight weeks, Events as an instrument for dates behind and ahead), doors for
+every section, and more steampunk. They differ in how far the steampunk goes and in how bench and
+doors are arranged.
