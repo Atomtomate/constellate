@@ -24,6 +24,8 @@ the pull requests (`git log`), what is planned in [07](07-roadmap.md), what is u
 - The collection's routes take more than the 4 KiB a request may have today (`MAX_BODY_BYTES`).
 - The first version of the collection needs an export and a backup: today's export writes plays only.
 - When Spotify's file arrives, around 2027-01-22, it is checked in a database that is thrown away (#15).
+- If the owner's PC has the nightly task `constellate-worktree-sweep`, it is deleted there: the script it
+  runs is gone (`schtasks /delete /tn constellate-worktree-sweep`).
 - `scripts/hook_stop.py` does nothing and goes once no session from before 2026-12-24 is running.
 
 ## Known and left

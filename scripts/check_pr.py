@@ -3,7 +3,7 @@
 A draft passes. A ready one goes into `main`, waits on no open pull request ("merge after #N"), and
 has a heading "Review". That section opens "Reviewed at `<commit>`", with "Folded at `<commit>`"
 further down where findings were fixed: code that changed after the last of them was seen by nobody.
-Or it opens "Not run: <why>", which the product's code cannot claim.
+Or it opens "Not run: <why>", which neither the product nor the checks can claim.
 """
 
 import json
@@ -22,7 +22,8 @@ READ = re.compile(r"^\W*reviewed at\W+([0-9a-f]{7,40})\b", re.I)
 FOLDED = re.compile(r"(?:^|[.;]\s)[\s*_`>-]*folded at\W+([0-9a-f]{7,40})\b", re.I | re.M)
 AFTER = re.compile(r"\bmerge after((?:(?:[\s*_`,&]|and\b|PR\b)*(?:[\w.-]+/[\w.-]+)?#\d+)+)", re.I)
 NUMBER = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
-PRODUCT = ("api/", "web/")
+#: The product, and what every other change is checked by.
+ALWAYS_READ = ("api/", "web/", "infra/", "scripts/", ".github/", ".githooks/", ".claude/settings.json")
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -64,8 +65,8 @@ def problem(body: str, base: str, head: str) -> str | None:
         why = NOT_RUN.match(section)
         if not why or PLACEHOLDER.match(why[1]):
             return "its review opens neither 'Reviewed at `<commit>`' nor 'Not run: <why>'"
-        product = [name for name in own if name.startswith(PRODUCT)]
-        return f"it changes the product, which needs a review: {product[0]}" if product else None
+        needs = [name for name in own if name.startswith(ALWAYS_READ)]
+        return f"it changes what always needs a review: {needs[0]}" if needs else None
     if git("merge-base", "--is-ancestor", last, head).returncode:
         return f"{last}, which its review names, is no commit of this branch"
     since = git("diff", "--name-only", "--no-renames", last, head).stdout.splitlines()

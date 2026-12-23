@@ -108,7 +108,9 @@ class PullRequest(unittest.TestCase):
         commit("api/x.py")
         git("switch", "-q", "main")
         git("merge", "-q", "product")
-        git("switch", "-qc", "moved")
+        git("switch", "-qc", "gate")
+        commit("scripts/check.py")
+        git("switch", "-qc", "moved", "main")
         git("mv", "api/x.py", "x.py")
         git("commit", "-qm", "moved")
 
@@ -145,6 +147,7 @@ class PullRequest(unittest.TestCase):
         stale = f"Reviewed at `{self.read}`.\n- Not run: Postgres, for want of Docker"
         self.assertIn("mine.py", self.why(stale, self.fixed))
         self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
+        self.assertIn("scripts/check.py", self.why("Not run: small.", "gate"))
 
     def test_a_commit_of_another_branch_or_no_section_is_refused(self):
         self.assertIn("no commit of this", self.why(f"Reviewed at `{git('rev-parse', 'product')}`."))
