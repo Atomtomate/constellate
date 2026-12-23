@@ -6,7 +6,7 @@ from base64 import urlsafe_b64encode
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
@@ -67,9 +67,9 @@ def test_a_renewal_stores_the_new_tokens_and_keeps_the_day_of_the_sign_in(accoun
     [
         (refused("invalid_grant"), "the Spotify sign-in of 2026-01-01 has ended: run {command}"),
         (refused("invalid_client"), "Spotify refused the sign-in: HTTP 400, invalid_client"),
-        (refused("rt-0", 503), "Spotify refused the sign-in: HTTP 503"),
+        (refused("rt-0"), "Spotify refused the sign-in: HTTP 400"),
     ],
-    ids=["lapsed", "client", "failing"],
+    ids=["lapsed", "client", "no-word"],
 )
 def test_a_refused_renewal_says_what_to_do_and_leaves_the_file(accounts, answer, said):
     hold(minutes=0)
@@ -78,6 +78,14 @@ def test_a_refused_renewal_says_what_to_do_and_leaves_the_file(accounts, answer,
         access_token("client")
     assert str(error.value) == said.format(command=SIGN_IN_COMMAND)
     assert TOKEN_FILE.read_text() == before
+
+
+@pytest.mark.parametrize("code", [429, 503])
+def test_a_renewal_that_may_yet_work_is_left_to_the_caller(accounts, code):
+    hold(minutes=0)
+    accounts.answer = refused("rt-0", code)
+    with pytest.raises(HTTPError):
+        access_token("client")
 
 
 def test_without_a_sign_in_the_error_names_the_command(accounts):
@@ -149,18 +157,19 @@ def test_signing_in_stores_the_tokens_and_says_until_when(sign_in, accounts, cap
 
 
 @pytest.mark.parametrize(
-    ("paths", "said"),
+    ("paths", "answer", "said"),
     [
-        (["/callback?error=access_denied&state={state}"], "access_denied"),
-        (["/callback?code=c&state={state}"], "HTTP 400, invalid_grant"),
-        ([], "no answer came"),
+        (["/callback?error=access_denied&state={state}"], None, "access_denied"),
+        (["/callback?code=c&state={state}"], refused("invalid_grant"), "HTTP 400, invalid_grant"),
+        (["/callback?code=c&state={state}"], URLError("rt-1"), "URLError."),
+        ([], None, "no answer came"),
     ],
-    ids=["denied", "refused", "no-answer"],
+    ids=["denied", "refused", "unreachable", "no-answer"],
 )
 def test_a_sign_in_that_fails_says_why_and_stores_nothing(
-    sign_in, accounts, monkeypatch, capsys, paths, said
+    sign_in, accounts, monkeypatch, capsys, paths, answer, said
 ):
-    accounts.answer = refused("invalid_grant")
+    accounts.answer = answer
     if not paths:
         monkeypatch.setattr(spotify_sign_in, "WAIT_S", 0)
     assert sign_in(*paths)[1] == 1

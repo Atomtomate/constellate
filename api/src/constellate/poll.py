@@ -19,8 +19,7 @@ from constellate.config import settings
 from constellate.db import SessionLocal
 from constellate.domain.draft import Batch
 from constellate.logging_config import configure_logging
-from constellate.repos.sources import run_lock
-from constellate.services.ingest import ingest
+from constellate.services.polling import poll_once
 from constellate.services.sources import SourceAdapter, shown_error
 from constellate.sources.spotify_poller import SpotifyPoller
 
@@ -64,15 +63,12 @@ def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
         logger.info("poll: %s: skipped, not set: %s", source.key, ", ".join(missing))
         return True
     try:
-        with SessionLocal() as session, run_lock(session, source.key) as free:
-            if not free:
-                logger.info("poll: %s: skipped, another run of it is going", source.key)
-                return True
-            summary = ingest(session, _Guarded(source, needs))
+        with SessionLocal() as session:
+            summary = poll_once(session, _Guarded(source, needs))
     except Exception:
         logger.exception("poll: %s: failed", source.key)
         return False
-    logger.info("poll: %s: %s", source.key, summary)
+    logger.info("poll: %s: %s", source.key, summary or "skipped, another run of it is going")
     return True
 
 

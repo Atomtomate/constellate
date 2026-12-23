@@ -7,7 +7,8 @@ not, counted from the last run's sample too. Times below are seconds; song A is 
 ## How a play opens, grows and closes
 
 - **Opens** at the first sample that finds an item playing. It began `position` ago if that fits
-  since the last sample. If not, it was resumed in its middle: it began at the answer's `timestamp`
+  since the last sample, with 5 s allowed for a slow answer; the item last seen, found further on,
+  counts from where it was left, unless `timestamp` says it began again. If it does not fit, it was resumed in its middle: it began at the answer's `timestamp`
   where that lies between the two samples, else now. With no last sample, now.
 - **Grows** by how far the position moved, never by more than the clock did. A position that went
   back while playing grows it by the clock. A paused play stays open and grows by nothing.
@@ -31,20 +32,22 @@ not, counted from the last run's sample too. Times below are seconds; song A is 
 
 ## The cursor
 
-`{"seen_at", "open": {"state", "started_at", "heard_ms", "progress_ms", "playing"}, "not_before"}`,
-instants in Unix ms. `state` is the answer the play opened with, from which the draft is built.
-`not_before` is a 429's `Retry-After`; until then every run fails without asking.
+`{"seen_at", "open": {"state", "started_at", "heard_ms", "position_ms", "playing"}, "left",
+"not_before"}`, instants in Unix ms. `state` is the answer the play opened with, from which the
+draft is built; `left` is the item last seen and its position. `not_before` is a 429's `Retry-After`,
+or an hour on if it names none; until then every run fails without asking.
 
 ## Files
 
 `sources/spotify_poller.py`; `spotify_tokens.py`, a leaf: the token file and the token endpoint;
-`spotify_sign_in.py`, the command; `poll.py`; `config.py`; `run_lock` in `repos/sources.py`;
+`spotify_sign_in.py`, the command; `poll.py`; `config.py`; `run_lock` in `repos/sources.py`, taken
+by `services/polling.py`;
 `.gitignore`; their tests; `docs/02` §2; a line each in `docs/03` and `tests/conftest.py`.
 
 ## For the coordinator to know
 
-1. `poll.py` changes by more than one line: the lock is taken in `_poll`, for every source, before a
-   run row exists, and the "no sources configured" branch goes, since there is one now.
+1. `poll.py` changes by more than one line: the lock is taken for every source, before a run row
+   exists, and the "no sources configured" branch goes, since there is one now.
 2. A play split by sleep while the music went on elsewhere is one record in the export. It replaces
    the second part; the first stays, so that listening counts twice, and shows as `unmatched_live`.
 3. The sign-in's end is printed at sign-in and told once it has passed, not announced before.

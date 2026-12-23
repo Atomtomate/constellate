@@ -12,15 +12,18 @@ it leaves at once and writes no run row.
 
 ## How it was verified
 
-By the API suite, on a simulated Spotify and clock: twelve listening patterns, each sampled at five
-phases, held against what was played. 51 one-line breaks of the code each fail a test. The lock is
+By the API suite, on a simulated Spotify and clock: twenty listening patterns, held against what was
+played. 67 one-line breaks of the code each fail a test. On 1,500 random histories that change
+something every few minutes, 0.9 % of the time is counted too much and 3.4 % is missed. The lock is
 tested on Postgres, in CI. **Not verified:** a real answer from Spotify, and a real sign-in.
 
 ## What remains open
 
 - **The scheduled task** (#14) has to fire the sampler every five minutes, in `api/`, where `.env`
   and the token file are. Over six minutes between two samples counts as the PC having slept.
-- **The disconnect**, which Spotify's terms require, is this lane's next PR.
+- **The disconnect**, which Spotify's terms require, is this lane's next PR. It has to clear the
+  source's cursor, which holds a whole answer, and the token file too; `docs/02` §4 names neither.
+- **`docs/07-roadmap.md`** still says the poller is not built (#13): the record step corrects it.
 - **The end of the sign-in is not announced beforehand**, which #13 asks for: the command prints the
   date, and a run fails and names the command once it has passed.
 - **Whether `timestamp` behaves as documented**: compare `raw.timestamp` with `started_at` on the

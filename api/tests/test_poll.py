@@ -21,6 +21,7 @@ from constellate.domain.draft import Batch, DraftEvent
 from constellate.domain.vocab import DurationBasis
 from constellate.logging_config import ConstellateFormatter
 from constellate.models import Observation
+from constellate.services import polling
 from factories import OWNER
 
 
@@ -137,7 +138,7 @@ def test_only_the_sources_named_run(monkeypatch, client, log):
 
 def test_a_source_another_run_is_at_is_skipped_and_leaves_no_run(monkeypatch, client, log):
     register(monkeypatch, FakeSource(A))
-    monkeypatch.setattr(poll, "run_lock", lambda session, key: nullcontext(False))
+    monkeypatch.setattr(polling, "run_lock", lambda session, key: nullcontext(False))
     assert poll.main([]) == 0
     assert last_runs(client) == {}
     assert f"poll: {A}: skipped, another run of it is going" in log.text

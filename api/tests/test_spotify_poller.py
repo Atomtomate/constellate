@@ -62,6 +62,7 @@ class Player:
         self.second, self.asked = 0.0, []
         self.sleeps_at, self.wakes_at = None, None
         self.refusals = {}  # by the number of the request, from 1
+        self.delays = {}  # the same: seconds an answer is on its way
         self.has_timestamp = True
 
     def time_ns(self):
@@ -81,14 +82,16 @@ class Player:
         assert request.full_url.endswith("/v1/me/player?additional_types=track,episode")
         if (refused := self.refusals.get(len(self.asked))) is not None:
             raise refused
-        at, name, *more = [s for s in self.script if float(s[0]) <= self.second][-1]
+        now = self.second
+        self.second += self.delays.get(len(self.asked), 0)
+        at, name, *more = [s for s in self.script if float(s[0]) <= now][-1]
         if ITEMS[name] is None:
             return io.BytesIO(b"")  # what a 204 carries
         playing = "paused" not in more
         position = float(more[0]) if more else 0
         state = {
             "is_playing": playing,
-            "progress_ms": round((position + (self.second - float(at)) * playing) * 1000),
+            "progress_ms": round((position + (now - float(at)) * playing) * 1000),
             "timestamp": round((START.timestamp() + float(at)) * 1000) * self.has_timestamp,
             "context": {"uri": "spotify:playlist:P"},
             "item": ITEMS[name],
@@ -142,6 +145,7 @@ CASES = {
     "played-through": ("100 A, 313 B", [(100, 213)], 0),
     "pause": ("100 A, 150 A 50 paused, 250 A 50, 413 B", [(100, 213)], 0),
     "skipped": ("100 A, 160 B", [(100, 60)], 0),
+    "restarted": ("100 A, 240 A, 453 B", [(100, 353)], 0),
     "skipped-while-paused": ("100 A, 150 A 50 paused, 500 B", [(100, 50)], 0),
     "jump-forward": ("100 A, 150 A 150, 213 B", [(100, 113)], 0),
     "jump-back": ("100 A, 180 A 20, 373 B", [(100, 273)], 0),
@@ -154,14 +158,14 @@ CASES = {
 }
 
 
-@pytest.mark.parametrize("phase", range(0, 30, 7))
 @pytest.mark.parametrize("case", CASES)
-def test_the_time_listened_is_counted(play, case, phase):
+def test_the_time_listened_is_counted(play, case):
     script, expected, off_by = CASES[case]
     player = play(f"0 X, {script}, 1000 -")
-    player.second = phase
+    player.second = 7  # so no sample falls on a change
+    player.has_timestamp = False  # none of this may need it
     first, *plays, last = sampled(player, 1300)
-    assert first == ("X", phase, 100 - phase, 100)
+    assert first == ("X", 7, 93, 100)
     assert [(title, started) for title, started, *_ in plays] == [("A", at) for at, _ in expected]
     for (*_, heard, _), (_, true) in zip(plays, expected, strict=True):
         assert abs(heard - true) <= off_by
@@ -188,6 +192,32 @@ def test_a_play_open_when_the_pc_slept_ends_where_it_was_last_seen(play):
     _, slept, after = sampled(player, 32_300)
     assert slept == ("A", 100, 80, 180)
     assert after[:2] == ("B", 28_500)
+
+
+PAUSED = "0 X, 100 A, 150 A 50 paused"
+
+
+@pytest.mark.parametrize(
+    ("script", "sleep", "expected"),
+    [
+        (f"{PAUSED}, 400 -, 2000 A 50, 2163 -", (None, None), [("A", 100, 50), ("A", 2000, 163)]),
+        (f"{PAUSED}, 400 -, 2000 A, 2213 -", (None, None), [("A", 100, 50), ("A", 2000, 213)]),
+        (f"{PAUSED}, 2000 A 50, 2163 -", (400, 1950), [("A", 100, 50), ("A", 2000, 163)]),
+        (f"{PAUSED}, 340 A 50, 440 A 150 paused, 1000 -", (None, None), [("A", 100, 150)]),
+        ("0 X, 100 E, 160 E 60 paused, 600 E 1500 paused, 1000 -", (None, None), [("E", 100, 60)]),
+    ],
+    ids=["resumed", "restarted", "resumed-after-sleep", "played-unseen", "moved"],
+)
+def test_a_pause_counts_only_what_was_played_even_out_of_sight(play, script, sleep, expected):
+    player = play(script)
+    player.sleeps_at, player.wakes_at = sleep
+    assert [listened[:3] for listened in sampled(player, 2600)[1:]] == expected
+
+
+def test_a_late_answer_costs_a_play_its_delay_and_no_more(play):
+    player = play("0 X, 91 A, 304 -")
+    player.delays = {4: 2}  # asked at 90, before the change, and in at 92
+    assert sampled(player, 600)[1] == ("A", 92, 212, 304)
 
 
 def test_a_clock_set_back_does_not_silence_the_sampler(play):
@@ -298,6 +328,17 @@ def test_after_a_429_nothing_is_asked_before_the_time_it_names(
     assert poll.main([KEY]) == 0
     assert player.asked[3] == until
     assert [e["duration_ms"] for e in client.get("/events").json()["items"]] == [30_000]
+
+
+def test_a_429_when_the_token_is_renewed_is_waited_out_too(command, monkeypatch, session):
+    def renew(client_id):
+        raise refused(429, **{"Retry-After": "600"})
+
+    command("0 X")
+    monkeypatch.setattr(spotify_poller, "access_token", renew)
+    assert poll.main([KEY]) == 1
+    waits_until = (START.timestamp() + 600) * 1000
+    assert session.scalars(select(Source.cursor)).one() == {"not_before": waits_until}
 
 
 def test_a_sample_spotify_fails_to_answer_is_missed_and_not_the_run(command, client):

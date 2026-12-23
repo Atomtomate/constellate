@@ -38,7 +38,8 @@ def access_token(client_id: str) -> str:
     """Return an access token good for one request, renewing the stored one if it is not.
 
     One caller at a time: a renewal may replace the refresh token, and the old one then stops
-    working. Without a sign-in, or once it has lapsed, the error says which command to run.
+    working. Without a sign-in, or once it has lapsed, the error says which command to run. A
+    failure that may pass, a 429 or a 5xx, is raised as it came, for the caller to wait out.
     """
     try:
         held = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
@@ -50,9 +51,12 @@ def access_token(client_id: str) -> str:
         answer = _ask(
             grant_type="refresh_token", client_id=client_id, refresh_token=held["refresh_token"]
         )
-    except RuntimeError as refused:
-        if "invalid_grant" not in str(refused):
+    except HTTPError as error:
+        if error.code == 429 or error.code >= 500:
             raise
+        refused = refusal(error)
+        if refused != "HTTP 400, invalid_grant":
+            raise RuntimeError(f"Spotify refused the sign-in: {refused}") from None
         signed_in = held["signed_in_at"][:10]
         raise RuntimeError(
             f"the Spotify sign-in of {signed_in} has ended: run {SIGN_IN_COMMAND}"
@@ -92,11 +96,8 @@ def _store(answer: dict[str, Any], *, signed_in_at: str) -> None:
 
 
 def _ask(**form: str) -> dict[str, Any]:
-    try:
-        with urlopen(Request(_URL, urlencode(form).encode()), timeout=_TIMEOUT_S) as answer:
-            return json.load(answer)
-    except HTTPError as error:
-        raise RuntimeError(f"Spotify refused the sign-in: {refusal(error)}") from None
+    with urlopen(Request(_URL, urlencode(form).encode()), timeout=_TIMEOUT_S) as answer:
+        return json.load(answer)
 
 
 def _now() -> datetime:

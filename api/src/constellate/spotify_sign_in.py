@@ -13,10 +13,11 @@ from base64 import urlsafe_b64encode
 from datetime import UTC, datetime
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.error import HTTPError
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from constellate.config import settings
-from constellate.spotify_tokens import SIGN_IN_COMMAND, SIGN_IN_LASTS, sign_in
+from constellate.spotify_tokens import SIGN_IN_COMMAND, SIGN_IN_LASTS, refusal, sign_in
 
 # Spotify allows a loopback address but not `localhost`; the app's settings must name this one.
 REDIRECT_URI = "http://127.0.0.1:8765/callback"
@@ -87,8 +88,9 @@ def main() -> int:
         return 1
     try:
         sign_in(client_id, code=answer["code"], verifier=verifier, redirect_uri=REDIRECT_URI)
-    except RuntimeError as refused:
-        print(f"Not signed in: {refused}.", file=sys.stderr)
+    except OSError as error:
+        why = refusal(error) if isinstance(error, HTTPError) else type(error).__name__
+        print(f"Not signed in: {why}. To try again: {SIGN_IN_COMMAND}", file=sys.stderr)
         return 1
     ends = datetime.now(UTC) + SIGN_IN_LASTS
     print(f"Signed in. This lasts until {ends:%Y-%m-%d}; then run {SIGN_IN_COMMAND} again.")
