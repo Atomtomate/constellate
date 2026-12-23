@@ -102,16 +102,18 @@ total per service reads it, since an event with no item could not read it throug
 **An event with no item.** A removed or private video appears in Takeout titled by its own URL, with
 no channel, or with a generic title and no URL (`01-data-sources-youtube.md` §2). The watch
 happened, at a known time, so it is an event, with a null item, unless there is a URL and the log
-already has the video it names: then it is that item (§3). The URL is not taken as a title, because
-a YouTube item keeps its first one. The timeline shows an event with no item, per-item totals
-cannot, and a total says how many it left out. A play the Spotify export names by a URI but no title
-is such an event too, because an item's title is the owner's own record's; it stays one, since a
-later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
-(a removed or private video) becomes an event with no item, which needs an immutable event.service
-column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
-instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
-(Recommended)": "Honest about what is unknown; the record edits (docs/02 §1 and §6, ADR-0003's
-columns, the overlay's invariant) become Lane 1's precondition, done in the record step."
+already has the video it names: then it is that item (§3). A watch stored before the log knows the
+video keeps no ref and is not repaired later; its `record_key` holds the id. The URL is not taken as
+a title, because a YouTube item keeps its first one. The timeline shows an event with no item,
+per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a
+URI but no title is such an event too, because an item's title is the owner's own record's; it stays
+one, since a later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked
+"An unidentifiable watch (a removed or private video) becomes an event with no item, which needs an
+immutable event.service column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a
+placeholder item per such record instead. This gates the first migration too (issue #21).", chose
+"Null item, record rewritten first (Recommended)": "Honest about what is unknown; the record edits
+(docs/02 §1 and §6, ADR-0003's columns, the overlay's invariant) become Lane 1's precondition, done
+in the record step."
 
 ### Observation
 
@@ -347,8 +349,8 @@ services.** The owner chose no cross-service merging on 2026-09-23, with
   deleted. Until an export covers one of the track's scrobbles, they stay on the stand-in, apart
   from the track's older exported plays *(2026-12-16, from Lane 2b's review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
   name.
-- **A merge can be split.** Every observation keeps the ref it named, so a wrong merge is undone
-  by re-pointing that ref and re-resolving its events. What does not split mechanically is an
+- **A merge can be split.** Every observation keeps the ref it was stored with, so a wrong merge is
+  undone by re-pointing that ref and re-resolving its events. What does not split mechanically is an
   atlas row on the merged item (§8).
 
 **Kept as two:**

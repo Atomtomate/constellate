@@ -5,7 +5,9 @@
 ## What was done
 
 `sources/youtube_takeout.py` holds one `Language` per account language, its file name included; a
-third is one more entry in `LANGUAGES`. The PR body has the rest.
+third is one more entry in `LANGUAGES`. A draft may now name an item without describing it
+(`docs/02` §2), so a new watch of a removed video keeps the item the log has. The PR body has the
+rest.
 
 ## How it was verified
 
