@@ -4,8 +4,8 @@ The owner asked for this list to be kept and expects more, whole new groups incl
 
 | Group | Section | How far |
 |-------|---------|---------|
-| Media | [Music](sections/music.md) | first approach, liked |
-| Media | Videos and channels (YouTube) | not started; what they watch instead of TV and films |
+| Media | [Music](sections/music.md) | first approach, liked; being finished now |
+| Media | Videos and channels (YouTube) | next, after music; what they watch instead of TV and films |
 | Media | Video games | not started |
 | Media | Board games | not started |
 | Media | Books | not started |
