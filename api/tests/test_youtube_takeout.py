@@ -249,9 +249,9 @@ def test_only_a_leading_watched_is_stripped_from_the_title(title, shown):
 
 
 @pytest.mark.parametrize("title", ["Watched ", "  ", None])
-def test_a_watch_whose_record_has_no_title_names_no_item_but_keeps_its_key(title):
+def test_a_watch_whose_record_has_no_title_describes_no_item_but_keeps_its_id(title):
     draft = parse_record({**GOOD, "title": title})
-    assert draft.item_hint is None and draft.item_ref is None
+    assert draft.item_hint is None and draft.item_ref.value == "GoodVideo01"
     assert draft.record_key.startswith("google-watch:GoodVideo01@")
 
 
@@ -326,20 +326,22 @@ def test_a_german_takeout_imports_as_an_english_one_does(client, capsys, tmp_pat
 
 
 @pytest.mark.parametrize("language", [ENGLISH, GERMAN])
-def test_a_video_titled_by_its_own_url_names_no_item_but_keeps_its_id_in_the_key(language):
+def test_a_video_titled_by_its_own_url_describes_no_item_but_keeps_its_id(language):
     title = {"Watched": f"Watched {OWN_URL}", "angesehen": f"{OWN_URL} angesehen"}[language.verb]
     draft = adapter.parse_record({**GOOD, "title": title, "titleUrl": OWN_URL}, language)
-    assert draft.item_ref is None and draft.item_hint is None
+    assert draft.item_hint is None and draft.item_ref.value == "GoodVideo01"
     assert draft.record_key == "google-watch:GoodVideo01@2026-07-25T10:00:00.000Z"
 
 
-def test_a_video_that_comes_back_is_named_by_its_next_watch(client, capsys, tmp_path):
-    gone = {**GOOD, "title": f"Watched {OWN_URL}"}
-    run([write(tmp_path / "watch-history.json", [gone])], capsys)
-    again = {**GOOD, "time": "2026-07-26T10:00:00.000Z"}
-    run([write(tmp_path / "watch-history.json", [again, GOOD])], capsys)
+def test_an_unnamed_video_has_an_item_once_the_log_knows_it_and_not_before(
+    client, capsys, tmp_path
+):
+    unnamed = {**GOOD, "title": f"Watched {OWN_URL}"}
+    for day, record in enumerate([unnamed, GOOD, unnamed], start=1):
+        watch = {**record, "time": f"2026-07-0{day}T10:00:00.000Z"}
+        run([write(tmp_path / "watch-history.json", [watch])], capsys)
     events = client.get("/events").json()["items"]
-    assert [e["item"] and e["item"]["title"] for e in events] == ["Good Video", None]
+    assert [e["item"] and e["item"]["title"] for e in events] == ["Good Video", "Good Video", None]
 
 
 @pytest.mark.parametrize("language", [ENGLISH, GERMAN])

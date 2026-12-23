@@ -332,6 +332,16 @@ def test_a_record_naming_no_item_is_stored_on_an_event_with_no_item(session):
     assert (event.item_id, observation.item_ref_id) == (None, None)
 
 
+def test_a_ref_with_no_hint_finds_a_known_item_unchanged_and_creates_none(session):
+    ingest(session, adapter_of(export("a", 0)))
+    known, unknown = export("b", 1000, item_hint=None), export("c", 2000, uri="t2", item_hint=None)
+    ingest(session, adapter_of(known, unknown))
+    (item,) = all_of(session, Item)
+    assert (item.title, item.detail) == ("Song", {"album": "LP"})
+    events = sorted(all_of(session, Event), key=lambda e: e.started_at)
+    assert [e.item_id for e in events] == [item.id, item.id, None]
+
+
 def test_a_failure_in_the_second_batch_keeps_the_first_and_its_cursor(session):
     batches = (
         Batch((export("a", 0),), cursor={"n": 1}),

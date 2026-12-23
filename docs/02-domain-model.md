@@ -101,11 +101,11 @@ total per service reads it, since an event with no item could not read it throug
 
 **An event with no item.** A removed or private video appears in Takeout titled by its own URL, with
 no channel, or with a generic title and no URL (`01-data-sources-youtube.md` §2). The watch
-happened, at a known time, so it is an event, with a null item; where there is a URL, the
-`record_key` keeps the video's id. The URL is not taken as a title, because a YouTube item keeps its
-first one. The timeline shows the event, per-item totals cannot, and a total says how many it left
-out. A play the Spotify export names by a URI but no title is such an event too, because an item's
-title is the owner's own record's; it stays one, since a
+happened, at a known time, so it is an event, with a null item, unless there is a URL and the log
+already has the video it names: then it is that item (§3). The URL is not taken as a title, because
+a YouTube item keeps its first one. The timeline shows an event with no item, per-item totals
+cannot, and a total says how many it left out. A play the Spotify export names by a URI but no title
+is such an event too, because an item's title is the owner's own record's; it stays one, since a
 later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
 column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
@@ -226,7 +226,7 @@ service needs, so the service never has to go back to the source.
 | `source` | Which adapter produced it. |
 | `record_key` | The upstream record's identity, in that record's namespace (below). |
 | `item_ref` | Namespace and value, or none when the record names no item. |
-| `item_hint` | Kind, title, album, creator refs and names, as the record gives them. |
+| `item_hint` | Kind, title, album, creator refs and names, as the record gives them; none when it gives no title. |
 | `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`. |
 | `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
 | `duration_ms` | The time measured, or none. |
@@ -247,7 +247,7 @@ In one transaction per draft, or per batch of them:
 
 1. **Drop it** if its `record_key` is already stored: the same record, delivered again.
 2. **Resolve the item**: find the ref, or create the ref and its item from `item_hint`; the same
-   for the creators.
+   for the creators. A ref with no hint creates nothing.
 3. **Find the event it also sees** (below), or create one, its `service` from the draft's source.
 4. **Store the observation**, and re-resolve the event's columns from all its observations.
 5. **Write `catalogue` to the cache**, never to the log (§4).

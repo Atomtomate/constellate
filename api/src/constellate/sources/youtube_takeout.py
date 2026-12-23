@@ -147,8 +147,8 @@ def parse_record(record: object, language: Language) -> DraftEvent | str:
     Raises ``ValueError``, ``TypeError`` or ``OverflowError`` for a record that cannot be a
     draft. One of a form this parser does not know is an ``UnknownForm``: an ad under an unknown
     label would be stored as a watch, and a title with its verb left in as the video's. A video
-    titled by its own URL is one Takeout could not name, so its watch has no item, and its key
-    keeps the id: an item keeps its first title here, so the URL would show for good.
+    titled by its own URL is one Takeout could not name, so its draft has no hint: an item keeps its
+    first title here, and the URL would show for good.
     """
     if not isinstance(record, dict):
         raise TypeError("a record is not an object")
@@ -170,13 +170,13 @@ def parse_record(record: object, language: Language) -> DraftEvent | str:
         raise UnknownForm("a titleUrl with no video id")
     channel = _channel(record)
     subject = watch["video"].strip() if watch else ""
-    named = (video_id, subject) if video_id and subject and subject != url else None
+    named = video_id and subject and subject != url
     return DraftEvent(
         source=KEY,
         record_key=_record_key(video_id, started_at),
-        item_ref=Ref("youtube:video", named[0]) if named else None,
+        item_ref=Ref("youtube:video", video_id) if video_id else None,
         item_hint=(
-            ItemHint(ItemKind.VIDEO, named[1], {}, (channel,) if channel else ()) if named else None
+            ItemHint(ItemKind.VIDEO, subject, {}, (channel,) if channel else ()) if named else None
         ),
         started_at=started_at,
         duration_ms=None,

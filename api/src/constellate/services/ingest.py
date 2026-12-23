@@ -353,11 +353,11 @@ def _creator(s: Session, service: str, hint: CreatorHint) -> Creator:
 
 
 def _resolve_item(s: Session, service: str, draft: DraftEvent) -> ItemRef | None:
-    """Find or create the ref a draft names, and the item behind it; None for no item."""
+    """Find the ref a draft names, or create it and its item from the hint; None for no item."""
     named, hint = draft.item_ref, draft.item_hint
-    if named is None or hint is None:
-        return None
-    ref = items.find_ref(s, named.namespace, named.value)
+    ref = items.find_ref(s, named.namespace, named.value) if named else None
+    if hint is None:
+        return ref
     if ref is not None:
         if stream_of(draft.source) is Stream.SPOTIFY_EXPORT:
             _adopt_export_name(s, service, ref.item_id, draft)
