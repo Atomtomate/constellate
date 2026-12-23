@@ -1,8 +1,7 @@
 """The ``youtube-data-api`` adapter: what YouTube says of a video, asked by ``videos.list``.
 
-The call, its cost and the fifty ids it takes are ``docs/01-data-sources-youtube.md`` §4's. It
-answers for the cache only: a title or a channel comes from the owner's own record, never from here
-(``docs/02-domain-model.md`` §4).
+The call, its cost and the fifty ids it takes are ``docs/01-data-sources-youtube.md`` §4's. A title
+or a channel comes from the owner's own record, never from here (``docs/02-domain-model.md`` §4).
 """
 
 import json

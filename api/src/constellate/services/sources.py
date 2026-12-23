@@ -3,9 +3,6 @@
 A service calls the interface; an entry point hands it the concrete adapter. The
 structural protocol means neither layer imports the other: ``sources/`` does not
 subclass anything from ``services/``, and ``services/`` imports no concrete adapter.
-
-``CatalogueAdapter`` is the second protocol (``docs/03-architecture.md``): it yields catalogue
-facts for the cache, not drafts.
 """
 
 from collections.abc import Iterator, Mapping, Sequence

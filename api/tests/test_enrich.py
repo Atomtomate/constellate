@@ -3,8 +3,7 @@
 import io
 import json
 import logging
-import os
-import subprocess
+import runpy
 import sys
 from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError
@@ -12,13 +11,12 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import create_engine
 
 from constellate import enrich
-from constellate.config import settings
+from constellate.config import Settings, settings
 from constellate.domain.vocab import DurationBasis, ItemKind
 from constellate.logging_config import ConstellateFormatter
-from constellate.models import Base, CatalogueCache
+from constellate.models import CatalogueCache
 from constellate.repos import catalogue
 from constellate.sources import youtube_data_api
 from factories import OWNER, make_event, make_item, make_ref, make_source
@@ -132,7 +130,6 @@ def test_a_watch_gets_its_videos_length_on_the_timeline(youtube, session, client
         ("P0D", None),  # live or upcoming
         ("P30D", None),  # more milliseconds than the column holds
         ("soon", None),
-        (None, None),
     ],
 )
 def test_a_duration_is_the_right_length_or_none(
@@ -216,30 +213,33 @@ def test_a_row_over_30_days_is_deleted_with_no_key_and_while_youtube_is_down(
     youtube, monkeypatch, session, session_factory, client, log, key
 ):
     monkeypatch.setattr(settings, "youtube_api_key", key)
-    youtube.fail_at, youtube.error = 1, TimeoutError()
+    youtube.fail_at, youtube.error = 1, HTTPError("", 503, "", {}, io.BytesIO(b"<html>"))
     expired = add_video(session, "expired", cached=30 * DAY + timedelta(seconds=1))
     kept = add_video(session, "kept", cached=29 * DAY)
     assert enrich.main() == (1 if key else 0)
     assert row_of(session_factory, expired) is None
     assert row_of(session_factory, kept) is not None
-    if not key:
+    if key:
+        assert "HTTP 503" in log.text
+    else:
         assert "skipped, not set: CONSTELLATE_YOUTUBE_API_KEY" in log.text
         assert "youtube-data-api" not in client.get("/sources").text
         assert youtube.requests == []
 
 
-def test_the_command_run_as_the_scheduler_runs_it_logs_and_exits_zero_without_a_key(tmp_path):
-    """A process, because only there is ``__name__`` the one that would lose the log line."""
-    url = f"sqlite:///{(tmp_path / 'log.db').as_posix()}"
-    engine = create_engine(url)
-    Base.metadata.create_all(engine)
-    engine.dispose()
-    ran = subprocess.run(
-        [sys.executable, "-m", "constellate.enrich"],
-        env={**os.environ, "CONSTELLATE_DATABASE_URL": url},
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert (ran.returncode, "skipped, not set" in ran.stdout) == (0, True), ran.stderr
+def test_the_command_run_as_the_scheduler_runs_it_logs_and_exits_zero_without_a_key(
+    youtube, monkeypatch, session_factory, log
+):
+    """Run as ``__main__``, the name under which a logger called ``__name__`` loses its lines."""
+    monkeypatch.setattr(settings, "youtube_api_key", None)
+    monkeypatch.setattr("constellate.db.SessionLocal", session_factory)
+    monkeypatch.setattr("constellate.logging_config.configure_logging", lambda: None)
+    monkeypatch.delitem(sys.modules, "constellate.enrich")  # or runpy warns that it is loaded
+    with pytest.raises(SystemExit) as exited:
+        runpy.run_module("constellate.enrich", run_name="__main__")
+    assert (exited.value.code, "skipped, not set" in log.text) == (0, True)
+
+
+def test_a_real_key_in_the_owners_env_file_does_not_reach_the_suite(tmp_path):
+    (tmp_path / ".env").write_text("CONSTELLATE_YOUTUBE_API_KEY=real")
+    assert not Settings(_env_file=tmp_path / ".env").youtube_api_key

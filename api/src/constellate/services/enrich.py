@@ -1,7 +1,4 @@
-"""Fill, refresh and empty the catalogue cache (``docs/02-domain-model.md`` §4).
-
-Nothing here writes the log, which never depends on the cache.
-"""
+"""Fill, refresh and empty the catalogue cache (``docs/02-domain-model.md`` §4)."""
 
 from datetime import UTC, datetime
 
@@ -37,7 +34,7 @@ def enrich(session: Session, adapter: CatalogueAdapter) -> RunSummary:
     run = source_repo.start_run(session, source, owner_id=source.owner_id, started_at=_now())
     session.commit()
 
-    counts = {"found": 0, "not_found": 0, "no_length": 0}
+    counts = {"found": 0, "not_found": 0}
     outcome, error = RunOutcome.OK, None
     try:
         for answers in adapter.lookup(list(due)):
@@ -52,10 +49,9 @@ def enrich(session: Session, adapter: CatalogueAdapter) -> RunSummary:
                     payload=dict(facts.payload) if facts else None,
                 )
             session.commit()
-            found = [facts for facts in answers.values() if facts]
-            counts["found"] += len(found)
-            counts["not_found"] += len(answers) - len(found)
-            counts["no_length"] += sum(facts.length_ms is None for facts in found)
+            found = sum(facts is not None for facts in answers.values())
+            counts["found"] += found
+            counts["not_found"] += len(answers) - found
     except Exception as raised:
         session.rollback()
         outcome, error = RunOutcome.FAILED, shown_error(raised)
