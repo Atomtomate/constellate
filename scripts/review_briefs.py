@@ -54,15 +54,26 @@ def git(*args: str) -> str:
 
 def census(numstat: str) -> str:
     """Files, lines in and lines out, by the kind of file they are in."""
-    added, removed, files = Counter(), 0, 0
+    added, removed, files = Counter(), Counter(), 0
     for line in numstat.splitlines():
         plus, minus, name = line.split("\t")
         files += 1
         if plus != "-":
-            added[Path(name).suffix or "no extension"] += int(plus)
-            removed += int(minus)
-    kinds = ", ".join(f"{kind} {n:,}" for kind, n in added.most_common(8))
-    return f"{files} file(s), +{sum(added.values()):,} / -{removed:,} lines ({kinds})"
+            kind = Path(name).suffix or "no extension"
+            added[kind] += int(plus)
+            removed[kind] += int(minus)
+    largest = [kind for kind, _ in (added + removed).most_common(8)]
+    kinds = ", ".join(f"{kind} +{added[kind]:,} / -{removed[kind]:,}" for kind in largest)
+    return f"{files} file(s), +{added.total():,} / -{removed.total():,} lines ({kinds})"
+
+
+def warn_of_an_old_fleet() -> None:
+    """Say when the agents used here trail their repository; nothing else does."""
+    git("-C", ".claude/agents", "fetch", "--quiet", "origin", "main")
+    behind = git("-C", ".claude/agents", "rev-list", "--count", "HEAD..origin/main")
+    if behind != "0":
+        print(f"brief: .claude/agents is {behind} commits behind; move it before the pass, since "
+              "a pointer moved afterwards counts as not reviewed", file=sys.stderr)
 
 
 if __name__ == "__main__":
@@ -74,6 +85,7 @@ if __name__ == "__main__":
     parser.add_argument("--base", default="main", help="the branch the pull request goes into")
     parser.add_argument("--since", help="a second pass: the commit the first one read")
     args = parser.parse_args()
+    warn_of_an_old_fleet()
     git("fetch", "--quiet", "origin", args.base)
     span = f"{args.since or 'origin/' + args.base}...HEAD"
     print(BRIEF.format(
@@ -86,5 +98,6 @@ if __name__ == "__main__":
         "undid a finding is part of it. " if args.since else "",
         what=args.what.read_text("utf-8").strip(),
         census=census(git("diff", "--numstat", span)),
-        known=args.known.read_text("utf-8").strip() if args.known else "Nothing further.",
+        known=args.known.read_text("utf-8").strip() if args.known else "Nothing. No size estimate and no "
+        "test budget was given.",
     ))

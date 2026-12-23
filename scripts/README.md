@@ -5,15 +5,13 @@ Small checks on a bare Python, nothing to install. They report and change nothin
 | Script | What it does | Who runs it |
 |--------|--------------|-------------|
 | `gates.py` | Runs the checks a change calls for: `--staged` the fast ones, `--branch` all. | The git hooks |
-| `check_docs.py` | Does every relative link and heading exist, every ADR a document names, and does the ADR index give each its status? | Hooks and build |
+| `check_docs.py` | Does every relative link and heading exist, every ADR a document names, and does the ADR index give each its status, and is no letter of an open question used twice? | Hooks and build |
 | `check_layering.py` | Do the API's imports follow [`docs/03`](../docs/03-architecture.md), does SQL stay in `repos/`? | Hooks and build |
-| `check_pr.py` | Does a pull request that is marked ready say which commit was reviewed, and did no code change after it? | The build |
-| `review_briefs.py` | Prints the brief for the `pr-review` agent. | The session, once per pull request |
+| `check_pr.py` | Does a pull request that is marked ready go into `main`, wait on nothing, and say which commit was reviewed, with no code changed after it? | The build |
+| `review_briefs.py` | Prints the brief for the `pr-review` agent, and says when the agents are out of date. | The session, once per pull request |
+| `remove_worktree.py` | Removes a finished worktree, unless something in it would be lost. `git worktree list` names them. | A session, by hand |
 
 The build is `.github/workflows/`; `tests/test_checks.py` fails when the hooks and the build differ.
-
-Finished worktrees are removed by hand: `git worktree list`, then `git worktree remove <path>`, which
-refuses one with uncommitted work.
 
 ## The boards
 

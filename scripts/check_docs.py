@@ -1,4 +1,5 @@
-"""Do the documents still point at what exists? Links and headings, ADR numbers, ADR statuses.
+"""Do the documents still point at what exists? Links and headings, ADR numbers and statuses, and
+the letters of the open questions.
 
 Standard library only: it runs in a hook, on any Python, before anything is installed.
 """
@@ -73,6 +74,10 @@ def check(root: Path, files: list[Path]) -> list[str]:
         if not status or listed.get(number) != status[1]:
             said = status[1] if status else "without a status"
             out.append(f"docs/adr/README.md: ADR-{number} is {said}, listed: {listed.get(number)}")
+    questions = root / "docs/08-open-questions.md"
+    letters = re.findall(r"^(?:### |\*\*)(Q-[A-Z]+)\b", questions.read_text("utf-8"), re.M)
+    for letter in sorted({q for q in letters if letters.count(q) > 1}):
+        out.append(f"docs/08-open-questions.md: {letter} is there twice; old texts cite it")
     return out
 
 

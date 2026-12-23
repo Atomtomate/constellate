@@ -14,10 +14,7 @@ That only stays true if the record is maintained. Read the root `CLAUDE.md` firs
 | `where-things-stand.md` | What is true now and is no change: what waits, what is known and left. One page, overwritten; a line that no longer holds is deleted | Something of that kind changes |
 | `handoffs/`, `friction/`, `reviews/`, `digests/` | Closed on 2026-12-23, kept to be read | Never |
 
-**A change has one text: its pull request.** What was done, how it was checked, what the review found
-and what was done about it, what fought back on the way. It is written once, there, and becomes the
-message of the commit on `main`, so `git log` keeps it. A plan or a review report on the way there is
-a working file in `.work/`, which git ignores.
+What a change did is in its pull request, which the root `CLAUDE.md` describes, and in `git log`.
 
 The distinction that matters: an **idea** is something we might want, an **investigation**
 is something the world imposes, an **ADR** is something we decided, and the **roadmap** is what we

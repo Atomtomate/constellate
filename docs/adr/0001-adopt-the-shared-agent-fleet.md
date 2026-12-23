@@ -74,10 +74,12 @@ decisions, a record that a cold agent can read, and the checks that keep both ho
   be briefed against it.*
 - **One text per change, and most of the copied scripts are gone.** *Revised 2026-12-23, on the
   owner's yes to it.* A change left a pull request, a review report and a handoff, and the scripts
-  checked that they agree. In more than 900 runs since September they found two broken links, one wrong
-  status, a few ADR numbers that do not exist and two pull requests without a report. Now the pull
-  request is the only text, `docs/where-things-stand.md` holds what is no change, and five small
-  scripts remain (`scripts/README.md`). The one review per pull request stays, and the build refuses
+  checked that they agree. The reviewer counted in the sessions' transcripts
+  on the PC what they had found since September: two broken links, one wrong status, a few ADR numbers
+  that do not exist and two pull requests without a report. Now the pull
+  request is the only text, `docs/where-things-stand.md` holds what is no change, and six small
+  scripts remain (`scripts/README.md`). `review_briefs.py` now says when the fleet's pointer trails,
+  which `open_work.py` did, and the pointer still moves with the next pull request, before its review. The one review per pull request stays, and the build refuses
   a ready one that does not say what was reviewed. The fleet's definitions still name handoffs,
   friction notes and digests; the overlay says what takes their place here. This was safe because
   nothing in the product reads the scripts, the old texts stay, and git holds what was removed. What

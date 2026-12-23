@@ -12,6 +12,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # A superseded pull-request run answers about a commit nobody waits on. Pushes to main
@@ -41,5 +45,7 @@ jobs:
       - name: The checks' own tests
         run: python -m unittest discover scripts/tests
 
-      - name: A ready pull request says what was reviewed
+      - name: A ready pull request says what was reviewed, and waits on nothing
         run: python scripts/check_pr.py
+        env:
+          GH_TOKEN: ${{ github.token }}
