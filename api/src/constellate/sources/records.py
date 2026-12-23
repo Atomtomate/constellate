@@ -56,7 +56,7 @@ def iter_batches(data: bytes, parse: Callable[[object], DraftEvent | str]) -> It
     """
     records = json.loads(data)
     if not isinstance(records, list):
-        raise ValueError("the file is not a JSON array")
+        raise RuntimeError("the file is not a JSON array")
     drafts: list[DraftEvent] = []
     dropped: dict[str, int] = {}
     rejected: Counter[str] = Counter()
