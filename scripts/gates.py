@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import git_cmd
+
 ROOT = Path(__file__).resolve().parent.parent
 VENV = ROOT / "api/.venv" / ("Scripts" if sys.platform == "win32" else "bin")
 
@@ -42,10 +44,7 @@ AREAS = {
 def changed(staged: bool) -> list[str]:
     """The paths of the commit being made, or of what the branch adds; all, without a main."""
     for what in [["--cached"]] if staged else [["origin/main...HEAD"], ["main...HEAD"]]:
-        done = subprocess.run(
-            ["git", "diff", "--name-only", *what],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-        )
+        done = git_cmd.run("diff", "--name-only", *what, cwd=ROOT)
         if not done.returncode:
             return done.stdout.splitlines()
     return [trigger for triggers, *_ in AREAS.values() for trigger in triggers]
@@ -74,7 +73,11 @@ def run(area: str, command: str) -> bool:
     else:
         tool = sys.executable if tool == "python" else shutil.which(tool) or tool
     env = {**os.environ, "PYTHONUTF8": "1"}
-    return not subprocess.run([tool, *rest], cwd=ROOT / folder, env=env).returncode
+    try:
+        return not subprocess.run([tool, *rest], cwd=ROOT / folder, env=env).returncode
+    except OSError:
+        print(f"  {tool} is not installed here, so the build runs it")
+        return True
 
 
 if __name__ == "__main__":

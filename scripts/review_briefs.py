@@ -9,14 +9,15 @@ of remedies is the owner's, of 2026-09-14. `--since` briefs a second pass over t
 """
 
 import argparse
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
+import git_cmd
+
 BRIEF = """\
-Review the branch `{branch}` (pull request #{pr}) of `Atomtomate/constellate`. Your definition says \
-what you look for; this brief says only where, and what is already known.
+Review the branch `{branch}` (pull request #{pr}) of `Atomtomate/constellate`. Your definition \
+says what you look for; this brief says only where, and what is already known.
 
 Where: the worktree `{worktree}`, on that branch at `{head}`. Read `{diff}`. {scope}Edit no file \
 but your report, and commit nothing.
@@ -44,14 +45,6 @@ what that section asks for, in at most ten lines.
 """
 
 
-def git(*args: str) -> str:
-    """What git answers in this worktree; its own message when it cannot."""
-    done = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
-    if done.returncode:
-        sys.exit(f"brief: git {args[0]}: {done.stderr.strip()}")
-    return done.stdout.strip()
-
-
 def census(numstat: str) -> str:
     """Files, lines in and lines out, by the kind of file they are in."""
     added, removed, files = Counter(), Counter(), 0
@@ -67,15 +60,19 @@ def census(numstat: str) -> str:
     return f"{files} file(s), +{added.total():,} / -{removed.total():,} lines ({kinds})"
 
 
-def hold_to_the_newest_fleet() -> None:
-    """Stop when the agents used here trail their repository; nothing else says so."""
-    if not Path(".claude/agents/.git").exists():
+def look_at_the_fleet() -> None:
+    """Stop without the agents, and say when they trail their repository; nothing else says so."""
+    fleet = Path(".claude/agents")
+    if not (fleet / ".git").exists():
         sys.exit("brief: .claude/agents is empty; `python infra/ready.py fleet` fills it")
-    git("-C", ".claude/agents", "fetch", "--quiet", "origin", "main")
-    behind = git("-C", ".claude/agents", "rev-list", "--count", "HEAD..origin/main")
-    if behind != "0":
-        sys.exit(f"brief: .claude/agents is {behind} commits behind. Move it first and commit: "
-                 "git -C .claude/agents checkout -q origin/main")
+    asked = git_cmd.run("fetch", "--quiet", "origin", "main", cwd=fleet)
+    behind = git_cmd.out("rev-list", "--count", "HEAD..origin/main", cwd=fleet)
+    if asked.returncode:
+        print(f"brief: is .claude/agents the newest? {asked.stderr.strip()}", file=sys.stderr)
+    elif behind != "0":
+        print(f"brief: .claude/agents is {behind} commits behind. Move it in this pull request, "
+              "before or after the review: git -C .claude/agents checkout -q origin/main",
+              file=sys.stderr)
 
 
 if __name__ == "__main__":
@@ -87,20 +84,20 @@ if __name__ == "__main__":
     parser.add_argument("--base", default="main", help="the branch the pull request goes into")
     parser.add_argument("--since", help="a second pass: the commit the first one read")
     args = parser.parse_args()
-    hold_to_the_newest_fleet()
-    git("fetch", "--quiet", "origin", args.base)
+    look_at_the_fleet()
+    git_cmd.out("fetch", "--quiet", "origin", args.base)
     span = f"{args.since or 'origin/' + args.base}...HEAD"
     print(BRIEF.format(
-        branch=git("branch", "--show-current"),
+        branch=git_cmd.out("branch", "--show-current"),
         pr=args.pr,
-        worktree=git("rev-parse", "--show-toplevel"),
+        worktree=git_cmd.out("rev-parse", "--show-toplevel"),
         report="review-of-the-fixes.md" if args.since else "review.md",
-        head=git("rev-parse", "--short=12", "HEAD"),
+        head=git_cmd.out("rev-parse", "--short=12", "HEAD"),
         diff=f"git diff {span}",
         scope="This is a second pass: these are the fixes made since the first, and whether one "
         "undid a finding is part of it. " if args.since else "",
         what=args.what.read_text("utf-8").strip(),
-        census=census(git("diff", "--numstat", span)),
-        known=args.known.read_text("utf-8").strip() if args.known else "Nothing. No size estimate and no "
-        "test budget was given.",
+        census=census(git_cmd.out("diff", "--numstat", span)),
+        known=args.known.read_text("utf-8").strip() if args.known
+        else "Nothing. No size estimate and no test budget was given.",
     ))

@@ -2,7 +2,6 @@
 
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,11 +13,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_docs  # noqa: E402
 import check_pr  # noqa: E402
 import gates  # noqa: E402
+import git_cmd  # noqa: E402
 import remove_worktree  # noqa: E402
 
 GOOD = {
     "docs/08-open-questions.md": "### Q-A — Open\nQ-A again, in a sentence\n**Q-B — Answered**\n",
-    "docs/adr/README.md": "## Accepted\n| [0001](0001-a.md) | A |\n## Parked\n| [0010](0010-b.md) |\n",
+    "docs/adr/README.md": "## Accepted\n| [0001](0001-a.md) | A |\n## Parked\n"
+    "| [0010](0010-b.md) |\n",
     "docs/adr/0000-template.md": "# ADR-0000\n- **Status:** Proposed | Accepted\n",
     "docs/adr/0001-a.md": "# One\n- **Status:** Accepted\n",
     "docs/adr/0010-b.md": "# Ten\n- **Status:** Parked\n",
@@ -42,6 +43,8 @@ class Documents(unittest.TestCase):
     def test_each_fault_is_named(self):
         for fault, said in {
             "[x](gone.md)": "no such file: gone.md",
+            '[x](gone.md "A title")': "no such file: gone.md",
+            "![x](gone.png)": "no such file: gone.png",
             "[x](#gone)": "no such heading: #gone",
             "[x](docs/adr/0001-a.md#gone)": "no such heading",
             "ADR-0002": "ADR-0002 does not exist",
@@ -52,20 +55,20 @@ class Documents(unittest.TestCase):
     def test_an_adr_under_another_status_or_not_listed_is_named(self):
         other = {"docs/adr/README.md": GOOD["docs/adr/README.md"].replace("Accepted", "Proposed")}
         self.assertIn("ADR-0001 is Accepted", "".join(self.problems(**other)))
-        self.assertIn("listed: None", "".join(self.problems(**{"docs/adr/README.md": "## Parked\n"})))
+        none = {"docs/adr/README.md": "## Parked\n"}
+        self.assertIn("listed: None", "".join(self.problems(**none)))
 
     def test_a_letter_spent_twice_is_named(self):
         twice = {"docs/08-open-questions.md": "### Q-A — New\n\n**Q-A — Old**\n"}
         self.assertIn("Q-A is there twice", "".join(self.problems(**twice)))
 
     def test_a_link_into_the_fleet_counts_once_the_fleet_is_there(self):
-        self.assertIn("no such heading", "".join(self.problems(**{".claude/agents/CLAUDE.md": "# F\n"})))
+        there = {".claude/agents/CLAUDE.md": "# F\n"}
+        self.assertIn("no such heading", "".join(self.problems(**there)))
 
 
 def git(*args):
-    who = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.fsmonitor=false"]
-    done = subprocess.run(["git", *who, *args], capture_output=True, text=True, check=True)
-    return done.stdout.strip()
+    return git_cmd.out("-c", "user.name=t", "-c", "user.email=t@t", *args)
 
 
 def commit(name):
@@ -86,8 +89,6 @@ class PullRequest(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.addClassCleanup(os.chdir, os.getcwd())
         os.chdir(tmp.name)
-        for name in [n for n in os.environ if n.startswith("GIT_")]:
-            cls.addClassCleanup(os.environ.__setitem__, name, os.environ.pop(name))
         git("init", "-qb", "main")
         commit("start.py")
         git("switch", "-qc", "work")
@@ -99,6 +100,9 @@ class PullRequest(unittest.TestCase):
         git("merge", "-q", "--no-edit", "main")
         cls.merged = git("rev-parse", "HEAD")
         cls.fixed = commit("mine.py")
+        git("switch", "-qc", "pointer", cls.read)
+        git("update-index", "--add", "--cacheinfo", f"160000,{cls.read},.claude/agents")
+        git("commit", "-qm", "the fleet's pointer")
         git("switch", "-qc", "back", cls.read)
         commit("other.py")
         cls.both = commit("mine.py")
@@ -110,12 +114,15 @@ class PullRequest(unittest.TestCase):
         git("merge", "-q", "product")
         git("switch", "-qc", "gate")
         commit("scripts/check.py")
+        git("switch", "-qc", "accent", "main")
+        commit("api/müller.json")
         git("switch", "-qc", "moved", "main")
         git("mv", "api/x.py", "x.py")
         git("commit", "-qm", "moved")
 
     def why(self, text, head=None, heading="## Review"):
-        body = f"# A review of things\r\n\n{heading}\n\n{text}\n\n## Next\nReviewed at `{self.fixed}`\n"
+        after = f"## Next\nReviewed at `{self.fixed}`\n"
+        body = f"# A review of things\r\n\n{heading}\n\n{text}\n\n{after}"
         return check_pr.problem(body, "main", head or self.merged)
 
     def test_a_review_counts_until_the_branchs_own_code_changes(self):
@@ -126,13 +133,22 @@ class PullRequest(unittest.TestCase):
         self.assertIn("mine.py", self.why(text, self.fixed))
         for between in ("", "\n### 1. A finding\n", "\n#23 is this.\n", "\n```\n# a\n```\n"):
             with self.subTest(between):
-                self.assertIsNone(self.why(f"{text}{between}\nFolded at `{self.fixed}`.", self.fixed))
+                fold = f"{between}\nFolded at `{self.fixed}`."
+                self.assertIsNone(self.why(text + fold, self.fixed))
+        for said in (", folded at", " and folded at", ". All\nfolded at", ". Fixes: folded at"):
+            with self.subTest(said):
+                self.assertIsNone(self.why(f"{text[:-1]}{said} `{self.fixed}`.", self.fixed))
+
+    def test_the_fleets_pointer_may_move_after_the_review(self):
+        self.assertIsNone(self.why(f"Reviewed at `{self.read}`.", "pointer"))
 
     def test_words_against_it_and_a_file_set_back_are_seen(self):
         text = f"Reviewed at `{self.read}`. The fixes are not {{}} at `{self.fixed}` yet."
         self.assertIn("mine.py", self.why(text.format("reviewed"), self.fixed))
         self.assertIn("mine.py", self.why(text.format("folded"), self.fixed))
-        self.assertIn("mine.py", self.why(f"{text}\nNot yet folded at `{self.fixed}`.", self.fixed))
+        for said in ("Not yet folded at", "They are not yet\nfolded at", "Will be folded at"):
+            with self.subTest(said):
+                self.assertIn("mine.py", self.why(f"{text}\n{said} `{self.fixed}`.", self.fixed))
         self.assertIn("other.py", self.why(f"Reviewed at `{self.both}`.", "back"))
 
     def test_a_reason_for_no_review_counts_only_alone_and_when_it_is_one(self):
@@ -148,9 +164,12 @@ class PullRequest(unittest.TestCase):
         self.assertIn("mine.py", self.why(stale, self.fixed))
         self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
         self.assertIn("scripts/check.py", self.why("Not run: small.", "gate"))
+        self.assertIn("api/müller.json", self.why("Not run: a fixture.", "accent"))
+        self.assertIn("still to come: 'not needed", self.why("Not run: not needed, a typo."))
 
     def test_a_commit_of_another_branch_or_no_section_is_refused(self):
-        self.assertIn("no commit of this", self.why(f"Reviewed at `{git('rev-parse', 'product')}`."))
+        other = git("rev-parse", "product")
+        self.assertIn("no commit of this", self.why(f"Reviewed at `{other}`."))
         self.assertIn("nothing under", check_pr.problem("", "main", self.merged))
 
     def test_one_that_waits_or_goes_elsewhere_is_refused(self):
@@ -176,41 +195,38 @@ class Worktree(unittest.TestCase):
         # Left before it is deleted: Windows deletes no folder that somebody stands in.
         self.addCleanup(folder.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
-        with mock.patch.dict(os.environ):
-            for name in [n for n in os.environ if n.startswith("GIT_")]:
-                del os.environ[name]
-            os.chdir(tmp)
-            git("init", "-qb", "main", "fleet")
-            os.chdir("fleet")
-            commit("agent.md")
-            os.chdir(tmp)
-            git("init", "-qb", "main", "tree")
-            os.chdir("tree")
-            Path(".gitignore").write_text(".env\nnode_modules/\n", encoding="utf-8")
-            commit(".gitignore")
-            git("-c", "protocol.file.allow=always", "clone", "-q", "../fleet", ".claude/agents")
-            Path(".git/info/exclude").write_text(".claude/\n", encoding="utf-8")
-            Path("node_modules").mkdir()
-            Path("node_modules/a").touch()
-            held = remove_worktree.held
-            self.assertIn(".claude", held("."))
-            remove_worktree.MADE_AGAIN.add(".claude")
-            self.addCleanup(remove_worktree.MADE_AGAIN.discard, ".claude")
-            self.assertIsNone(held("."))
-            for name in (".env", "new.txt"):
-                Path(name).touch()
-                self.assertIn(name, held("."))
-                os.remove(name)
-            git("checkout", "-q", "--detach")
-            commit("alone.py")
-            self.assertIn("on no branch", held("."))
-            git("checkout", "-q", "main")
-            os.chdir(".claude/agents")
-            commit("agent.md")
-            os.chdir(Path(tmp, "tree"))
-            self.assertIn("not pushed", held("."))
-            git("-C", ".claude/agents", "reset", "-q", "--hard", "origin/main")
-            self.assertIn("not pushed", held("."))
+        os.chdir(tmp)
+        git("init", "-qb", "main", "fleet")
+        os.chdir("fleet")
+        commit("agent.md")
+        os.chdir(tmp)
+        git("init", "-qb", "main", "tree")
+        os.chdir("tree")
+        Path(".gitignore").write_text(".env\nnode_modules/\n", encoding="utf-8")
+        commit(".gitignore")
+        git("-c", "protocol.file.allow=always", "clone", "-q", "../fleet", ".claude/agents")
+        Path(".git/info/exclude").write_text(".claude/\n", encoding="utf-8")
+        Path("node_modules").mkdir()
+        Path("node_modules/a").touch()
+        held = remove_worktree.held
+        self.assertIn(".claude", held("."))
+        remove_worktree.MADE_AGAIN.add(".claude")
+        self.addCleanup(remove_worktree.MADE_AGAIN.discard, ".claude")
+        self.assertIsNone(held("."))
+        for name in (".env", "new.txt"):
+            Path(name).touch()
+            self.assertIn(name, held("."))
+            os.remove(name)
+        git("checkout", "-q", "--detach")
+        commit("alone.py")
+        self.assertIn("on no branch", held("."))
+        git("checkout", "-q", "main")
+        os.chdir(".claude/agents")
+        commit("agent.md")
+        os.chdir(Path(tmp, "tree"))
+        self.assertIn("not pushed", held("."))
+        git("-C", ".claude/agents", "reset", "-q", "--hard", "origin/main")
+        self.assertIn("not pushed", held("."))
 
 
 class Gates(unittest.TestCase):
@@ -231,6 +247,16 @@ class Gates(unittest.TestCase):
                 self.assertEqual(paths, set() if area == "record" else set(triggers))
                 for _, command in checks:
                     self.assertRegex(text, rf"(?m)^\s*(- )?run: {re.escape(command)}$")
+
+    def test_the_build_asks_a_ready_pull_request_about_its_review(self):
+        text = (ROOT / ".github/workflows/record.yml").read_text("utf-8")
+        for part in ("edited, ready_for_review]", "fetch-depth: 0", "python scripts/check_pr.py"):
+            self.assertIn(part, text)
+
+    def test_only_one_script_starts_git(self):
+        for file in (ROOT / "scripts").glob("*.py"):
+            if file.name != "git_cmd.py":
+                self.assertNotIn('["git"', file.read_text("utf-8"), file.name)
 
 
 if __name__ == "__main__":

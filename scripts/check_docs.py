@@ -5,12 +5,13 @@ Standard library only: it runs in a hook, on any Python, before anything is inst
 """
 
 import re
-import subprocess
 import sys
 from pathlib import Path
 
+import git_cmd
+
 ROOT = Path(__file__).resolve().parent.parent
-LINK = re.compile(r"(?<!!)\[[^\]]*\]\(<?([^)>\s]+)>?\)")
+LINK = re.compile(r"\[[^\]]*\]\(<?([^)>\s]+)>?(?:\s+[\"'][^)]*)?\)")
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
 FLEET = ".claude/agents"
 
@@ -83,11 +84,8 @@ def check(root: Path, files: list[Path]) -> list[str]:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    found = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
-    )
-    files = [ROOT / name for name in found.stdout.splitlines() if (ROOT / name).is_file()]
+    found = git_cmd.out("ls-files", "--cached", "--others", "--exclude-standard", "*.md", cwd=ROOT)
+    files = [ROOT / name for name in found.splitlines() if (ROOT / name).is_file()]
     problems = check(ROOT, files)
     print("\n".join(problems) or "documents: every link, heading and ADR exists")
     sys.exit(bool(problems))
