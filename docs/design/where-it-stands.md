@@ -25,6 +25,7 @@ What the owner said, paraphrased.
   will shift.
 - The other forms of round 6, the orbits and the map, stay available for topics they suit, such as
   topics with recurring sessions.
+- The doors of round 6 may be the way to list any number of topics on the start page.
 - No general framework for now. Shared code and data may well come later.
 - A section goes very deep, and a sub-topic can hold a huge amount of custom content. The measure
   is two of the owner's other projects: their board game tracker, and a site built for a single
