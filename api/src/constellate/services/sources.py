@@ -4,15 +4,14 @@ A service calls the interface; an entry point hands it the concrete adapter. The
 structural protocol means neither layer imports the other: ``sources/`` does not
 subclass anything from ``services/``, and ``services/`` imports no concrete adapter.
 
-``CatalogueAdapter``, the second protocol (``docs/03-architecture.md``), is not declared
-here yet: it yields catalogue facts for the cache, not drafts, and the shape of a fact is
-settled with its first adapter, ``youtube-data-api``, in the enrichment lane.
+``CatalogueAdapter`` is the second protocol (``docs/03-architecture.md``): it yields catalogue
+facts for the cache, not drafts.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Protocol
 
-from constellate.domain.draft import Batch
+from constellate.domain.draft import Batch, Catalogue
 
 
 class SourceAdapter(Protocol):
@@ -36,3 +35,34 @@ class SourceAdapter(Protocol):
         from it. The adapter does HTTP or file parsing and never touches the database.
         """
         ...
+
+
+class CatalogueAdapter(Protocol):
+    """What an adapter of a catalogue-only source must look like; its facts reach the cache only."""
+
+    key: str
+    """The source row's key, such as ``youtube-data-api``."""
+
+    service: str
+    """The service whose items it knows."""
+
+    namespace: str
+    """The item-ref namespace it can be asked about, such as ``youtube:video``."""
+
+    def lookup(self, values: Sequence[str]) -> Iterator[Mapping[str, Catalogue | None]]:
+        """Yield one mapping per request, together holding every value once.
+
+        None is the catalogue's answer that it does not know the value; a request that got no
+        answer raises instead, worded as ``SourceAdapter.fetch`` asks.
+        """
+        ...
+
+
+def shown_error(error: Exception) -> RuntimeError:
+    """Return an error in words safe to store and log, as ``SourceAdapter.fetch`` sets out.
+
+    A new exception, because the log also prints the text of whatever an old one was raised
+    from. It keeps the traceback, so the log still says which line failed.
+    """
+    text = str(error) if type(error) is RuntimeError else f"{type(error).__name__} (text withheld)"
+    return RuntimeError(text).with_traceback(error.__traceback__)

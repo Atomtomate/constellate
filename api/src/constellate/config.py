@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # the whole log, so a heading and a bucket agree. A typo stops the process at start.
     timezone: str = "UTC"
 
+    # The owner's key for YouTube's Data API. Unset, `python -m constellate.enrich` asks nothing.
+    youtube_api_key: SecretStr | None = None
+
     @field_validator("timezone")
     @classmethod
     def _known_zone(cls, name: str) -> str:
