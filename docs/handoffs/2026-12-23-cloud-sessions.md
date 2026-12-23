@@ -1,6 +1,6 @@
 # Build sessions can run on cloud machines
 **Summary:** When a session starts on a cloud machine of Claude Code, `infra/cloud_start.py` makes the checkout ready and says what differs from the PC; on the PC it does nothing.
-**State:** Open — the PR is finished and waits for the owner, because it changes `.claude/settings.json` and two `CLAUDE.md` files.
+**State:** Open — merged on 2026-12-23 with the owner's yes (#63); the checks that ask GitHub do not run in the cloud yet.
 
 ## What was done
 
@@ -28,6 +28,10 @@ has to be installed before Claude starts.
 
 ## What remains open
 
-- The first build session in the cloud shows whether the new start hook fires there and whether its
-  note is enough to get from the start to a draft pull request with a review pass.
+- The new start hook fires in a build session *(seen 2026-12-23)*. Whether its note is enough to get
+  from the start to a pull request with a review pass is not seen yet. Attaching the fleet asks the
+  owner for permission, once in each session.
+- `check_prs.py --fetch`, the lists and the boards go through `gh pr`, `gh issue` and `gh project`,
+  which a cloud session is refused. They have to move to `gh api` or into GitHub Actions; until then
+  nobody runs them while the PC is off.
 - Whether hooks still run when a session with the fleet attached is taken up again on a new machine.
