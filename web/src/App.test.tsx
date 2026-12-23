@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -8,12 +8,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { queryKeys } from "./api/queryKeys";
 import type { components } from "./api/schema";
 import { App } from "./App";
+import { createQueryClient } from "./queryClient";
 
 // Only the wire is scripted: the routes, the guard and the hooks are the real ones, so
 // unplugging any of them fails here. `reply` answers a path with data, "401" or "down".
 const { wire } = vi.hoisted(() => ({
   wire: {
     me: "",
+    logout: "",
     reply: (_path: string, _query: Record<string, unknown>): unknown => "",
     calls: [] as { path: string; query: Record<string, unknown> }[],
   },
@@ -34,6 +36,7 @@ vi.mock("./api/client", () => {
         return answer(wire.reply(path, query));
       },
       POST: async (path: string) => {
+        if (path === "/auth/logout" && wire.logout === "down") throw new TypeError("Failed to fetch");
         wire.me = path === "/auth/login" ? "ok" : "401";
         return { response: new Response(null, { status: 204 }) };
       },
@@ -48,14 +51,15 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", reply: () => page([]), calls: [] });
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  Object.assign(wire, { me: "ok", logout: "ok", reply: () => page([]), calls: [] });
+  queryClient = createQueryClient();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  onlineManager.setOnline(true);
   act(() => root.unmount());
   host.remove();
 });
@@ -192,6 +196,36 @@ it("keeps the screen through a failed re-check, and ends the session on a screen
   await act(() => queryClient.invalidateQueries({ queryKey: ["timeline"] }));
   await shows("Password");
   expect(form()).toBe(1);
+});
+
+it("says at once that signing out failed while offline, and can be asked again", async () => {
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  onlineManager.setOnline(false);
+  wire.logout = "down";
+  await clickByText("Sign out");
+  await shows("Could not reach the server");
+  const button = [...host.querySelectorAll("button")].find((b) => b.textContent === "Sign out")!;
+  expect(button.disabled).toBe(false);
+
+  onlineManager.setOnline(true);
+  wire.logout = "ok";
+  await clickByText("Retry");
+  await shows("Password");
+});
+
+it("says that a screen failed to load while offline, and loads it on reconnecting", async () => {
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  onlineManager.setOnline(false);
+  wire.reply = () => "down";
+  act(() => host.querySelector<HTMLElement>('a[href="/totals"]')!.click());
+  await shows("Could not reach the server");
+
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  act(() => onlineManager.setOnline(true));
+  await shows("No plays in this range");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(0);
 });
 
 it("pages by the cursor, keeps its rows when a page fails, and heads a day once", async () => {

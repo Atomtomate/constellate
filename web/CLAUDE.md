@@ -28,8 +28,8 @@ through `unwrapNoContent`, so a screen's error state has the envelope's `code` t
 `api/` does not reach into `hooks/`, `routes/` or `components/`. `api/client` is imported only by
 `hooks/` and `api/`, and a `queryFn` is declared only there: a route that calls the client directly
 names a cache key no hook can invalidate — which is why the timeline reaches `GET /events` through
-`hooks/useTimeline.ts`. A route module exports only its entry component. The shell — `main.tsx` and
-`App.tsx` — routes, and imports `routes/` only; a screen is a route module, so M1's screens are
+`hooks/useTimeline.ts`. A route module exports only its entry component. The shell — `main.tsx`,
+`App.tsx` and `queryClient.ts`, the cache's defaults — routes, and imports `routes/` only; a screen is a route module, so M1's screens are
 files under `routes/`, not components in the shell. `lib/` is the pure section (formatting, URL
 filters, day grouping): it imports nothing from `hooks/`, `routes/` or `components/`, types
 included, and never `api/client`; its types come from `api/schema`.
