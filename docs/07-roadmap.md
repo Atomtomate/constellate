@@ -2,12 +2,14 @@
 
 > **Exploratory plan.** Ordering is the useful part; nothing here has an estimate yet.
 
-*Last updated: 2026-12-16*
+*Last updated: 2026-12-23*
 
-Ordered by dependency, not by date. Written on the day the repository was created and
-reordered the same day, when the owner named the tracker as the first priority; the calendar
-was inserted as M3 on 2026-10-06, at the owner's direction. The GitHub milestones mirror the
-headings here, and `scripts/check_board.py` says when they do not.
+Ordered by dependency, not by date. Written on the day the repository was created and reordered the
+same day, when the owner named the tracker as the first priority; the calendar was inserted as M3
+on 2026-10-06, at the owner's direction. On 2026-12-23 the owner put the collection first and
+turned recording down ([00](00-vision-and-scope.md)), so M1 ends with the import of the history
+files. The GitHub milestones mirror the headings here, and `scripts/check_board.py` says when they
+do not.
 
 ---
 
@@ -38,23 +40,16 @@ can be briefed against an ownership map.
 
 ## M1 — The tracker
 
-The owner's first priority: what was listened to and watched, when, and for how long.
+What the history files of Spotify and YouTube say was listened to and watched, in one store, for
+the owner to choose from.
 
 - **The scaffold**, first: `api/` and `web/` laid out along the overlay's ownership map, the
   layering check, and the gate areas with their workflows — no product endpoint and no table
   yet (ADR-0002) — **done** *(2026-10-11, PR #9)*.
-- Spotify listening history into the store, each play with track, artist, album, start time
-  and duration: the extended streaming-history export as the backfill and the record;
-  Last.fm's scrobbles as the live tail, with no Spotify app; the Web API playback poller as an
-  optional source on top, for measured listened time. The log never depends on the poller.
-  *(2026-12-16: the export importer is built, PR #46, and proven on invented fixtures only; the
-  owner's real export is pending, #15. Last.fm and the poller are not built, #12 and #13.)*
-- YouTube watch history into the store, each watch with video, channel, start time and
-  duration: Takeout as the backfill; the Data Portability API for daily capture, or scheduled
-  Takeout if its spike fails; lengths from the Data API's `videos.list`, held as a cache.
-  *(2026-12-16: the Takeout importer is built, PR #51, and proven on invented fixtures only; the
-  owner's real Takeout is pending, #16. Daily capture waits on its spike, #11; lengths are not
-  fetched yet.)*
+- Spotify's extended streaming history, imported from its file. *(Built, PR #46, and corrected in
+  #60, which is open; the owner's real file is expected around 2027-01-22, #15.)*
+- YouTube's watch history, imported from Google Takeout's file. *(Built, PRs #51 and #58; the
+  owner's first real file was imported into a trial copy in December 2026, #16.)*
 - A timeline of both, and totals by day, week and month, and by artist, channel, track and
   video — **done** *(2026-12-16, PRs #43 and #47; seen with invented plays only)*.
 - The whole log exported, in a plain format, at any time (00's success criterion): the copy kept
@@ -64,22 +59,23 @@ The owner's first priority: what was listened to and watched, when, and for how 
   **done** *(2026-12-16, PR #48)*.
 - Private, single user; the owner signs in — **done** *(2026-12-16, PRs #41 and #44)*.
 
-**Not in M1**, at the owner's word of 2026-11-03 (`02-domain-model.md` §8; issue #29): the YouTube
-Music split and private-session filtering, which ship after it as columns promoted from `raw`.
-M1's totals count private-session plays and do not split YouTube Music.
+**Dropped on 2026-12-23:** every live source. The Last.fm scrobbles (#12), the Spotify poller (#13,
+#14), YouTube's daily capture (#11), and the totals split that waited behind them (#29).
 
-**Done when:** a week of real listening and watching is in the log with nothing typed, and
-the totals match what the owner remembers.
+**Done when:** both files are imported, and a favourite of years ago can be found in them.
 
 ---
 
 ## M2 — The collection
 
-The atlas begins: the things the owner rates, on top of the log.
+**The product, and next.** What the owner chooses, with what they want to say about it.
 
-- Mark an item a favourite, rate it, note it, give it themes; the item is the same one the
-  log already knows.
-- Websites as a source: capture a site or a page with creator and themes.
+What they want to add first, what they write down about an entry and how they add one is being
+asked; the bullets below are what was planned before and change with the answers.
+
+- Add a video, a song, a creator or a site: pick it from the imported history, or bring it in from
+  outside, from the phone too. An entry needs no play: `02-domain-model.md` §5 has room for it.
+- Describe it: a rating, a note, themes. Creator and link come with it.
 - Browse and search by theme, creator, source, time and rating.
 
 **Done when:** the owner's existing favourites are in, and a new one goes in from a phone in
@@ -123,18 +119,15 @@ The two questions the atlas exists for.
 ## M5 — The apps
 
 What "a system of apps" means is Q-F; this milestone is a placeholder for its answer.
-Nothing here is designed until M1 has proved the model.
+Nothing here is designed until M2 is in use.
 
 ---
 
 ## Sequencing rules
 
-1. **The log before the atlas.** A favourite is a flag on an item the log knows; building
-   the atlas first would build the item model twice.
-2. **Sources are adapters.** Every source produces the same event and the same item; the
-   first source decides nothing the second cannot use.
-3. **Backfill before live capture.** The export the owner can request today holds years;
-   the poller holds what happens from the day it runs. The first shows whether the model
-   holds before the second is built.
-4. **Ship M1 before starting M2.** A half-finished log plus a half-finished collection is
-   how a project like this dies.
+1. **The collection before anything that reads it.** The calendar and the constellations are made
+   of its entries.
+2. **Ask before planning in full.** One question about the goal, then the plan. The companion app
+   was planned the other way round.
+3. **Sources are adapters.** Every source produces the same item; the first source decides nothing
+   the second cannot use.

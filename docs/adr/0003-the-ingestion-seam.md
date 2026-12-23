@@ -5,6 +5,7 @@
 - **Accepted:** 2026-09-23, by the owner, over a last-writer-wins upsert
 - **Amended:** 2026-09-23, confirmed by the owner the same day (Consequences)
 - **Revised:** 2026-11-03, on the owner's answers of 2026-10-19 and 2026-11-03 (Consequences)
+- **Revised:** 2026-12-23, on the owner's answer of the same day (Consequences)
 
 ## Context
 
@@ -167,6 +168,14 @@ revision makes three changes.
 
 The first and third add to the decision's sentence without changing what it says of the four
 columns. The second narrows its "verbatim" by one field.
+
+*Revised 2026-12-23, on the owner's answer that nothing records what they play and that the
+services' history files stay only to choose from (`docs/08-open-questions.md`, Q-D).* The seam
+keeps two sources, both files: Spotify's extended history and Google Takeout. What this ADR and its
+amendment say of Last.fm, the poller, the daily capture and the extension, the deletion of live
+records when an export arrives among it, has nothing left to apply to. This is safe because no live
+source was ever built into `main` and no live record was ever stored. The decision's sentence
+stands, and is what a later source would have to follow.
 
 **What is expensive to reverse.**
 
