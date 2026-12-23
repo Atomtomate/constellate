@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from constellate.models import IngestRun, RunOutcome, Source
@@ -29,6 +29,21 @@ def get_or_create_source(s: Session, *, owner_id: uuid.UUID, key: str, service: 
 def get_source(s: Session, key: str) -> Source:
     """Return the source with this key; it is an error to ask for one that never ran."""
     return s.scalars(select(Source).where(Source.key == key)).one()
+
+
+def find_source(s: Session, key: str) -> Source | None:
+    """Return the source with this key, or None if it never ran; it creates nothing."""
+    return s.scalar(select(Source).where(Source.key == key))
+
+
+def delete_source(s: Session, source: Source) -> None:
+    """Delete a source with its runs.
+
+    Its observations and cache rows must be gone first: their foreign keys refuse otherwise.
+    """
+    s.execute(delete(IngestRun).where(IngestRun.source_id == source.id))
+    s.delete(source)
+    s.flush()
 
 
 def set_cursor(s: Session, source: Source, cursor: dict[str, Any] | None) -> None:

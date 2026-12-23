@@ -1,8 +1,12 @@
 import datetime as dt
 
-from constellate.models import RunOutcome
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from constellate.models import IngestRun, RunOutcome, Source
 from constellate.repos import sources
-from factories import OWNER, T0, make_run, make_source
+from factories import OWNER, T0, make_observation, make_run, make_source
 
 
 def test_get_or_create_source_creates_once_and_stamps_the_owner(session):
@@ -95,3 +99,25 @@ def test_source_statuses_give_recent_runs_newest_first_and_a_last_success_beyond
     assert (with_runs.source.key, without.source.key) == ("busy", "idle")
     assert without.last_success_at is None
     assert len(without.recent_runs) == 1
+
+
+def test_find_source_is_none_for_an_unknown_key(session):
+    make_source(session, key="known")
+    assert sources.find_source(session, "known").key == "known"
+    assert sources.find_source(session, "unknown") is None
+
+
+def test_delete_source_takes_its_runs_with_it(session):
+    source = make_source(session)
+    make_run(session, source_id=source.id)
+    other = make_run(session)
+    sources.delete_source(session, source)
+    assert session.scalars(select(IngestRun.id)).all() == [other.id]
+    assert session.get(Source, source.id) is None
+
+
+def test_delete_source_is_refused_while_an_observation_is_left(session):
+    source = make_source(session)
+    make_observation(session, source_id=source.id)
+    with pytest.raises(IntegrityError):
+        sources.delete_source(session, source)

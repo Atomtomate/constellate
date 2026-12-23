@@ -111,3 +111,28 @@ def test_count_observations_in_span_includes_both_bounds_of_the_named_sources_on
         make_observation(session, source_id=source.id, started_at=started_at)
 
     assert observations.count_observations_in_span(session, source_keys=["live"], lo=lo, hi=hi) == 2
+
+
+def test_source_bytes_counts_only_its_source_and_is_zero_for_none(session):
+    mine = make_source(session)
+    make_observation(session, source_id=mine.id, record_key="abc", raw={})
+    make_observation(session, record_key="other-source", raw={"big": "x" * 100})
+    assert observations.source_bytes(session, mine.id) > 3
+    assert observations.source_bytes(session, mine.id) < 20
+    assert observations.source_bytes(session, make_source(session).id) == 0
+
+
+def test_source_bytes_counts_bytes_not_characters(session):
+    source = make_source(session)
+    make_observation(session, source_id=source.id, record_key="é" * 10, raw={})
+    assert observations.source_bytes(session, source.id) >= 20
+
+
+def test_delete_source_observations_says_what_each_was_of_and_spares_other_sources(session):
+    mine, ref = make_source(session), make_ref(session)
+    named = make_observation(session, source_id=mine.id, item_ref_id=ref.id)
+    unnamed = make_observation(session, source_id=mine.id)
+    kept = make_observation(session, item_ref_id=ref.id)
+    gone = {(named.event_id, ref.item_id), (unnamed.event_id, None)}
+    assert set(observations.delete_source_observations(session, mine.id)) == gone
+    assert session.scalars(select(Observation.id)).all() == [kept.id]

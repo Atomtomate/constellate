@@ -59,6 +59,14 @@ def add_ref(s: Session, item_id: uuid.UUID, namespace: str, value: str) -> ItemR
     return ref
 
 
+def delete_refs_in(s: Session, namespace: str) -> None:
+    """Delete every item ref of one namespace, and the cache rows on them; the items stay.
+
+    The caller deletes the observations naming these refs first: the foreign key refuses otherwise.
+    """
+    s.execute(delete(ItemRef).where(ItemRef.namespace == namespace))
+
+
 def find_creator_by_ref(s: Session, namespace: str, value: str) -> Creator | None:
     """Return the creator a source named, or None if no creator has that ref yet."""
     return s.scalar(

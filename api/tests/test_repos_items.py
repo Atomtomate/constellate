@@ -1,4 +1,6 @@
+import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from constellate.domain.vocab import CreatorKind, CreatorRole, ItemKind
 from constellate.models import Creator, CreatorRef, Item, ItemCreator, ItemRef, Source
@@ -203,3 +205,17 @@ def test_prune_item_refuses_while_an_observation_names_one_of_its_refs(session):
     make_observation(session, item_ref_id=ref.id)
     assert items.prune_item(session, ref.item_id) is False
     assert session.get(Item, ref.item_id) is not None
+
+
+def test_delete_refs_in_removes_only_that_namespace(session):
+    make_ref(session, namespace="lastfm:track")
+    kept = make_ref(session, namespace="spotify:track")
+    items.delete_refs_in(session, "lastfm:track")
+    assert session.scalars(select(ItemRef.id)).all() == [kept.id]
+
+
+def test_delete_refs_in_is_refused_while_an_observation_names_a_ref(session):
+    ref = make_ref(session, namespace="lastfm:track")
+    make_observation(session, item_ref_id=ref.id)
+    with pytest.raises(IntegrityError):
+        items.delete_refs_in(session, "lastfm:track")
