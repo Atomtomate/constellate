@@ -48,6 +48,21 @@ same list, row for row, on every input tried); one table of entries instead of t
 items and creators, with the first step on it; one database file; and the first step as pages from
 the API, without a separate website.
 
+`kinds-both-ways` goes on `leaner/5`: kinds that ask for their own details, once as pages from the
+API and once in React, on one backend. Evidence for the open questions Q-I and Q-J, not a base to build on: 20
+of 110 API tests fail, because they expect the older entry, and there is no migration. The generated
+contract and types are left out; make them with `api/scripts/export_openapi.py` and
+`npm run generate:api-types`. `scripts/kinds/` holds the walks at a phone's width, with paths of the
+machine they ran on. Known faults: a form from an old state overwrites newer words, what was typed under
+one kind is dropped when another is chosen before saving, `#` and `?flag` are cut from web addresses,
+the kinds page shows no error, and the list stops at 200.
+
+| Question | Script | Result |
+|---|---|---|
+| Is a text lost when saving fails? | `kinds/lose.js` | In plain pages yes, offline and signed out; not with the 17 lines of `save.js`, and not in React |
+| Do rename, take away, put back and another kind keep what was written? | `kinds/probe.py` | Yes, with one row per value |
+| Can one entry have details of its own? | `kinds/own.py`, `kinds/own.sql` | Yes, on SQLite and Postgres 17 |
+
 ## What was measured
 
 Run on one PC with other work going on, so times are rough.

@@ -1,0 +1,2075 @@
+diff --git a/api/src/constellate/api/pages/_nav.html b/api/src/constellate/api/pages/_nav.html
+index cddcf9f..c787e8b 100644
+--- a/api/src/constellate/api/pages/_nav.html
++++ b/api/src/constellate/api/pages/_nav.html
+@@ -1,4 +1,3 @@
+ <nav>
+-  <a href="/">Collection</a> <a href="/choose">Choose</a> <a href="/add">Add</a>
+-  <form method="post" action="/sign-out"><button>Sign out</button></form>
++  <b>Constellate</b> <a href="/">Collection</a> <a href="/ask">Kinds</a> <a href="/add">Add</a>
+ </nav>
+diff --git a/api/src/constellate/api/pages/base.html b/api/src/constellate/api/pages/base.html
+index 25bcc60..b2c00e9 100644
+--- a/api/src/constellate/api/pages/base.html
++++ b/api/src/constellate/api/pages/base.html
+@@ -4,17 +4,8 @@
+     <meta charset="utf-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
++    <link rel="stylesheet" href="/site.css" />
+     <title>Constellate</title>
+-    <style>
+-      :root { color-scheme: light dark; font: 1rem/1.5 system-ui; }
+-      body { margin: 0 auto; max-width: 40rem; padding: 0.75rem; }
+-      nav, form.search { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
+-      input, textarea, button, select { font: inherit; padding: 0.6rem; box-sizing: border-box; }
+-      form.entry { display: grid; gap: 0.5rem; }
+-      form.entry :is(input, textarea) { width: 100%; }
+-      li { padding: 0.6rem 0; border-top: 1px solid #8884; list-style: none; }
+-      ul { padding: 0; } p { margin: 0.25rem 0; white-space: pre-line; } small { opacity: 0.7; }
+-    </style>
+   </head>
+   <body>
+     ${self.body()}
+diff --git a/api/src/constellate/api/pages/choose.html b/api/src/constellate/api/pages/choose.html
+deleted file mode 100644
+index 18510e6..0000000
+--- a/api/src/constellate/api/pages/choose.html
++++ /dev/null
+@@ -1,20 +0,0 @@
+-<%inherit file="base.html" />
+-<%include file="_nav.html" />
+-<%! from urllib.parse import urlencode %>
+-<form class="search">
+-  <input name="text" type="search" value="${text}" placeholder="Name" aria-label="Name" />
+-  <input name="year" inputmode="numeric" size="4" value="${year}" placeholder="Year" aria-label="Year" />
+-  <button>Search</button>
+-</form>
+-<ul>
+-  % for r in rows:
+-<%
+-    channel = f"https://www.youtube.com/channel/{r['channel_id']}" if r["channel_id"] else ""
+-    add = "/add?" + urlencode({"title": r["name"], "url": channel, "kind": "channel" if channel else "artist"})
+-%>
+-  <li>
+-    <a href="${add}"><strong>${r["name"]}</strong></a> ${"(picked)" if r["picked"] else ""}
+-    <small>${r["plays"]} plays, ${r["titles"]} titles, ${r["first_at"].year} to ${r["last_at"].year}</small>
+-  </li>
+-  % endfor
+-</ul>
+diff --git a/api/src/constellate/api/pages/collection.html b/api/src/constellate/api/pages/collection.html
+index 1a12924..4e2afb7 100644
+--- a/api/src/constellate/api/pages/collection.html
++++ b/api/src/constellate/api/pages/collection.html
+@@ -1,17 +1,23 @@
+ <%inherit file="base.html" />
+ <%include file="_nav.html" />
+-<form class="search">
+-  <input name="text" type="search" value="${text}" placeholder="Name, maker or your words" aria-label="Search" />
+-  <button>Search</button>
+-</form>
++<h1>${theme.capitalize() or "Collection"}</h1>
++<form><label>Search <input name="text" type="search" value="${text}" placeholder="A name, a word, a theme" /></label></form>
++<p class="chips">
++  % for t in themes:
++  <a class="chip" href="${"/" if t == theme else "/?theme=" + quote(t)}" ${'aria-current="true"' if t == theme else "" | n}>${t}</a>
++  % endfor
++</p>
++<p class="chips">
++  % for k in kinds:
++  <a class="chip" href="/?kind=${k.id}&theme=${theme | u}" ${'aria-current="true"' if str(k.id) == kind else "" | n}>${k.name}</a>
++  % endfor
++</p>
+ <ul>
+   % for e in entries:
+-  <li>
+-    <a href="/entry/${e.id}"><strong>${e.name}</strong></a> <small>${e.kind}${f", {e.by}" if e.by else ""}</small>
+-    <p>${e.text}</p>
+-  </li>
++  <li><a href="/entry/${e.id}"><strong>${e.name}</strong></a> <small>${e.kind.name}</small><br />${e.text}</li>
+   % endfor
+ </ul>
+ % if not entries:
+-<p>Nothing here yet.</p>
++<p>Nothing here. <a href="/">Show everything</a></p>
+ % endif
++<%! from urllib.parse import quote %>
+diff --git a/api/src/constellate/api/pages/entry.html b/api/src/constellate/api/pages/entry.html
+index e35ca4f..303d5b0 100644
+--- a/api/src/constellate/api/pages/entry.html
++++ b/api/src/constellate/api/pages/entry.html
+@@ -1,24 +1,31 @@
+ <%inherit file="base.html" />
+ <%include file="_nav.html" />
+-% if error:
+-<p role="alert">${error}</p>
+-% endif
+-<form method="post" class="entry" action="${f"/entry/{entry_id}" if entry_id else "/add"}">
+-  <label>Name <input name="name" value="${name}" required maxlength="500" /></label>
+-  <label>What you want to remember <textarea name="text" rows="8">${text}</textarea></label>
+-  <label>By <input name="by" value="${by}" maxlength="300" /></label>
+-  <label>What it is <input name="kind" value="${kind}" maxlength="20" list="kinds" /></label>
+-  <datalist id="kinds">
+-    % for k in ("artist", "channel", "video", "song", "album", "page"):
+-    <option value="${k}"></option>
+-    % endfor
+-  </datalist>
+-  <label>Addresses, one per line <textarea name="links" rows="3">${"\n".join(links)}</textarea></label>
+-  <button>Save</button>
+-  % if entry_id:
+-  <button name="remove" value="1">Remove</button>
+-  % endif
+-</form>
++<%def name="facts(values)">
++<dl>
++  % for v in values:
++  <div><dt>${v.detail.name}</dt><dd>${"★" * int(v.value) if v.detail.type == "stars" else v.value}</dd></div>
++  % endfor
++</dl>
++</%def>
++<%
++  asked = [v for v in entry.values if v.detail.asked and v.detail.kind_id == entry.kind_id]
++  rest = [v for v in entry.values if v not in asked]
++%>
++<h1><small>${entry.kind.name}</small><br />${entry.name}</h1>
++<p class="words">${entry.text or "No words yet."}</p>
++<p class="row"><a class="btn" href="/entry/${entry.id}/change">Add or change</a>
+ % for link in links:
+-<p><a href="${link}" rel="noreferrer">${link}</a></p>
++<a class="chip" href="${link}" rel="noreferrer">Open link</a>
+ % endfor
++</p>
++${facts(asked)}
++<p class="chips">
++  % for t in entry.themes:
++  <a class="chip" href="/?theme=${t.name | u}">${t.name}</a>
++  % endfor
++</p>
++% if rest:
++<h2>No longer asked for</h2>
++<p><small>You wrote this earlier. It stays with the entry.</small></p>
++${facts(rest)}
++% endif
+diff --git a/api/src/constellate/api/pages/form.html b/api/src/constellate/api/pages/form.html
+new file mode 100644
+index 0000000..01116fe
+--- /dev/null
++++ b/api/src/constellate/api/pages/form.html
+@@ -0,0 +1,58 @@
++<%inherit file="base.html" />
++<%include file="_nav.html" />
++<h1>${f"Change {name}" if entry_id else "Add to your collection"}</h1>
++% if error:
++<p role="alert">${error}</p>
++% endif
++<style>
++  % for k in kinds:
++  form:has(#k-${k.id}:checked) .k-${k.id} { display: grid; }
++  % endfor
++</style>
++<form method="post" class="entry">
++  <label>Name <input name="name" value="${name}" required maxlength="500" autocomplete="off" /></label>
++  <label>A few words <small>if you like</small> <textarea name="text" rows="4" placeholder="Why do you want to remember it?">${text}</textarea></label>
++  <fieldset><legend>Themes <small>if you like</small></legend>
++    <div class="chips">
++      % for t in dict.fromkeys([*all_themes, *(t.strip() for t in themes if t.strip())]):
++      <label class="chip"><input type="checkbox" name="theme" value="${t}" ${"checked" if t in themes else ""} />${t}</label>
++      % endfor
++    </div>
++    <input name="new" aria-label="New themes" placeholder="New themes, with commas between" autocomplete="off" />
++  </fieldset>
++  <fieldset><legend>Kind</legend>
++    <div class="chips">
++      % for k in kinds:
++      <label class="chip"><input type="radio" id="k-${k.id}" name="kind" value="${k.id}" required ${"checked" if str(k.id) == kind_id else ""} />${k.name}</label>
++      % endfor
++    </div>
++  </fieldset>
++  <details ${"open" if entry_id or error else ""}><summary>More about it</summary>
++    % for k in kinds:
++    <div class="asks k-${k.id}">
++      % for d in k.details:
++        % if d.asked:
++<% value = values.get(str(d.id), "") %>
++          % if d.type == "stars":
++      <fieldset><legend>${d.name}</legend><div class="stars">
++        % for n in ("", *"12345"):
++        <label><input type="radio" name="d-${d.id}" value="${n}" ${"checked" if n == value else ""} aria-label="${n or "No"} stars" />${"★" if n else "none"}</label>
++        % endfor
++      </div></fieldset>
++          % else:
++      <label>${d.name} <input name="d-${d.id}" type="${"date" if d.type == "date" else "text"}" value="${value}" autocomplete="off" /></label>
++          % endif
++        % endif
++      % endfor
++    </div>
++    % endfor
++    <label>Links, one per line <textarea name="links" rows="2">${"\n".join(links)}</textarea></label>
++  </details>
++  <p role="status"></p>
++  <div class="row"><button>Save</button>
++  % if entry_id:
++  <button class="two" name="remove" value="1" formnovalidate>Remove</button>
++  % endif
++  </div>
++</form>
++<script src="/save.js"></script>
+diff --git a/api/src/constellate/api/pages/kinds.html b/api/src/constellate/api/pages/kinds.html
+new file mode 100644
+index 0000000..3d1a2fa
+--- /dev/null
++++ b/api/src/constellate/api/pages/kinds.html
+@@ -0,0 +1,31 @@
++<%inherit file="base.html" />
++<%include file="_nav.html" />
++<%page args="error=''" />
++<h1>Kinds</h1>
++% if error:
++<p role="alert">${error}</p>
++% endif
++% for k in kinds:
++<details ${"open" if len(kinds) == 1 else ""}><summary>${k.name} <small>${", ".join(d.name for d in k.details if d.asked)}</small></summary>
++  <form method="post" class="row"><input type="hidden" name="kind" value="${k.id}" /><input name="name" value="${k.name}" aria-label="Name of this kind" /><button class="two">Rename</button></form>
++  <ul>
++    % for d in sorted(k.details, key=lambda d: not d.asked):
++    <li>
++      <form method="post" class="row"><input type="hidden" name="detail" value="${d.id}" /><input name="name" value="${d.name}" aria-label="Name of this detail" /><button class="two">Rename</button></form>
++      <form method="post" class="row"><input type="hidden" name="detail" value="${d.id}" />
++        <small>${types[d.type]}, written in ${written.get(d.id, 0)}${"" if d.asked else ", taken away"}</small>
++        <button class="two" name="asked" value="${0 if d.asked else 1}">${"Take away" if d.asked else "Put back"}</button></form>
++    </li>
++    % endfor
++  </ul>
++  <form method="post" class="entry"><input type="hidden" name="kind" value="${k.id}" />
++    <label>Add a detail <input name="name" required /></label>
++    <label>What goes in <select name="type">
++      % for value, name in types.items():
++      <option value="${value}">${name}</option>
++      % endfor
++    </select></label>
++    <button>Add detail</button></form>
++</details>
++% endfor
++<form method="post" class="entry"><label>Make a new kind <input name="name" required placeholder="Video game" /></label><button>Make</button></form>
+diff --git a/api/src/constellate/api/pages/save.js b/api/src/constellate/api/pages/save.js
+new file mode 100644
+index 0000000..9a3243c
+--- /dev/null
++++ b/api/src/constellate/api/pages/save.js
+@@ -0,0 +1,17 @@
++// Send the form without leaving it, so nothing typed is lost when the answer does not come.
++const form = document.querySelector("form.entry");
++const say = form.querySelector("[role=status]");
++form.addEventListener("submit", async (event) => {
++  event.preventDefault();
++  const body = new URLSearchParams(new FormData(form, event.submitter));
++  try {
++    const answer = await fetch(location.href, { method: "POST", body });
++    const signedOut = new URL(answer.url).pathname === "/sign-in";
++    if (answer.redirected && !signedOut) return location.replace(answer.url);
++    const page = new DOMParser().parseFromString(await answer.text(), "text/html");
++    say.textContent = signedOut ? "Not saved, you are signed out. " : page.querySelector("[role=alert]")?.textContent ?? "Not saved.";
++    if (signedOut) say.insertAdjacentHTML("beforeend", '<a href="/sign-in" target="_blank">Sign in</a>, then save again.');
++  } catch {
++    say.textContent = "Not saved, there is no connection. Your words are still here.";
++  }
++});
+diff --git a/api/src/constellate/api/pages/site.css b/api/src/constellate/api/pages/site.css
+new file mode 100644
+index 0000000..75f64c3
+--- /dev/null
++++ b/api/src/constellate/api/pages/site.css
+@@ -0,0 +1,20 @@
++:root { color-scheme: light dark; font: 17px/1.45 system-ui; --fill: light-dark(#f0f2f9, #262b41); --rule: light-dark(#dfe2ee, #363c56); --ink: light-dark(#11131f, #f1f2f8); --on: light-dark(#fff, #11131f); --soft: light-dark(#596080, #a9afc6); }
++* { box-sizing: border-box; }
++body { margin: 0 auto; max-width: 42rem; padding: 0 20px 40px; }
++nav { display: flex; gap: 18px; align-items: center; border-bottom: 1px solid var(--rule); margin: 0 -20px; padding: 0 20px; }
++nav b { margin-right: auto; } nav a { line-height: 54px; }
++a { color: inherit; } h1 { line-height: 1.1; overflow-wrap: anywhere; } ul, dl, dd { margin: 0; padding: 0; list-style: none; }
++label, legend { font-weight: 600; } small, dt { color: var(--soft); font-size: 15px; font-weight: 400; }
++input:not([type="radio"], [type="checkbox"]), textarea, select { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 11px 14px; border: 1.5px solid #8388a0; border-radius: 12px; font: inherit; }
++button, .btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: 24px; background: var(--ink); color: var(--on); font: inherit; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; }
++button.two, .chip { background: var(--fill); color: inherit; }
++form.entry { display: grid; gap: 22px; } fieldset { border: 0; margin: 0; padding: 0; }
++.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
++.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 15px; border-radius: 22px; font-weight: 500; text-decoration: none; }
++.chip:has(:checked), .chip[aria-current] { background: var(--ink); color: var(--on); }
++.chip:focus-within { outline: 3px solid #257de0; outline-offset: 2px; } .chip input, .stars input { position: absolute; opacity: 0; }
++.stars { display: flex; } .stars label { font-size: 30px; padding: 0 8px; line-height: 46px; } .stars label:has(~ label :checked), .stars label:has(:checked) { color: #d99000; }
++.stars label:first-of-type { order: 9; font-size: 15px; color: var(--soft) !important; }
++.asks { display: none; gap: 22px; } details { border-block: 1px solid var(--rule); padding: 12px 0; } summary { font-weight: 600; min-height: 32px; } details[open] summary { margin-bottom: 14px; }
++li, dl div { border-top: 1px solid var(--rule); padding: 13px 0; } .words { font-size: 21px; white-space: pre-line; } .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .row input { flex: 1; width: auto; }
++[role="alert"] { color: light-dark(#b3261e, #ffb4ab); }
+diff --git a/api/src/constellate/api/routers/entries.py b/api/src/constellate/api/routers/entries.py
+index e2a52d3..a7e78b1 100644
+--- a/api/src/constellate/api/routers/entries.py
++++ b/api/src/constellate/api/routers/entries.py
+@@ -2,64 +2,113 @@
+ 
+ import datetime as dt
+ import uuid
+-from typing import Annotated
++from typing import Annotated, Literal
+ 
+ from fastapi import APIRouter, Query, Response
+ from pydantic import BaseModel, Field
+ 
+-from constellate.api.deps import LimitParam, SessionDep
++from constellate.api.deps import SessionDep
+ from constellate.api.errors import RESPONSES
+ from constellate.domain.links import address
+-from constellate.models import Entry
++from constellate.models import Detail, Entry, Kind
+ from constellate.repos import entries as repo
+ from constellate.services import entries as service
++from constellate.services import kinds
+ 
+ router = APIRouter(tags=["entries"], responses=RESPONSES)
+ 
+ 
++class DetailOut(BaseModel):
++    """Something a kind asks for, or asked for once."""
++
++    id: uuid.UUID
++    name: str
++    type: Literal["words", "date", "stars"]
++    asked: bool
++    written: int
++
++
++class KindOut(BaseModel):
++    """A kind and its details, the ones taken away included."""
++
++    id: uuid.UUID
++    name: str
++    details: list[DetailOut]
++
++
++class NameIn(BaseModel):
++    """A new or changed name."""
++
++    name: str = Field(min_length=1, max_length=60)
++
++
++class DetailIn(NameIn):
++    """A detail to add."""
++
++    type: Literal["words", "date", "stars"]
++
++
++class DetailChange(BaseModel):
++    """A new name, or whether it is asked for."""
++
++    name: str | None = Field(default=None, min_length=1, max_length=60)
++    asked: bool | None = None
++
++
+ class EntryIn(BaseModel):
+-    """An entry as the owner writes it; a link may be a shared text with an address in it."""
++    """An entry as the owner writes it; ``details`` holds only what the form showed."""
+ 
++    kind_id: uuid.UUID
+     name: str = Field(min_length=1, max_length=500)
+-    links: list[Annotated[str, Field(max_length=2000)]] = Field(default=[], max_length=20)
+-    kind: str | None = Field(default=None, min_length=1, max_length=20)
+-    by: str | None = Field(default=None, max_length=300)
+     text: str = Field(default="", max_length=100_000)
++    links: list[Annotated[str, Field(max_length=2000)]] = Field(default=[], max_length=20)
++    themes: list[Annotated[str, Field(max_length=60)]] = Field(default=[], max_length=50)
++    details: dict[uuid.UUID, Annotated[str, Field(max_length=10_000)]] = {}
+ 
+ 
+-class EntryOut(BaseModel):
++class EntryOut(EntryIn):
+     """An entry of the collection."""
+ 
+     id: uuid.UUID
+-    kind: str
+-    name: str
+-    by: str | None
+-    text: str
+-    links: list[str]
+     created_at: dt.datetime
+ 
+ 
++class SharedOut(BaseModel):
++    """What a shared text points at: an address, and the entry that has it already."""
++
++    link: str
++    kind: str
++    entry_id: uuid.UUID | None
++
++
+ def _out(entry: Entry) -> EntryOut:
+-    links = [address(link.namespace, link.value) for link in entry.links]
+-    return EntryOut.model_validate({**vars(entry), "links": links})
++    return EntryOut(
++        id=entry.id,
++        kind_id=entry.kind_id,
++        name=entry.name,
++        text=entry.text,
++        links=[address(link.namespace, link.value) for link in entry.links],
++        themes=[theme.name for theme in entry.themes],
++        details={value.detail_id: value.value for value in entry.values},
++        created_at=entry.created_at,
++    )
+ 
+ 
+ @router.get("/entries")
+ def list_entries(
+     session: SessionDep,
+     text: Annotated[str | None, Query(max_length=100)] = None,
+-    kind: str | None = None,
+-    limit: LimitParam = 50,
+-    offset: Annotated[int, Query(ge=0)] = 0,
++    kind_id: uuid.UUID | None = None,
++    theme: str | None = None,
+ ) -> list[EntryOut]:
+     """Return the collection, the newest first."""
+-    return [_out(e) for e in repo.find(session, text=text, kind=kind, limit=limit, offset=offset)]
++    return [_out(e) for e in repo.find(session, text=text, kind_id=kind_id, theme=theme)]
+ 
+ 
+ @router.post("/entries", status_code=201)
+ def add_entry(body: EntryIn, session: SessionDep) -> EntryOut:
+     """Add an entry."""
+-    return _out(service.save(session, None, **body.model_dump()))
++    return _out(service.save(session, None, **dict(body)))
+ 
+ 
+ @router.get("/entries/{entry_id}")
+@@ -70,8 +119,8 @@ def read_entry(entry_id: uuid.UUID, session: SessionDep) -> EntryOut:
+ 
+ @router.put("/entries/{entry_id}")
+ def change_entry(entry_id: uuid.UUID, body: EntryIn, session: SessionDep) -> EntryOut:
+-    """Replace an entry by this."""
+-    return _out(service.save(session, entry_id, **body.model_dump()))
++    """Replace an entry by this; a detail left out keeps what is written."""
++    return _out(service.save(session, entry_id, **dict(body)))
+ 
+ 
+ @router.delete("/entries/{entry_id}", status_code=204)
+@@ -79,3 +128,57 @@ def remove_entry(entry_id: uuid.UUID, session: SessionDep) -> Response:
+     """Delete an entry."""
+     service.remove(session, entry_id)
+     return Response(status_code=204)
++
++
++@router.get("/shared")
++def read_shared(text: Annotated[str, Query(max_length=2000)], session: SessionDep) -> SharedOut:
++    """Read what the phone shared."""
++    return SharedOut(**service.shared(session, text))
++
++
++@router.get("/themes")
++def list_themes(session: SessionDep) -> list[str]:
++    """Every theme in use, the most used first."""
++    return repo.themes(session)
++
++
++def _kind(kind: Kind, written: dict[uuid.UUID, int]) -> KindOut:
++    details = [
++        DetailOut(id=d.id, name=d.name, type=d.type, asked=d.asked, written=written.get(d.id, 0))
++        for d in kind.details
++    ]
++    return KindOut(id=kind.id, name=kind.name, details=details)
++
++
++@router.get("/kinds")
++def list_kinds(session: SessionDep) -> list[KindOut]:
++    """Every kind with its details."""
++    written = repo.written(session)
++    return [_kind(kind, written) for kind in repo.kinds(session)]
++
++
++@router.post("/kinds", status_code=201)
++def add_kind(body: NameIn, session: SessionDep) -> KindOut:
++    """Make a kind."""
++    return _kind(kinds.add_kind(session, body.name), {})
++
++
++@router.patch("/kinds/{kind_id}", status_code=204)
++def change_kind(kind_id: uuid.UUID, body: NameIn, session: SessionDep) -> Response:
++    """Rename a kind."""
++    kinds.change(session, kinds.get(session, Kind, kind_id), name=body.name)
++    return Response(status_code=204)
++
++
++@router.post("/kinds/{kind_id}/details", status_code=204)
++def add_detail(kind_id: uuid.UUID, body: DetailIn, session: SessionDep) -> Response:
++    """Let a kind ask for one thing more."""
++    kinds.add_detail(session, kind_id, body.name, body.type)
++    return Response(status_code=204)
++
++
++@router.patch("/details/{detail_id}", status_code=204)
++def change_detail(detail_id: uuid.UUID, body: DetailChange, session: SessionDep) -> Response:
++    """Rename a detail, take it away or put it back."""
++    kinds.change(session, kinds.get(session, Detail, detail_id), name=body.name, asked=body.asked)
++    return Response(status_code=204)
+diff --git a/api/src/constellate/api/site.py b/api/src/constellate/api/site.py
+index fe1aad8..64a8bdd 100644
+--- a/api/src/constellate/api/site.py
++++ b/api/src/constellate/api/site.py
+@@ -4,23 +4,24 @@ import datetime as dt
+ import uuid
+ from pathlib import Path
+ from typing import Annotated
+-from urllib.parse import parse_qsl, quote
++from urllib.parse import parse_qs, quote
+ 
+ from fastapi import APIRouter, Depends, HTTPException, Request
+-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
++from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+ from mako.lookup import TemplateLookup
+ 
+ from constellate.api.deps import COOKIE_NAME, SessionDep
+ from constellate.config import settings
+-from constellate.domain.links import address, read_link
+-from constellate.repos import candidates, entries
+-from constellate.services import auth
++from constellate.domain.details import TYPES
++from constellate.domain.links import address
++from constellate.models import Detail, Kind
++from constellate.repos import entries
++from constellate.services import auth, kinds
+ from constellate.services import entries as service
+ from constellate.services.errors import Conflict, Malformed, Unauthenticated
+ 
+ _HERE = Path(__file__).parent / "pages"
+ _PAGES = TemplateLookup([_HERE], default_filters=["h"], input_encoding="utf-8")
+-_LONGEST = {"name": 500, "by": 300, "kind": 20, "text": 100_000}
+ 
+ 
+ def _page(template: str, status: int = 200, /, **values: object) -> HTMLResponse:
+@@ -31,8 +32,8 @@ def _go(path: str) -> RedirectResponse:
+     return RedirectResponse(path, status_code=303)
+ 
+ 
+-async def _form(request: Request) -> dict[str, str]:
+-    return dict(parse_qsl((await request.body()).decode(), keep_blank_values=True))
++async def _form(request: Request) -> dict[str, list[str]]:
++    return parse_qs((await request.body()).decode(), keep_blank_values=True)
+ 
+ 
+ def _signed_in(request: Request, session: SessionDep) -> None:
+@@ -44,7 +45,7 @@ def _signed_in(request: Request, session: SessionDep) -> None:
+         raise HTTPException(303, headers={"Location": f"/sign-in?next={back}"}) from None
+ 
+ 
+-Form = Annotated[dict[str, str], Depends(_form)]
++Form = Annotated[dict[str, list[str]], Depends(_form)]
+ public = APIRouter(include_in_schema=False)
+ site = APIRouter(include_in_schema=False, dependencies=[Depends(_signed_in)])
+ 
+@@ -67,9 +68,9 @@ def sign_in_page(next: str = "/") -> Response:
+ @public.post("/sign-in")
+ def sign_in(form: Form, session: SessionDep) -> Response:
+     """Exchange the password for a session cookie, and go where the owner was going."""
+-    now, back = dt.datetime.now(dt.UTC), form.get("next", "/")
++    now, back = dt.datetime.now(dt.UTC), form.get("next", ["/"])[0]
+     try:
+-        token, ends = auth.sign_in(session, form.get("password", "")[:1024], now=now)
++        token, ends = auth.sign_in(session, form.get("password", [""])[0][:1024], now=now)
+     except Unauthenticated:
+         return _page("sign_in.html", 401, next=back, wrong=True)
+     answer = _go(back if back.startswith("/") and not back.startswith(("//", "/\\")) else "/")
+@@ -87,10 +88,17 @@ def sign_out(request: Request, session: SessionDep) -> Response:
+ 
+ 
+ @site.get("/")
+-def collection(session: SessionDep, text: str = "", kind: str = "") -> Response:
++def collection(session: SessionDep, text: str = "", theme: str = "", kind: str = "") -> Response:
+     """The collection, the newest first."""
+-    found = entries.find(session, text=text or None, kind=kind or None, limit=200, offset=0)
+-    return _page("collection.html", entries=found, text=text, kind=kind)
++    kind_id = uuid.UUID(kind) if kind else None
++    found = entries.find(session, text=text or None, theme=theme or None, kind_id=kind_id)
++    lists = {"themes": entries.themes(session), "kinds": entries.kinds(session)}
++    return _page("collection.html", entries=found, text=text, theme=theme, kind=kind, **lists)
++
++
++def _entry_form(session: SessionDep, status: int = 200, /, **values: object) -> Response:
++    lists = {"all_themes": entries.themes(session), "kinds": entries.kinds(session)}
++    return _page("form.html", status, **{"error": "", "entry_id": None, **lists, **values})
+ 
+ 
+ @site.get("/add")
+@@ -98,43 +106,73 @@ def add_page(
+     session: SessionDep, title: str = "", text: str = "", url: str = "", kind: str = ""
+ ) -> Response:
+     """The form for a new entry, filled from what was shared; an address already there opens."""
+-    read = read_link(f"{url} {text}")
+-    if read and (known := entries.owner_of(session, read[0], read[1])):
+-        return _go(f"/entry/{known}")
+-    new = {"name": title, "kind": kind or (read[2] if read else ""), "by": "", "text": ""}
+-    links = [address(read[0], read[1])] if read else []
+-    return _page("entry.html", entry_id=None, links=links, error="", **new)
++    new = {"name": title, "text": "", "links": [], "themes": [], "values": {}, "kind_id": kind}
++    if url or text:
++        read = service.shared(session, f"{url} {text}")
++        if read["entry_id"]:
++            return _go(f"/entry/{read['entry_id']}")
++        named = {k.name.lower(): str(k.id) for k in entries.kinds(session)}
++        new |= {"links": [read["link"]], "kind_id": named.get(read["kind"], "")}
++    return _entry_form(session, **new)
+ 
+ 
+ @site.get("/entry/{entry_id}")
+ def entry_page(entry_id: uuid.UUID, session: SessionDep) -> Response:
++    """One entry to read, with what is no longer asked for."""
++    entry = service.get(session, entry_id)
++    links = [address(link.namespace, link.value) for link in entry.links]
++    return _page("entry.html", entry=entry, links=links)
++
++
++@site.get("/entry/{entry_id}/change")
++def change_page(entry_id: uuid.UUID, session: SessionDep) -> Response:
+     """One entry, open to change."""
+     e = service.get(session, entry_id)
+-    links = [address(link.namespace, link.value) for link in e.links]
+-    said = {"name": e.name, "kind": e.kind, "by": e.by or "", "text": e.text}
+-    return _page("entry.html", entry_id=e.id, links=links, error="", **said)
++    return _entry_form(
++        session,
++        entry_id=e.id,
++        name=e.name,
++        text=e.text,
++        kind_id=str(e.kind_id),
++        links=[address(link.namespace, link.value) for link in e.links],
++        themes=[theme.name for theme in e.themes],
++        values={str(value.detail_id): value.value for value in e.values},
++    )
++
+ 
++def _save(session: SessionDep, entry_id: uuid.UUID | None, form: dict[str, list[str]]) -> Response:
++    """Store the form, or show it again as typed with what is wrong.
+ 
+-def _save(session: SessionDep, entry_id: uuid.UUID | None, form: dict[str, str]) -> Response:
+-    links = form.get("links", "").split()
+-    kept = {field: form.get(field, "")[:most].strip() for field, most in _LONGEST.items()}
++    Every kind's fields are in the page and one kind's are shown, so only the chosen kind's count.
++    """
++    kind_id = form.get("kind", [""])[0]
++    given = {
++        "name": form.get("name", [""])[0][:500],
++        "text": form.get("text", [""])[0][:100_000],
++        "links": form.get("links", [""])[0].split(),
++        "themes": form.get("theme", []) + form.get("new", [""])[0].split(","),
++    }
++    values = {key[2:]: typed[-1] for key, typed in form.items() if key.startswith("d-")}
+     try:
+-        if not kept["name"]:
+-            raise Malformed("An entry needs a name")
+-        given = {**kept, "by": kept["by"] or None, "kind": kept["kind"] or None}
+-        service.save(session, entry_id, links=links, **given)
++        kind = kinds.get(session, Kind, uuid.UUID(kind_id)) if kind_id else None
++        if kind is None:
++            raise Malformed("Choose a kind")
++        shown = {d.id: values[str(d.id)] for d in kind.details if str(d.id) in values}
++        entry = service.save(session, entry_id, kind_id=kind.id, details=shown, **given)
+     except (Conflict, Malformed) as error:
+-        return _page("entry.html", 422, entry_id=entry_id, links=links, error=str(error), **kept)
+-    return _go("/")
++        session.rollback()
++        again = {"kind_id": kind_id, "values": values, "error": error, "entry_id": entry_id}
++        return _entry_form(session, 422, **given, **again)
++    return _go(f"/entry/{entry.id}")
+ 
+ 
+ @site.post("/add")
+ def add(form: Form, session: SessionDep) -> Response:
+-    """Store a new entry, or show the form again with what is wrong."""
++    """Store a new entry."""
+     return _save(session, None, form)
+ 
+ 
+-@site.post("/entry/{entry_id}")
++@site.post("/entry/{entry_id}/change")
+ def change(entry_id: uuid.UUID, form: Form, session: SessionDep) -> Response:
+     """Store the changed entry, or remove it."""
+     if "remove" in form:
+@@ -143,11 +181,44 @@ def change(entry_id: uuid.UUID, form: Form, session: SessionDep) -> Response:
+     return _save(session, entry_id, form)
+ 
+ 
+-@site.get("/choose")
+-def choose(session: SessionDep, text: str = "", year: str = "", service: str = "") -> Response:
+-    """Artists and channels of the history files, most played first, each a tap from the form."""
+-    wanted = int(year) if year.isdecimal() else None
+-    rows = candidates.creators(
+-        session, service=service or None, year=wanted, text=text or None, limit=200, offset=0
+-    )
+-    return _page("choose.html", rows=rows, text=text, year=year, service=service)
++@site.get("/ask")
++def kinds_page(session: SessionDep, error: str = "") -> Response:
++    """Every kind, and what it asks for."""
++    written = entries.written(session)
++    return _page("kinds.html", kinds=entries.kinds(session), written=written, types=TYPES)
++
++
++@site.post("/ask")
++def change_kinds(form: Form, session: SessionDep) -> Response:
++    """Make or rename a kind; add, rename, take away or put back a detail."""
++    said = {key: typed[0] for key, typed in form.items()}
++    try:
++        if "detail" in said:
++            detail = kinds.get(session, Detail, uuid.UUID(said["detail"]))
++            asked = said["asked"] == "1" if "asked" in said else None
++            kinds.change(session, detail, name=said.get("name"), asked=asked)
++        elif "type" in said:
++            kinds.add_detail(session, uuid.UUID(said["kind"]), said["name"], said["type"])
++        elif "kind" in said:
++            kind = kinds.get(session, Kind, uuid.UUID(said["kind"]))
++            kinds.change(session, kind, name=said["name"])
++        else:
++            kinds.add_kind(session, said["name"])
++    except (Conflict, Malformed) as error:
++        session.rollback()
++        written = entries.written(session)
++        page = {"kinds": entries.kinds(session), "written": written, "types": TYPES}
++        return _page("kinds.html", 422, error=error, **page)
++    return _go("/ask")
++
++
++@public.get("/site.css")
++def style() -> Response:
++    """The look of every page."""
++    return FileResponse(_HERE / "site.css")
++
++
++@public.get("/save.js")
++def save_script() -> Response:
++    """The one script: it keeps a form on screen until it is stored."""
++    return FileResponse(_HERE / "save.js")
+diff --git a/api/src/constellate/domain/details.py b/api/src/constellate/domain/details.py
+new file mode 100644
+index 0000000..7dfd1a3
+--- /dev/null
++++ b/api/src/constellate/domain/details.py
+@@ -0,0 +1,18 @@
++"""What can be written under a detail."""
++
++import datetime as dt
++
++TYPES = {"words": "Words", "date": "Date", "stars": "Stars"}
++
++
++def read_value(type_: str, given: str) -> str | None:
++    """Return a value as it is stored, empty for nothing, or None when it is not of the type."""
++    given = given.strip()
++    if type_ == "stars" and given:
++        return given if given in {"1", "2", "3", "4", "5"} else None
++    if type_ == "date" and given:
++        try:
++            return dt.date.fromisoformat(given).isoformat()
++        except ValueError:
++            return None
++    return given
+diff --git a/api/src/constellate/models/__init__.py b/api/src/constellate/models/__init__.py
+index 33e2574..8548f4a 100644
+--- a/api/src/constellate/models/__init__.py
++++ b/api/src/constellate/models/__init__.py
+@@ -7,14 +7,18 @@ every table here means every one is visible to autogenerate.
+ from constellate.models.auth import AuthSession
+ from constellate.models.base import Base, Owned, OwnerScoped
+ from constellate.models.candidate import Candidate
+-from constellate.models.entry import Entry, EntryLink
++from constellate.models.entry import Detail, Entry, EntryDetail, EntryLink, EntryTheme, Kind
+ 
+ __all__ = [
+     "AuthSession",
+     "Base",
+     "Candidate",
++    "Detail",
+     "Entry",
++    "EntryDetail",
+     "EntryLink",
++    "EntryTheme",
++    "Kind",
+     "Owned",
+     "OwnerScoped",
+ ]
+diff --git a/api/src/constellate/models/entry.py b/api/src/constellate/models/entry.py
+index 25828a2..5b24d43 100644
+--- a/api/src/constellate/models/entry.py
++++ b/api/src/constellate/models/entry.py
+@@ -1,28 +1,53 @@
+-"""The collection: ``entry``, what the owner chose and wrote, and the addresses it has."""
++"""The collection: what the owner chose, the kinds they sort it into, and what each kind asks."""
+ 
+ import uuid
+ 
+-from sqlalchemy import ForeignKey, String, Text
++from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+ 
+ from constellate.models.base import Base, Owned
+ 
+ 
+-class Entry(Owned, Base):
+-    """An artist, a channel, a video, a song or a page the owner chose, with their words on it.
++class Kind(Owned, Base):
++    """A kind of thing the owner collects, made and named by them."""
++
++    __tablename__ = "kind"
++
++    name: Mapped[str] = mapped_column(String(60), unique=True)
++    details: Mapped[list["Detail"]] = relationship(
++        lazy="selectin", order_by="Detail.created_at, Detail.id"
++    )
++
++
++class Detail(Owned, Base):
++    """Something a kind asks for. Taking it away clears ``asked`` and deletes nothing."""
++
++    __tablename__ = "detail"
++    __table_args__ = (UniqueConstraint("kind_id", "name"),)
+ 
+-    One table for all of them, so whatever points at an entry points at one thing. ``by`` is plain
+-    text: who made a thing is an entry of its own only once the owner chooses them too.
+-    """
++    kind_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("kind.id"))
++    name: Mapped[str] = mapped_column(String(60))
++    type: Mapped[str] = mapped_column(String(10))
++    asked: Mapped[bool] = mapped_column(default=True)
++
++
++class Entry(Owned, Base):
++    """One thing the owner chose, with their words on it and every address it has."""
+ 
+     __tablename__ = "entry"
+ 
+-    kind: Mapped[str] = mapped_column(String(20))
++    kind_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("kind.id"), index=True)
+     name: Mapped[str] = mapped_column(String(500))
+-    by: Mapped[str | None] = mapped_column(String(300))
+-    text: Mapped[str] = mapped_column(Text)
++    text: Mapped[str] = mapped_column(Text, default="")
+ 
++    kind: Mapped[Kind] = relationship(lazy="joined")
+     links: Mapped[list["EntryLink"]] = relationship(cascade="all, delete-orphan", lazy="selectin")
++    values: Mapped[list["EntryDetail"]] = relationship(
++        cascade="all, delete-orphan", lazy="selectin"
++    )
++    themes: Mapped[list["EntryTheme"]] = relationship(
++        cascade="all, delete-orphan", lazy="selectin", order_by="EntryTheme.name"
++    )
+ 
+ 
+ class EntryLink(Base):
+@@ -35,3 +60,30 @@ class EntryLink(Base):
+     entry_id: Mapped[uuid.UUID] = mapped_column(
+         ForeignKey("entry.id", ondelete="CASCADE"), index=True
+     )
++
++
++class EntryDetail(Base):
++    """What the owner wrote under a detail. It names the detail by id, so a rename touches none."""
++
++    __tablename__ = "entry_detail"
++
++    entry_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("entry.id", ondelete="CASCADE"), primary_key=True
++    )
++    detail_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("detail.id", ondelete="RESTRICT"), primary_key=True, index=True
++    )
++    value: Mapped[str] = mapped_column(Text)
++
++    detail: Mapped[Detail] = relationship(lazy="joined")
++
++
++class EntryTheme(Base):
++    """A theme of an entry."""
++
++    __tablename__ = "entry_theme"
++
++    entry_id: Mapped[uuid.UUID] = mapped_column(
++        ForeignKey("entry.id", ondelete="CASCADE"), primary_key=True
++    )
++    name: Mapped[str] = mapped_column(String(60), primary_key=True, index=True)
+diff --git a/api/src/constellate/repos/entries.py b/api/src/constellate/repos/entries.py
+index 2ee20a9..af49114 100644
+--- a/api/src/constellate/repos/entries.py
++++ b/api/src/constellate/repos/entries.py
+@@ -1,15 +1,15 @@
+-"""The entries of the collection and the addresses they have."""
++"""The entries of the collection, their addresses, and the kinds they are sorted into."""
+ 
+ import uuid
+ 
+-from sqlalchemy import or_, select
++from sqlalchemy import exists, func, or_, select
+ from sqlalchemy.orm import Session
+ 
+-from constellate.models import Entry, EntryLink
++from constellate.models import Detail, Entry, EntryDetail, EntryLink, EntryTheme, Kind
+ 
+ 
+ def get(s: Session, entry_id: uuid.UUID) -> Entry | None:
+-    """Return an entry with its links, or None."""
++    """Return an entry with all it has, or None."""
+     return s.get(Entry, entry_id)
+ 
+ 
+@@ -20,12 +20,54 @@ def owner_of(s: Session, namespace: str, value: str) -> uuid.UUID | None:
+     )
+ 
+ 
+-def find(s: Session, *, text: str | None, kind: str | None, limit: int, offset: int) -> list[Entry]:
+-    """Entries whose name, maker or text holds the words, the newest first."""
+-    query = select(Entry).order_by(Entry.created_at.desc(), Entry.id.desc())
+-    if kind:
+-        query = query.where(Entry.kind == kind)
++def find(
++    s: Session,
++    *,
++    text: str | None = None,
++    kind_id: uuid.UUID | None = None,
++    theme: str | None = None,
++    limit: int = 200,
++) -> list[Entry]:
++    """Entries that hold the words in a name, a text, a theme or a detail, the newest first."""
++    query = select(Entry).order_by(Entry.created_at.desc(), Entry.id.desc()).limit(limit)
++    if kind_id:
++        query = query.where(Entry.kind_id == kind_id)
++    if theme:
++        query = query.where(Entry.themes.any(EntryTheme.name == theme))
+     if text:
+-        fields = (Entry.name, Entry.by, Entry.text)
+-        query = query.where(or_(*(field.icontains(text, autoescape=True) for field in fields)))
+-    return list(s.scalars(query.limit(limit).offset(offset)))
++        query = query.where(
++            or_(
++                Entry.name.icontains(text, autoescape=True),
++                Entry.text.icontains(text, autoescape=True),
++                Entry.themes.any(EntryTheme.name.icontains(text, autoescape=True)),
++                Entry.values.any(EntryDetail.value.icontains(text, autoescape=True)),
++            )
++        )
++    return list(s.scalars(query).unique())
++
++
++def themes(s: Session) -> list[str]:
++    """Every theme in use, the most used first."""
++    count = func.count().desc()
++    return list(
++        s.scalars(select(EntryTheme.name).group_by(EntryTheme.name).order_by(count, "name"))
++    )
++
++
++def kinds(s: Session) -> list[Kind]:
++    """Every kind with its details, oldest first."""
++    return list(s.scalars(select(Kind).order_by(Kind.created_at, Kind.id)))
++
++
++def written(s: Session) -> dict[uuid.UUID, int]:
++    """In how many entries something is written, by detail."""
++    query = select(EntryDetail.detail_id, func.count()).group_by(EntryDetail.detail_id)
++    return {detail_id: n for detail_id, n in s.execute(query)}
++
++
++def name_taken(s: Session, table: type[Kind] | type[Detail], row: Kind | Detail, name: str) -> bool:
++    """Whether another kind, or another detail of the same kind, has this name."""
++    query = select(table.id).where(func.lower(table.name) == name.lower(), table.id != row.id)
++    if table is Detail:
++        query = query.where(Detail.kind_id == row.kind_id)
++    return bool(s.scalar(select(exists(query))))
+diff --git a/api/src/constellate/services/entries.py b/api/src/constellate/services/entries.py
+index 0a5af64..6dc794a 100644
+--- a/api/src/constellate/services/entries.py
++++ b/api/src/constellate/services/entries.py
+@@ -1,11 +1,13 @@
+ """Add, change and remove what the owner collects."""
+ 
+ import uuid
++from collections.abc import Mapping
+ 
+ from sqlalchemy.orm import Session
+ 
+-from constellate.domain.links import read_link
+-from constellate.models import Entry, EntryLink
++from constellate.domain.details import read_value
++from constellate.domain.links import address, read_link
++from constellate.models import Detail, Entry, EntryDetail, EntryLink, EntryTheme, Kind
+ from constellate.repos import entries
+ from constellate.services.errors import Conflict, Malformed, NotFound
+ 
+@@ -22,34 +24,67 @@ def save(
+     s: Session,
+     entry_id: uuid.UUID | None,
+     *,
+-    kind: str | None,
++    kind_id: uuid.UUID,
+     name: str,
+-    by: str | None,
+     text: str,
+     links: list[str],
++    themes: list[str],
++    details: Mapping[uuid.UUID, str],
+ ) -> Entry:
+-    """Store an entry, new without an id, with exactly these links. Commits.
++    """Store an entry with exactly these links and themes. Commits.
+ 
+-    An address another entry has is a ``Conflict``: the owner opens that one instead. Without a
+-    kind, the first address says what it is.
++    ``details`` holds only what the form showed: one left out keeps what is written, an empty one
++    is cleared. So a form opened before a change to the kind cannot wipe what it did not show.
+     """
+-    read = [read_link(link) for link in links]
+-    if None in read or not (read or kind):
+-        raise Malformed("An entry needs an address, or a kind and no address")
++    if not name.strip():
++        raise Malformed("It needs a name")
++    if s.get(Kind, kind_id) is None:
++        raise NotFound("No such kind")
+     entry = get(s, entry_id) if entry_id else Entry()
+-    for namespace, value, _ in read:
+-        if entries.owner_of(s, namespace, value) not in (None, entry_id):
++    pairs = {}
++    for link in links:
++        read = read_link(link)
++        if read is None:
++            raise Malformed(f"Not an address: {link}")
++        if entries.owner_of(s, read[0], read[1]) not in (None, entry_id):
+             raise Conflict("Another entry has this address")
+-    entry.kind, entry.name, entry.by, entry.text = kind or read[0][2], name, by, text
++        pairs[read[:2]] = None
++    entry.kind_id, entry.name, entry.text = kind_id, name.strip(), text.strip()
+     had = {(link.namespace, link.value): link for link in entry.links}
+-    keys = dict.fromkeys(pair[:2] for pair in read)
+-    entry.links = [had.get(k) or EntryLink(namespace=k[0], value=k[1]) for k in keys]
++    entry.links = [had.get(k) or EntryLink(namespace=k[0], value=k[1]) for k in pairs]
++    tagged = {theme.name: theme for theme in entry.themes}
++    names = dict.fromkeys(t for theme in themes if (t := theme.strip().lower()))
++    entry.themes = [tagged.get(t) or EntryTheme(name=t) for t in names]
++    kept = {value.detail_id: value for value in entry.values}
++    for detail_id, given in details.items():
++        detail = s.get(Detail, detail_id)
++        if detail is None:
++            raise NotFound("No such detail")
++        value = read_value(detail.type, given)
++        if value is None:
++            raise Malformed(f"{detail.name}: not a {detail.type}")
++        if not value:
++            kept.pop(detail_id, None)
++        elif detail_id in kept:
++            kept[detail_id].value = value
++        else:
++            kept[detail_id] = EntryDetail(detail_id=detail_id, value=value)
++    entry.values = list(kept.values())
+     s.add(entry)
+     s.commit()
+     return entry
+ 
+ 
+ def remove(s: Session, entry_id: uuid.UUID) -> None:
+-    """Delete an entry with its links, or raise ``NotFound``. Commits."""
++    """Delete an entry with all it has, or raise ``NotFound``. Commits."""
+     s.delete(get(s, entry_id))
+     s.commit()
++
++
++def shared(s: Session, text: str) -> dict[str, object]:
++    """Read what the phone shared: its address, what it is, and the entry that has it already."""
++    read = read_link(text)
++    if read is None:
++        raise Malformed("There is no address in it")
++    entry_id = entries.owner_of(s, read[0], read[1])
++    return {"link": address(read[0], read[1]), "kind": read[2], "entry_id": entry_id}
+diff --git a/api/src/constellate/services/kinds.py b/api/src/constellate/services/kinds.py
+new file mode 100644
+index 0000000..0c28fff
+--- /dev/null
++++ b/api/src/constellate/services/kinds.py
+@@ -0,0 +1,58 @@
++"""Change what each kind of thing asks for, without losing what was written."""
++
++import uuid
++
++from sqlalchemy.orm import Session
++
++from constellate.domain.details import TYPES
++from constellate.ids import uuid7
++from constellate.models import Detail, Kind
++from constellate.repos import entries
++from constellate.services.errors import Conflict, Malformed, NotFound
++
++
++def _named(s: Session, row: Kind | Detail, name: str) -> None:
++    name = name.strip()
++    if not name:
++        raise Malformed("It needs a name")
++    if entries.name_taken(s, type(row), row, name):
++        raise Conflict("That name is already used")
++    row.name = name
++
++
++def get(s: Session, table: type[Kind] | type[Detail], row_id: uuid.UUID) -> Kind | Detail:
++    """Return a kind or a detail, or raise ``NotFound``."""
++    row = s.get(table, row_id)
++    if row is None:
++        raise NotFound(f"No such {table.__tablename__}")
++    return row
++
++
++def add_kind(s: Session, name: str) -> Kind:
++    """Make a kind that asks for nothing yet. Commits."""
++    kind = Kind(id=uuid7())
++    _named(s, kind, name)
++    s.add(kind)
++    s.commit()
++    return kind
++
++
++def add_detail(s: Session, kind_id: uuid.UUID, name: str, type_: str) -> Detail:
++    """Let a kind ask for one thing more. Commits."""
++    get(s, Kind, kind_id)
++    if type_ not in TYPES:
++        raise Malformed("No such type")
++    detail = Detail(id=uuid7(), kind_id=kind_id, type=type_)
++    _named(s, detail, name)
++    s.add(detail)
++    s.commit()
++    return detail
++
++
++def change(s: Session, row: Kind | Detail, *, name: str | None, asked: bool | None = None) -> None:
++    """Rename a kind or a detail, take a detail away or put it back. Commits."""
++    if name is not None:
++        _named(s, row, name)
++    if asked is not None:
++        row.asked = asked
++    s.commit()
+diff --git a/web/index.html b/web/index.html
+index 60f225e..07740b3 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -3,6 +3,7 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <link rel="manifest" href="/site.webmanifest" />
+     <title>Constellate</title>
+   </head>
+   <body>
+diff --git a/web/public/site.webmanifest b/web/public/site.webmanifest
+new file mode 100644
+index 0000000..b1c25b8
+--- /dev/null
++++ b/web/public/site.webmanifest
+@@ -0,0 +1 @@
++{"name":"Constellate","start_url":"/","display":"standalone","icons":[],"share_target":{"action":"/add","method":"GET","params":{"title":"title","text":"text","url":"url"}}}
+diff --git a/web/src/App.tsx b/web/src/App.tsx
+index fa0aa8d..5599910 100644
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -1,5 +1,9 @@
+ import { Route, Routes } from "react-router-dom";
+ 
++import { Collection } from "./routes/Collection";
++import { Entry } from "./routes/Entry";
++import { EntryForm } from "./routes/EntryForm";
++import { Kinds } from "./routes/Kinds";
+ import { NotFound } from "./routes/NotFound";
+ import { SignIn } from "./routes/SignIn";
+ import { SignedInLayout } from "./routes/SignedInLayout";
+@@ -14,7 +18,11 @@ export function App() {
+     <Routes>
+       <Route path="/sign-in" element={<SignIn />} />
+       <Route element={<SignedInLayout />}>
+-        <Route index element={<p>Nothing picked yet.</p>} />
++        <Route index element={<Collection />} />
++        <Route path="/add" element={<EntryForm />} />
++        <Route path="/entry/:id" element={<Entry />} />
++        <Route path="/entry/:id/change" element={<EntryForm />} />
++        <Route path="/kinds" element={<Kinds />} />
+         <Route path="*" element={<NotFound />} />
+       </Route>
+     </Routes>
+diff --git a/web/src/components/DetailField.tsx b/web/src/components/DetailField.tsx
+new file mode 100644
+index 0000000..1c7bcf0
+--- /dev/null
++++ b/web/src/components/DetailField.tsx
+@@ -0,0 +1,42 @@
++import type { components } from "../api/schema";
++
++/** The field for one detail, by what goes in it. Tapping the given star again clears it. */
++export function DetailField(props: {
++  detail: components["schemas"]["DetailOut"];
++  value: string;
++  onChange: (value: string) => void;
++}) {
++  const { detail, value, onChange } = props;
++  if (detail.type === "stars") {
++    return (
++      <fieldset>
++        <legend>{detail.name}</legend>
++        <div className="stars">
++          {["1", "2", "3", "4", "5"].map((n) => (
++            <button
++              key={n}
++              type="button"
++              aria-label={`${n} stars`}
++              aria-pressed={n === value}
++              className={n <= value ? "on" : ""}
++              onClick={() => onChange(n === value ? "" : n)}
++            >
++              ★
++            </button>
++          ))}
++        </div>
++      </fieldset>
++    );
++  }
++  return (
++    <label>
++      {detail.name}
++      <input
++        type={detail.type === "date" ? "date" : "text"}
++        value={value}
++        autoComplete="off"
++        onChange={(event) => onChange(event.target.value)}
++      />
++    </label>
++  );
++}
+diff --git a/web/src/hooks/useCollection.ts b/web/src/hooks/useCollection.ts
+new file mode 100644
+index 0000000..d412adc
+--- /dev/null
++++ b/web/src/hooks/useCollection.ts
+@@ -0,0 +1,97 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++
++import { api } from "../api/client";
++import { unwrap, unwrapNoContent } from "../api/errors";
++import type { components } from "../api/schema";
++
++export type EntryIn = components["schemas"]["EntryIn"];
++export type DetailType = components["schemas"]["DetailIn"]["type"];
++
++/** What the list is narrowed to; empty for everything. */
++export type Search = { text?: string; theme?: string; kind_id?: string };
++
++/** Every kind with what it asks for. */
++export const useKinds = () =>
++  useQuery({ queryKey: ["collection", "kinds"], queryFn: async () => unwrap(await api.GET("/kinds")) });
++
++/** Every theme in use, the most used first. */
++export const useThemes = () =>
++  useQuery({ queryKey: ["collection", "themes"], queryFn: async () => unwrap(await api.GET("/themes")) });
++
++/** The entries a search finds; the last answer stays on screen while the next one loads. */
++export const useEntries = (query: Search) =>
++  useQuery({
++    queryKey: ["collection", "entries", query],
++    queryFn: async () => unwrap(await api.GET("/entries", { params: { query } })),
++    placeholderData: (last) => last,
++  });
++
++/** One entry, or nothing asked for while there is no id. */
++export const useEntry = (id: string | undefined) =>
++  useQuery({
++    queryKey: ["collection", "entry", id],
++    enabled: id !== undefined,
++    queryFn: async () =>
++      unwrap(await api.GET("/entries/{entry_id}", { params: { path: { entry_id: id! } } })),
++  });
++
++/** What a shared text points at. */
++export const useShared = (text: string) =>
++  useQuery({
++    queryKey: ["collection", "shared", text],
++    enabled: text !== "",
++    queryFn: async () => unwrap(await api.GET("/shared", { params: { query: { text } } })),
++  });
++
++/** A change to the collection; every read of it is asked for again afterwards. */
++function useChange<T, R>(mutationFn: (given: T) => Promise<R>) {
++  const cache = useQueryClient();
++  return useMutation({
++    mutationFn,
++    onSuccess: () => cache.invalidateQueries({ queryKey: ["collection"] }),
++  });
++}
++
++/** Store an entry, new without an id. */
++export const useSaveEntry = () =>
++  useChange(async ({ id, body }: { id?: string; body: EntryIn }) =>
++    unwrap(
++      id
++        ? await api.PUT("/entries/{entry_id}", { params: { path: { entry_id: id } }, body })
++        : await api.POST("/entries", { body }),
++    ),
++  );
++
++/** Delete an entry. */
++export const useRemoveEntry = () =>
++  useChange(async (id: string) =>
++    unwrapNoContent(await api.DELETE("/entries/{entry_id}", { params: { path: { entry_id: id } } })),
++  );
++
++/** Make a kind. */
++export const useAddKind = () =>
++  useChange(async (name: string) => unwrap(await api.POST("/kinds", { body: { name } })));
++
++/** Rename a kind. */
++export const useRenameKind = () =>
++  useChange(async ({ id, name }: { id: string; name: string }) =>
++    unwrapNoContent(
++      await api.PATCH("/kinds/{kind_id}", { params: { path: { kind_id: id } }, body: { name } }),
++    ),
++  );
++
++/** Let a kind ask for one thing more. */
++export const useAddDetail = () =>
++  useChange(async ({ kindId, ...body }: { kindId: string; name: string; type: DetailType }) =>
++    unwrapNoContent(
++      await api.POST("/kinds/{kind_id}/details", { params: { path: { kind_id: kindId } }, body }),
++    ),
++  );
++
++/** Rename a detail, take it away or put it back. */
++export const useChangeDetail = () =>
++  useChange(async ({ id, ...body }: { id: string; name?: string; asked?: boolean }) =>
++    unwrapNoContent(
++      await api.PATCH("/details/{detail_id}", { params: { path: { detail_id: id } }, body }),
++    ),
++  );
+diff --git a/web/src/index.css b/web/src/index.css
+index 41abffa..e0b963c 100644
+--- a/web/src/index.css
++++ b/web/src/index.css
+@@ -1,209 +1,19 @@
+-/* Phone-first: the target device is web/README.md's. */
+-
+-*,
+-*::before,
+-*::after {
+-  box-sizing: border-box;
+-}
+-
+-body {
+-  margin: 0;
+-  font-family: system-ui, sans-serif;
+-  line-height: 1.4;
+-}
+-
+-main,
+-.bar,
+-.nav,
+-.notice {
+-  padding: 0 1rem;
+-}
+-
+-h1 {
+-  font-size: 1.25rem;
+-}
+-
+-button,
+-input,
+-select {
+-  min-height: 44px;
+-  font: inherit;
+-}
+-
+-input,
+-select {
+-  width: 100%;
+-  font-size: 1rem;
+-  padding: 0 0.5rem;
+-}
+-
+-button {
+-  padding: 0 1rem;
+-}
+-
+-label {
+-  display: block;
+-  margin-bottom: 0.25rem;
+-}
+-
+-form button {
+-  width: 100%;
+-  margin-top: 1rem;
+-}
+-
+-.bar {
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-}
+-
+-.notice {
+-  margin: 1rem;
+-  padding-block: 0.5rem;
+-  border: 1px solid currentColor;
+-  border-radius: 0.25rem;
+-}
+-
+-.nav,
+-.tabs {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 0.5rem;
+-  margin-block: 0.5rem;
+-}
+-
+-.nav a,
+-.tabs a {
+-  flex: 1 0 28%;
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  min-height: 44px;
+-  padding: 0 0.75rem;
+-  border: 1px solid currentColor;
+-  border-radius: 0.25rem;
+-  color: inherit;
+-}
+-
+-[aria-current="page"] {
+-  font-weight: bold;
+-  background: #e8e8e8;
+-}
+-
+-.filters {
+-  display: grid;
+-  grid-template-columns: repeat(2, minmax(0, 1fr));
+-  gap: 0.5rem;
+-  margin-bottom: 1rem;
+-}
+-
+-.rows {
+-  list-style: none;
+-  margin: 0 0 1rem;
+-  padding: 0;
+-}
+-
+-.row {
+-  display: flex;
+-  gap: 0.75rem;
+-  padding: 0.5rem 0;
+-  border-bottom: 1px solid #ddd;
+-}
+-
+-.row > div {
+-  min-width: 0;
+-  overflow-wrap: anywhere;
+-}
+-
+-.row .time {
+-  font-variant-numeric: tabular-nums;
+-}
+-
+-.meta {
+-  color: #555;
+-}
+-
+-.card {
+-  margin-bottom: 0.75rem;
+-  padding: 0.5rem 0.75rem;
+-  border: 1px solid #ccc;
+-  border-radius: 0.25rem;
+-}
+-
+-.card h3 {
+-  margin: 0 0 0.25rem;
+-  overflow-wrap: anywhere;
+-}
+-
+-.card h3 a {
+-  display: flex;
+-  align-items: center;
+-  min-height: 44px;
+-}
+-
+-.failing {
+-  border-color: #b00020;
+-  border-width: 2px;
+-}
+-
+-summary {
+-  padding-block: 0.7rem;
+-}
+-
+-.runs {
+-  list-style: none;
+-  margin: 0;
+-  padding: 0;
+-}
+-
+-.run {
+-  padding: 0.25rem 0;
+-  border-top: 1px solid #ddd;
+-  overflow-wrap: anywhere;
+-}
+-
+-.run.failing {
+-  padding-inline: 0.5rem;
+-  border: 2px solid #b00020;
+-}
+-
+-.figures {
+-  display: grid;
+-  grid-template-columns: max-content 1fr;
+-  gap: 0.125rem 0.75rem;
+-  margin: 0;
+-}
+-
+-.figures dd {
+-  margin: 0;
+-}
+-
+-main > button {
+-  margin-bottom: 1rem;
+-}
+-
+-@media (min-width: 48rem) {
+-  .filters {
+-    grid-template-columns: repeat(4, minmax(0, 1fr));
+-  }
+-
+-  .nav a,
+-  .tabs a {
+-    flex: none;
+-  }
+-
+-  main,
+-  .bar,
+-  .nav {
+-    max-width: 48rem;
+-    margin-inline: auto;
+-  }
+-
+-  .narrow {
+-    max-width: 24rem;
+-  }
+-
+-  form button {
+-    width: auto;
+-  }
+-}
++:root { color-scheme: light dark; font: 17px/1.45 system-ui; --fill: light-dark(#f0f2f9, #262b41); --rule: light-dark(#dfe2ee, #363c56); --ink: light-dark(#11131f, #f1f2f8); --on: light-dark(#fff, #11131f); --soft: light-dark(#596080, #a9afc6); }
++* { box-sizing: border-box; }
++body { margin: 0 auto; max-width: 42rem; padding: 0 20px 40px; }
++a { color: inherit; } h1 { line-height: 1.1; overflow-wrap: anywhere; } ul, dl, dd { margin: 0; padding: 0; list-style: none; }
++label, legend { font-weight: 600; } small, dt { color: var(--soft); font-size: 15px; font-weight: 400; }
++input:not([type="radio"], [type="checkbox"]), textarea, select { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 11px 14px; border: 1.5px solid #8388a0; border-radius: 12px; font: inherit; }
++button, .btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: 24px; background: var(--ink); color: var(--on); font: inherit; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; }
++button.two, .chip { background: var(--fill); color: inherit; }
++form.entry { display: grid; gap: 22px; } fieldset { border: 0; margin: 0; padding: 0; }
++.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
++.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 15px; border-radius: 22px; font-weight: 500; text-decoration: none; }
++.chip[aria-pressed="true"], .chip[aria-current] { background: var(--ink); color: var(--on); }
++.chip:focus-within { outline: 3px solid #257de0; outline-offset: 2px; } .chip input, .stars input { position: absolute; opacity: 0; }
++.stars button { background: none; color: inherit; font-size: 30px; padding: 0 8px; } .stars .on { color: #d99000; }
++.asks { display: none; gap: 22px; } details { border-block: 1px solid var(--rule); padding: 12px 0; } summary { font-weight: 600; min-height: 32px; } details[open] summary { margin-bottom: 14px; }
++li, dl div { border-top: 1px solid var(--rule); padding: 13px 0; } .words { font-size: 21px; white-space: pre-line; } .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .row input { flex: 1; width: auto; }
++[role="alert"] { color: light-dark(#b3261e, #ffb4ab); }
++.bar, .nav { display: flex; gap: 18px; align-items: center; } .bar { justify-content: space-between; } .bar h1 { font-size: 20px; } .nav { border-bottom: 1px solid var(--rule); } .nav a { line-height: 48px; }
++details[open] { display: grid; gap: 22px; }
+diff --git a/web/src/routes/Collection.tsx b/web/src/routes/Collection.tsx
+new file mode 100644
+index 0000000..7cb4f24
+--- /dev/null
++++ b/web/src/routes/Collection.tsx
+@@ -0,0 +1,67 @@
++import { useState } from "react";
++import { Link, useSearchParams } from "react-router-dom";
++
++import { ErrorNotice } from "../components/ErrorNotice";
++import { useEntries, useKinds, useThemes } from "../hooks/useCollection";
++
++/** `/`: the collection, narrowed by words, a theme and a kind. */
++export function Collection() {
++  const [params, setParams] = useSearchParams();
++  const theme = params.get("theme") ?? undefined;
++  const kindId = params.get("kind") ?? undefined;
++  const [text, setText] = useState("");
++  const entries = useEntries({ text: text || undefined, theme, kind_id: kindId });
++  const kinds = useKinds();
++  const themes = useThemes();
++  const toggle = (key: string, value: string) =>
++    setParams((now) => {
++      if (now.get(key) === value) now.delete(key);
++      else now.set(key, value);
++      return now;
++    });
++  const nameOf = new Map(kinds.data?.map((kind) => [kind.id, kind.name]));
++
++  return (
++    <>
++      <h1>{theme ? theme[0]!.toUpperCase() + theme.slice(1) : "Collection"}</h1>
++      <label>
++        Search
++        <input
++          type="search"
++          value={text}
++          placeholder="A name, a word, a theme"
++          onChange={(event) => setText(event.target.value)}
++        />
++      </label>
++      <div className="chips">
++        {themes.data?.map((name) => (
++          <button key={name} type="button" className="chip" aria-pressed={name === theme} onClick={() => toggle("theme", name)}>
++            {name}
++          </button>
++        ))}
++      </div>
++      <div className="chips">
++        {kinds.data?.map((kind) => (
++          <button key={kind.id} type="button" className="chip" aria-pressed={kind.id === kindId} onClick={() => toggle("kind", kind.id)}>
++            {kind.name}
++          </button>
++        ))}
++      </div>
++      {entries.isPending && <p>Loading&hellip;</p>}
++      {entries.isError && <ErrorNotice error={entries.error} onRetry={() => void entries.refetch()} />}
++      <ul>
++        {entries.data?.map((entry) => (
++          <li key={entry.id}>
++            <Link to={`/entry/${entry.id}`}>
++              <strong>{entry.name}</strong>
++            </Link>{" "}
++            <small>{nameOf.get(entry.kind_id)}</small>
++            <br />
++            {entry.text}
++          </li>
++        ))}
++      </ul>
++      {entries.data?.length === 0 && <p>Nothing here.</p>}
++    </>
++  );
++}
+diff --git a/web/src/routes/Entry.tsx b/web/src/routes/Entry.tsx
+new file mode 100644
+index 0000000..76ce0a3
+--- /dev/null
++++ b/web/src/routes/Entry.tsx
+@@ -0,0 +1,75 @@
++import { Link, useParams } from "react-router-dom";
++
++import type { components } from "../api/schema";
++import { ErrorNotice } from "../components/ErrorNotice";
++import { useEntry, useKinds } from "../hooks/useCollection";
++
++type Detail = components["schemas"]["DetailOut"];
++
++/** What is written under some details. */
++function Facts({ details, values }: { details: Detail[]; values: Record<string, string> }) {
++  return (
++    <dl>
++      {details.map((detail) => (
++        <div key={detail.id}>
++          <dt>{detail.name}</dt>
++          <dd>{detail.type === "stars" ? "★".repeat(Number(values[detail.id])) : values[detail.id]}</dd>
++        </div>
++      ))}
++    </dl>
++  );
++}
++
++/** `/entry/:id`: one entry to read, with what is no longer asked for. */
++export function Entry() {
++  const { id } = useParams();
++  const entry = useEntry(id);
++  const kinds = useKinds();
++  const failed = entry.error ?? kinds.error;
++  if (failed) return <ErrorNotice error={failed} onRetry={() => void entry.refetch()} />;
++  if (!entry.data || !kinds.data) return <p>Loading&hellip;</p>;
++
++  const { name, text, links, themes, details: values, kind_id } = entry.data;
++  const kind = kinds.data.find((k) => k.id === kind_id);
++  const written = kinds.data.flatMap((k) => k.details).filter((detail) => values[detail.id]);
++  const asked = written.filter((detail) => detail.asked && kind?.details.includes(detail));
++  const rest = written.filter((detail) => !asked.includes(detail));
++
++  return (
++    <>
++      <h1>
++        <small>{kind?.name}</small>
++        <br />
++        {name}
++      </h1>
++      <p className="words">{text || "No words yet."}</p>
++      <p className="row">
++        <Link className="btn" to="change">
++          Add or change
++        </Link>
++        {links.map((link) => (
++          <a key={link} className="chip" href={link} rel="noreferrer">
++            Open link
++          </a>
++        ))}
++      </p>
++      <Facts details={asked} values={values} />
++      <p className="chips">
++        {themes.map((theme) => (
++          <Link key={theme} className="chip" to={`/?theme=${encodeURIComponent(theme)}`}>
++            {theme}
++          </Link>
++        ))}
++      </p>
++      {rest.length > 0 && (
++        <>
++          <h2>No longer asked for</h2>
++          <p>
++            <small>You wrote this earlier. It stays with the entry.</small>
++          </p>
++          <Facts details={rest} values={values} />
++        </>
++      )}
++    </>
++  );
++}
+diff --git a/web/src/routes/EntryForm.tsx b/web/src/routes/EntryForm.tsx
+new file mode 100644
+index 0000000..15f7ddb
+--- /dev/null
++++ b/web/src/routes/EntryForm.tsx
+@@ -0,0 +1,192 @@
++import { useState, type FormEvent } from "react";
++import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
++
++import type { components } from "../api/schema";
++import { DetailField } from "../components/DetailField";
++import { ErrorNotice } from "../components/ErrorNotice";
++import {
++  useEntry,
++  useKinds,
++  useRemoveEntry,
++  useSaveEntry,
++  useShared,
++  useThemes,
++  type EntryIn,
++} from "../hooks/useCollection";
++
++type Kind = components["schemas"]["KindOut"];
++
++/** `/add` and `/entry/:id/change`. */
++export function EntryForm() {
++  return useParams().id ? <ChangeEntry /> : <AddEntry />;
++}
++
++/** `/add`: a new entry, filled from what the phone shared; an address already there opens. */
++function AddEntry() {
++  const [params] = useSearchParams();
++  const text = `${params.get("url") ?? ""} ${params.get("text") ?? ""}`.trim();
++  const shared = useShared(text);
++  const kinds = useKinds();
++  const themes = useThemes();
++  const failed = shared.error ?? kinds.error ?? themes.error;
++  if (failed) return <ErrorNotice error={failed} />;
++  if (!kinds.data || !themes.data || (text && !shared.data)) return <p>Loading&hellip;</p>;
++  if (shared.data?.entry_id) return <Navigate to={`/entry/${shared.data.entry_id}`} replace />;
++  const kind = kinds.data.find((k) => k.name.toLowerCase() === shared.data?.kind);
++  const start = {
++    kind_id: kind?.id ?? "",
++    name: params.get("title") ?? "",
++    text: "",
++    themes: [],
++    details: {},
++    links: shared.data ? [shared.data.link] : [],
++  };
++  return <Form start={start} kinds={kinds.data} themes={themes.data} />;
++}
++
++/** `/entry/:id/change`: one entry, open to change. */
++function ChangeEntry() {
++  const { id } = useParams();
++  const entry = useEntry(id);
++  const kinds = useKinds();
++  const themes = useThemes();
++  const failed = entry.error ?? kinds.error ?? themes.error;
++  if (failed) return <ErrorNotice error={failed} />;
++  if (!entry.data || !kinds.data || !themes.data) return <p>Loading&hellip;</p>;
++  return <Form key={id} id={id} start={entry.data} kinds={kinds.data} themes={themes.data} />;
++}
++
++function Form(props: { id?: string; start: EntryIn; kinds: Kind[]; themes: string[] }) {
++  const { id, start, kinds, themes: known } = props;
++  const [name, setName] = useState(start.name);
++  const [text, setText] = useState(start.text);
++  const [links, setLinks] = useState(start.links.join("\n"));
++  const [themes, setThemes] = useState(start.themes);
++  const [newTheme, setNewTheme] = useState("");
++  const [kindId, setKindId] = useState(start.kind_id);
++  const [values, setValues] = useState<Record<string, string>>(start.details);
++  const save = useSaveEntry();
++  const remove = useRemoveEntry();
++  const navigate = useNavigate();
++  const asked = kinds.find((kind) => kind.id === kindId)?.details.filter((d) => d.asked) ?? [];
++
++  const withNew = () => {
++    const theme = newTheme.trim().toLowerCase();
++    return theme && !themes.includes(theme) ? [...themes, theme] : themes;
++  };
++
++  function submit(event: FormEvent) {
++    event.preventDefault();
++    const details = Object.fromEntries(asked.map((d) => [d.id, values[d.id] ?? ""]));
++    const body = {
++      kind_id: kindId,
++      name,
++      text,
++      links: links.split(/\s+/).filter(Boolean),
++      themes: withNew(),
++      details,
++    };
++    save.mutate({ id, body }, { onSuccess: (saved) => navigate(`/entry/${saved.id}`, { replace: true }) });
++  }
++
++  return (
++    <>
++      <h1>{id ? `Change ${start.name}` : "Add to your collection"}</h1>
++      <form className="entry" onSubmit={submit}>
++        <label>
++          Name
++          <input value={name} required maxLength={500} autoComplete="off" onChange={(e) => setName(e.target.value)} />
++        </label>
++        <label>
++          A few words <small>if you like</small>
++          <textarea
++            value={text}
++            rows={4}
++            placeholder="Why do you want to remember it?"
++            onChange={(e) => setText(e.target.value)}
++          />
++        </label>
++        <fieldset>
++          <legend>
++            Themes <small>if you like</small>
++          </legend>
++          <div className="chips">
++            {[...new Set([...known, ...themes])].map((theme) => (
++              <button
++                key={theme}
++                type="button"
++                className="chip"
++                aria-pressed={themes.includes(theme)}
++                onClick={() =>
++                  setThemes((now) => (now.includes(theme) ? now.filter((t) => t !== theme) : [...now, theme]))
++                }
++              >
++                {theme}
++              </button>
++            ))}
++          </div>
++          <div className="row">
++            <input
++              value={newTheme}
++              aria-label="A new theme"
++              placeholder="A new theme"
++              autoComplete="off"
++              onChange={(e) => setNewTheme(e.target.value)}
++            />
++            <button
++              type="button"
++              className="two"
++              onClick={() => {
++                setThemes(withNew());
++                setNewTheme("");
++              }}
++            >
++              Add
++            </button>
++          </div>
++        </fieldset>
++        <fieldset>
++          <legend>Kind</legend>
++          <div className="chips">
++            {kinds.map((kind) => (
++              <button key={kind.id} type="button" className="chip" aria-pressed={kind.id === kindId} onClick={() => setKindId(kind.id)}>
++                {kind.name}
++              </button>
++            ))}
++          </div>
++        </fieldset>
++        <details open={id !== undefined}>
++          <summary>More about it</summary>
++          {asked.map((detail) => (
++            <DetailField
++              key={detail.id}
++              detail={detail}
++              value={values[detail.id] ?? ""}
++              onChange={(value) => setValues((now) => ({ ...now, [detail.id]: value }))}
++            />
++          ))}
++          <label>
++            Links, one per line
++            <textarea value={links} rows={2} onChange={(e) => setLinks(e.target.value)} />
++          </label>
++        </details>
++        {save.isError && <ErrorNotice error={save.error} />}
++        {remove.isError && <ErrorNotice error={remove.error} />}
++        <div className="row">
++          <button type="submit" disabled={save.isPending || !kindId}>
++            Save
++          </button>
++          {id && (
++            <button
++              type="button"
++              className="two"
++              onClick={() => remove.mutate(id, { onSuccess: () => navigate("/", { replace: true }) })}
++            >
++              Remove
++            </button>
++          )}
++        </div>
++      </form>
++    </>
++  );
++}
+diff --git a/web/src/routes/Kinds.tsx b/web/src/routes/Kinds.tsx
+new file mode 100644
+index 0000000..fe33fbf
+--- /dev/null
++++ b/web/src/routes/Kinds.tsx
+@@ -0,0 +1,130 @@
++import { useState, type FormEvent } from "react";
++
++import { ErrorNotice } from "../components/ErrorNotice";
++import {
++  useAddDetail,
++  useAddKind,
++  useChangeDetail,
++  useKinds,
++  useRenameKind,
++  type DetailType,
++} from "../hooks/useCollection";
++
++const TYPES: Record<DetailType, string> = { words: "Words", date: "Date", stars: "Stars" };
++
++/** A name that can be changed in place. */
++function Rename({ label, name, onRename }: { label: string; name: string; onRename: (name: string) => void }) {
++  const [draft, setDraft] = useState(name);
++  return (
++    <form
++      className="row"
++      onSubmit={(event) => {
++        event.preventDefault();
++        onRename(draft);
++      }}
++    >
++      <input value={draft} aria-label={label} required onChange={(e) => setDraft(e.target.value)} />
++      <button type="submit" className="two">
++        Rename
++      </button>
++    </form>
++  );
++}
++
++/** `/kinds`: every kind, and what it asks for. */
++export function Kinds() {
++  const kinds = useKinds();
++  const addKind = useAddKind();
++  const renameKind = useRenameKind();
++  const addDetail = useAddDetail();
++  const changeDetail = useChangeDetail();
++  const failed = [kinds, addKind, renameKind, addDetail, changeDetail].find((call) => call.isError);
++
++  function submitKind(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    const form = event.currentTarget;
++    addKind.mutate(String(new FormData(form).get("name")), { onSuccess: () => form.reset() });
++  }
++
++  function submitDetail(event: FormEvent<HTMLFormElement>, kindId: string) {
++    event.preventDefault();
++    const form = event.currentTarget;
++    const given = new FormData(form);
++    addDetail.mutate(
++      { kindId, name: String(given.get("name")), type: given.get("type") as DetailType },
++      { onSuccess: () => form.reset() },
++    );
++  }
++
++  return (
++    <>
++      <h1>Kinds</h1>
++      {failed && <ErrorNotice error={failed.error} />}
++      {kinds.isPending && <p>Loading&hellip;</p>}
++      {kinds.data?.map((kind) => (
++        <details key={kind.id}>
++          <summary>
++            {kind.name}{" "}
++            <small>
++              {kind.details
++                .filter((detail) => detail.asked)
++                .map((detail) => detail.name)
++                .join(", ")}
++            </small>
++          </summary>
++          <Rename label="Name of this kind" name={kind.name} onRename={(name) => renameKind.mutate({ id: kind.id, name })} />
++          <ul>
++            {[...kind.details]
++              .sort((a, b) => Number(b.asked) - Number(a.asked))
++              .map((detail) => (
++                <li key={detail.id}>
++                  <Rename
++                    label="Name of this detail"
++                    name={detail.name}
++                    onRename={(name) => changeDetail.mutate({ id: detail.id, name })}
++                  />
++                  <div className="row">
++                    <small>
++                      {TYPES[detail.type]}, written in {detail.written}
++                      {!detail.asked && ", taken away"}
++                    </small>
++                    <button
++                      type="button"
++                      className="two"
++                      onClick={() => changeDetail.mutate({ id: detail.id, asked: !detail.asked })}
++                    >
++                      {detail.asked ? "Take away" : "Put back"}
++                    </button>
++                  </div>
++                </li>
++              ))}
++          </ul>
++          <form className="entry" onSubmit={(event) => submitDetail(event, kind.id)}>
++            <label>
++              Add a detail
++              <input name="name" required />
++            </label>
++            <label>
++              What goes in
++              <select name="type">
++                {Object.entries(TYPES).map(([value, name]) => (
++                  <option key={value} value={value}>
++                    {name}
++                  </option>
++                ))}
++              </select>
++            </label>
++            <button type="submit">Add detail</button>
++          </form>
++        </details>
++      ))}
++      <form className="entry" onSubmit={submitKind}>
++        <label>
++          Make a new kind
++          <input name="name" required placeholder="Video game" />
++        </label>
++        <button type="submit">Make</button>
++      </form>
++    </>
++  );
++}
+diff --git a/web/src/routes/SignedInLayout.tsx b/web/src/routes/SignedInLayout.tsx
+index ba48579..3f9ece9 100644
+--- a/web/src/routes/SignedInLayout.tsx
++++ b/web/src/routes/SignedInLayout.tsx
+@@ -45,6 +45,8 @@ export function SignedInLayout() {
+           </header>
+           <nav aria-label="Screens" className="nav">
+             <NavLink to="/">Collection</NavLink>
++            <NavLink to="/kinds">Kinds</NavLink>
++            <NavLink to="/add">Add</NavLink>
+           </nav>
+           {signOut.isError && <ErrorNotice error={signOut.error} onRetry={() => signOut.mutate()} />}
+           <main>
