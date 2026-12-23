@@ -45,7 +45,7 @@ one), unset by default, and sign-in refuses to run without it or the owner id;
 `CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false
 only for the development http origin; and `CONSTELLATE_TIMEZONE`, an IANA zone name, default `UTC`,
 the one zone the log's local days are cut in (`docs/02-domain-model.md` §8) — a name `zoneinfo`
-cannot find stops the process at startup. A setting belongs to whoever
+cannot find, or one of no place such as `CET`, stops the process at startup. A setting belongs to whoever
 adds it (`.claude/agents.local.md`, file ownership).
 
 ## What CI fails you on

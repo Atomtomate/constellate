@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import secrets
 import threading
+import unicodedata
 import uuid
 
 from sqlalchemy.orm import Session
@@ -32,6 +33,10 @@ def hash_password(password: str) -> str:
     """Encode a password as ``scrypt:n:r:p:salt:hash`` (hex), the form ``password_hash`` holds."""
     if not 0 < len(password) <= PASSWORD_MAX:
         raise ValueError(f"a password has 1 to {PASSWORD_MAX} characters")
+    if any(unicodedata.category(c) == "Cc" for c in password):
+        raise ValueError(
+            "a password holds no control character, which some consoles type for a paste"
+        )
     salt = secrets.token_bytes(16)
     digest = _scrypt(password, salt, **_SCRYPT)
     params = ":".join(str(_SCRYPT[k]) for k in ("n", "r", "p"))

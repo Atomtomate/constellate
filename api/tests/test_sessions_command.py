@@ -101,6 +101,25 @@ def test_hash_password_refuses_what_sign_in_would_refuse(monkeypatch, capsys, le
     assert "1 to 256" in captured.err
 
 
+def test_hash_password_refuses_a_control_character_and_quotes_nothing(monkeypatch, capsys):
+    """Some consoles hand over Ctrl+V as one character instead of pasting."""
+    types(monkeypatch, "s3cret\x16", "s3cret\x16")
+    assert sessions.main(["hash-password"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "control character" in captured.err
+    assert "s3cret" not in captured.err and "\x16" not in captured.err
+
+
+def test_hash_password_says_how_many_characters_it_read(monkeypatch, capsys):
+    types(monkeypatch, "s3cret", "s3cret")
+    monkeypatch.setattr(auth, "_SCRYPT", {"n": 16, "r": 1, "p": 1})
+    assert sessions.main(["hash-password"]) == 0
+    captured = capsys.readouterr()
+    assert "Read 6 character(s)." in captured.err
+    assert captured.out.startswith("scrypt:")
+
+
 @pytest.mark.parametrize("sent", ["pässword\n", "pässword\r\n", "pässword", "\ufeffpässword\r\n"])
 def test_hash_password_reads_a_piped_line_without_prompting(monkeypatch, capsys, sent):
     """It waited on the console for ever; a cp1252 reading would hash another password."""

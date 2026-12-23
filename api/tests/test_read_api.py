@@ -332,3 +332,11 @@ def test_a_mistyped_zone_stops_the_process_at_start():
         Settings(timezone="Europe/Berln")
     with pytest.raises(ValidationError):
         Settings(timezone="../etc")
+
+
+def test_a_zone_that_names_no_place_stops_the_process_at_start():
+    """Postgres reads CET as UTC+1 all year, Python with summer time."""
+    assert Settings(timezone="UTC").timezone == "UTC"
+    for name in ("CET", "MET", "EET", "WET"):
+        with pytest.raises(ValidationError, match="Europe/Berlin"):
+            Settings(timezone=name)
