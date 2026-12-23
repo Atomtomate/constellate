@@ -1,25 +1,29 @@
 ---
-status: shaped
+status: parked
 created: 2026-12-23
 updated: 2026-12-23
 ---
 
 # A companion app for Windows and Android
 
-> One companion app for Constellate, on the owner's PC and phone. It notices what is played and
-> sends it to the log. Both versions stand on one common core, which is agreed first; what the app
-> can do, and what it looks like on each device, come after.
+> **Parked on 2026-12-23, the day it was written.** Asked to agree on the core, the owner turned
+> the approach down: Constellate is to gather what they choose themselves, with their own reviews,
+> notes and details, and not to record what they do by itself. What becomes of the automatic log is
+> asked next. This file comes back only if recording does.
+>
+> The plan was: one app on the owner's PC and phone that notices what is played and sends it to the
+> log, both versions on one common core.
 
 ## Progress
 
 - [x] Captured
 - [x] Problem stated — what is actually wrong today
-- [ ] Ambiguity resolved — waits on the owner's answers under Open questions
+- [x] Ambiguity resolved — the owner does not want what it was for
 - [x] Approach sketched
 - [x] Checked against the [domain model](../02-domain-model.md)
 - [ ] Stub or sketch written — the core's interfaces, once its shape is agreed
 - [ ] Sized
-- [ ] Decision: adopt / park / drop
+- [x] Decision: parked
 
 ## The idea
 
@@ -36,6 +40,24 @@ The owner's words, 2026-12-23, in one conversation:
 (Typing slips corrected.) "The sync" is read here as the first import of Spotify's own history
 file, expected around 22 January 2027. That is the coordinator's reading; the owner was told it and
 did not object.
+
+## If it comes back
+
+The one review of this page ([report](../reviews/main-qw1egv/pr-review.md)) found it not ready.
+These come before any core is agreed:
+
+- **The server has no rule for changes yet.** `_step` in PR #59 needs a sample every few minutes:
+  given only "started" and "paused 40 minutes later" it stores nothing. The app would also have to
+  report "still playing" at a fixed interval, and the rule would have to be written.
+- **A phone also shows what Spotify plays on the account's other devices** (seen in another app's
+  code, not tried). Each report would have to say whether the sound comes from this device.
+- **Last.fm is left out**, which the owner had chosen for the plays between two files (#64, #12).
+- **When recording may start** is written per service. The owner said "after the sync", which was
+  read as Spotify's file alone.
+- **Three changes to the domain model are missing**: keeping the reported changes, so that a wrong
+  count can be redone; what a video without an address is stored as; and where a device stands
+  among the sources that see one play.
+- **No size and no cost** is given for a core, two apps and a third language.
 
 ## Why it might be worth it
 
@@ -110,7 +132,7 @@ analysing it "for any purpose" [H].
 | **Needs** | Nothing from Spotify: no app registration, no sign-in to renew | A registered app, and a sign-in every 180 days |
 | **Sees** | Only what plays on this PC and this phone | Every device of the account, a speaker or a TV included |
 | **Names a song by** | Spotify's own identifier on the phone; title and artist on the PC, matched to Spotify's file later | Spotify's own identifier |
-| **Terms** | Neither page mentions it | What a log and its totals do is what they forbid |
+| **Terms** | Bind only who accepted them, as [`01`](../01-data-sources-spotify.md) §6 reads them | What a log and its totals do is what they forbid |
 
 What plays on a speaker or a TV by itself is therefore missing until the next file from Spotify.
 
@@ -126,7 +148,7 @@ from its registration of app makers [G].
 **How the phone reaches the server.** Where Constellate runs is being decided (Q-E). On a machine
 that is always on, the phone sends as things happen. On the owner's PC it sends when it is on the
 home Wi-Fi and the PC runs. The outbox holds everything until then, so the core is the same in both
-cases, and the connection is encrypted with a key exchanged at pairing.
+cases, and the connection is HTTPS, as for every client.
 
 ## Order of work
 
@@ -153,16 +175,6 @@ cases, and the connection is encrypted with a key exchanged at pairing.
 - **PR #62, deleting live plays the file lacks**: not needed before the first import, because
   nothing is recorded before it. Wanted or not, it is decided when a second file is requested.
 - **Issue #14**, the scheduled task for that recorder: replaced by the app.
-
-## Open questions
-
-1. **Is this the right core?** Above all "the app observes, the server decides", and Kotlin.
-   Leaning: yes to both, with Kotlin confirmed by step 3.
-2. **Is home Wi-Fi enough for the phone, to begin with?** Asked only if Constellate stays on the
-   PC. Leaning: yes. The log is then a few hours late after a day out, and complete.
-3. **A week with ActivityWatch first?** Leaning: yes.
-4. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
-   more is a capability, and does not change the core.
 
 ## Depends on
 
