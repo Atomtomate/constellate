@@ -509,12 +509,20 @@ What the model does with that:
 ### Last.fm: the live tail without a Spotify app
 
 The owner connects Spotify to Last.fm, so Last.fm is the Spotify developer, and the tracker reads
-the owner's scrobbles under Last.fm's API terms (Spotify §6, S43). Those terms
-allow storage and non-commercial use. They cap Last.fm data held at 100 MB, require a credit and
-a link to Last.fm, and require deletion on termination. The tail the model holds is weeks of
-scrobbles, far below the cap, and it is re-sourced like the Web API's plays. A scrobble has a
-start time and names but no URI and no duration. Its basis is `to_end`, inferred from Last.fm's
-use of the Web API (Spotify §6), and the owner's first weeks can check that.
+the owner's scrobbles under Last.fm's API terms (Spotify §6, S43). Those terms, as read on
+2026-12-23, allow personal, non-commercial use, and only while the owner holds an active, paid Pro
+account. They allow storage only "temporarily", never as a permanent copy; cap the Last.fm data held
+at 50 MB; exclude images and links to them; require a credit and a link to Last.fm; and require
+deleting all of it, and what was derived from it, when the Pro account or the agreement ends. The
+owner chose Last.fm again on those terms (Q-D in `08-open-questions.md`, 2026-12-23).
+
+The tail the model holds is weeks of scrobbles, far below the cap. The next export ends their
+storage, as it does for the Web API's plays: it replaces the scrobbles it matches and deletes those
+it covers and does not hold (above). That is the model's reading of "temporarily", not a time
+Last.fm gives.
+
+A scrobble has a start time and names but no URI and no duration. Its basis is `to_end`, inferred
+from Last.fm's use of the Web API (Spotify §6), and the owner's first weeks can check that.
 
 ### Backups
 
@@ -530,8 +538,8 @@ No event's existence, start, measured duration, item or creator depends on a cac
 the Web API poller. Emptying the cache costs precision: `to_end` and `start_only` events lose
 their lengths and read as unknown, and categories disappear. Stopping the poller costs live
 measured time and ISRC merges. No play is lost either way. A Spotify disconnect, or leaving
-Last.fm, is the one exception: the plays since the last export go with the live data, and return
-when the next export arrives.
+Last.fm or letting its Pro account lapse, is the one exception: the plays since the last export go
+with the live data, and return when the next export arrives.
 
 ## 5. Room for the atlas
 

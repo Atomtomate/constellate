@@ -2,7 +2,7 @@
 
 > **Exploratory plan.** Answered questions move to the bottom rather than being deleted.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
 
 ## Still open
 
@@ -104,6 +104,30 @@ later, only for seconds watched on desktop — sooner if the spike fails, since 
 up to a month late (Q-F). "How long" is time actually played where a source measures it, and each
 event's basis says when it is not (`02-domain-model.md` §1). No ADR: each path is a source adapter
 under ADR-0003's seam.
+
+*Asked again on 2026-12-23*, because Last.fm's API terms had changed since the choice
+([`01-data-sources-spotify.md`](01-data-sources-spotify.md) §6). The coordinator asked: "How should
+your Spotify plays reach the log between exports? In September you chose Last.fm for this. Reading
+your plays back from Last.fm now needs a paid account, and its terms allow only temporary storage."
+The options:
+
+- "Exports only for now (Recommended)": "You request a new export every two or three months. Free,
+  with exact start and listening times for every play, and nothing gets lost. The catch: Spotify in
+  the log runs weeks to months behind. A live source can be added later, and your first export will
+  show which devices you listen on, which decides the best one."
+- "Spotify's own API": "Nearly live, with roughly measured listening time. You register an app and
+  sign in again every six months. Spotify's terms got stricter on 8 December: they bar lasting
+  copies and usage statistics, which is what Constellate keeps and shows, so this carries a real
+  terms risk."
+- "Apps on your devices": "An app on an Android phone or PC reports plays to your own server.
+  Private and free, but without listening times. It is the largest build, needs the public address
+  first, and has no workable route on an iPhone."
+- "Last.fm with Pro": "About 5 euros a month. Start times only, no listening times. Plays may only
+  be stored temporarily, and everything must be deleted if the subscription lapses."
+
+The owner answered "All of these." The coordinator's reading: the paths above stand, Last.fm on its
+new terms, and apps on the owner's devices are a further path, which has a route on their phone, an
+Android. It is Q-F's and not planned yet.
 
 **Does the log need an owner column from day one?** → **Yes** *(2026-11-03)*. The owner chose "Add
 it now", against the director's leaning; [`02-domain-model.md`](02-domain-model.md) §8 quotes the

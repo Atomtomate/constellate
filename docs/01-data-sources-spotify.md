@@ -313,7 +313,8 @@ A scrobble's timestamp is "the time the track started playing". Its only duratio
 length of the track", and even that is optional (S30, verified). Reading the log back with
 `user.getRecentTracks` takes an API key and returns 200 scrobbles a page, filterable by
 `from` and `to`, with no duration (S31, verified). It is free to connect; no pricing page was
-checked. Whether the profile is public by default was not verified.
+checked. *Since then the API's terms changed: reading the log back needs a paid Pro account (§6,
+read 2026-12-23).* Whether the profile is public by default was not verified.
 
 **ListenBrainz's Spotify connection** stores listens from `recently-played` and shows "playing
 now" from `currently-playing` (S27, verified). So it inherits the 50-play window, the
@@ -380,8 +381,9 @@ the export's own fields and treat the rest as enrichment that arrives later (inf
 *The owner's choice of 2026-09-23 differs from this recommendation: the export is the record,
 Last.fm's scrobbles are the live tail and the backbone, with no Spotify app needed, and the Web
 API poller is optional on top; the tracker reads no `recently-played` of its own
-(`02-domain-model.md` §1, §4; Q-D in `08-open-questions.md`). The recommendation is kept as it
-was researched.*
+(`02-domain-model.md` §1, §4; Q-D in `08-open-questions.md`). Asked again on 2026-12-23, when
+Last.fm's terms had changed (§6), the owner kept every path. The recommendation is kept as it was
+researched.*
 
 **Backfill from the extended history; capture with our own poller of both endpoints; reconcile
 by re-requesting the extended history every few months.** Last.fm is optional insurance for
@@ -620,19 +622,23 @@ app never accepts it (inferred). Two paths capture listening without one:
     excludes, so v1's "by the next morning with the owner having typed nothing" fails.
 - **Last.fm for the live tail, the export for the record.** The owner connects Spotify to
   Last.fm, which makes Last.fm the Spotify developer, not the owner. The tracker reads the
-  owner's scrobbles through Last.fm's API under Last.fm's API Terms (S43, verified). Those
-  terms:
-  - allow storage: "You may access, retrieve, store and use any Last.fm Data in accordance with
-    the laws relating to the storage and processing of data in the country in which You live"
-    (§2.3);
-  - allow use "solely for non-commercial purposes" (§3.1);
-  - license derivative and collective works (§4.1);
-  - cap Last.fm Data held at any time at a "Reasonable Usage Cap [...] of 100 MB" and require
-    caching "in accordance with the HTTP headers" (§4.3.4);
-  - require a credit and a link to Last.fm wherever the data is used (preamble);
-  - require deleting all Last.fm Data on termination (§9.3).
+  owner's scrobbles through Last.fm's API under Last.fm's API Terms (S43, verified). They
+  changed after the first reading of 2026-09-23. As read again on 2026-12-23, those terms:
+  - require an active Pro account for any use but scrobbling, before and during it, and end the
+    right to the data when it lapses (preamble, §2.2);
+  - allow use "solely for non-commercial purposes" (§3);
+  - allow storage only "temporarily and to the extent reasonably necessary to operate your
+    application", and forbid keeping "a permanent or static copy" (§4.3.4);
+  - cap Last.fm Data held at any time at 50 MB (§4.3.4), and requests at two a second averaged
+    over five minutes and 50,000 a month (§4.4);
+  - exclude images and links to them (§4.1, §5.1.8);
+  - forbid training any AI or machine-learning model on the data or on what is derived from it
+    (§4.3.5), which would bind later recommendation work;
+  - require a credit and a link to Last.fm wherever the data is used (preamble, §2.5);
+  - require deleting all Last.fm Data, the keys and derived data on termination (§9.3).
 
-  Nothing in them forbids statistics or combining with other data (verified by reading them).
+  Apart from training, nothing in them forbids statistics or combining with other data (verified
+  by reading them).
 
   *Gives* plays minutes after they end, since tracks "aren't actually scrobbled until the next
   track starts" (S29), with start times and names. *Loses*, until the export arrives:
@@ -641,7 +647,7 @@ app never accepts it (inferred). Two paths capture listening without one:
   - partial plays, and offline plays beyond 50 (S29; inferred from its use of the Web API);
   - podcasts, unless Last.fm scrobbles them (not verified).
 
-  The tracker holds only the weeks no export has covered yet, far below 100 MB, and deletes
+  The tracker holds only the weeks no export has covered yet, far below 50 MB, and deletes
   scrobbles an export supersedes (inferred). Whether data Last.fm got from Spotify is still
   "Spotify Content" in the owner's hands does not arise, because the owner is not a party to
   Spotify's Developer Agreement (inferred).
@@ -651,9 +657,10 @@ tail, with no Spotify app.** Against the API plan in §5 it loses three things u
 arrives: measured listened time (plays carry a start time and no duration), Spotify URIs, and
 the partial plays the poller would have seen. It keeps next-morning latency for completed
 tracks. It gains the most: no Premium requirement, no undisclosed quota, and no six-monthly
-sign-in. `user.getRecentTracks` needs only an API key (S31). If "zero risk" is to exclude
-Last.fm's terms as well, the export alone is the only path. It loses next-morning latency and
-needs the owner's hand every cycle, but it never loses a measured duration.
+sign-in. `user.getRecentTracks` needs an API key (S31) and, since the terms changed, an active Pro
+account (S43). If "zero risk" is to exclude Last.fm's terms as well, the export alone is the only
+path. It loses next-morning latency and needs the owner's hand every cycle, but it never loses a
+measured duration.
 
 **What the domain model may assume:** the export's own fields (names, URIs, `ts`, `ms_played`,
 reasons, flags) may be durable columns of the log. Anything taken from the Web API must be
@@ -789,7 +796,7 @@ Spotify. Inferences are marked where they occur in the text, not here.
   https://gdpr-info.eu/art-20-gdpr/
 - **S42** (V) GDPR Article 2, material scope
   https://gdpr-info.eu/art-2-gdpr/
-- **S43** (V) Last.fm, API Terms of Service
+- **S43** (V) Last.fm, API Terms of Service, read 2026-09-23 and again 2026-12-23
   https://www.last.fm/api/tos
 - **S44** (V) Spotify for Developers, Compliance Tips
   https://developer.spotify.com/compliance-tips
