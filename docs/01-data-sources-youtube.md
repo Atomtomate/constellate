@@ -200,8 +200,8 @@ verified]**.
 ### 3.3 Takeout on a schedule
 
 This is the fallback if §3.2 fails. It gives the same records up to a month late on the monthly
-schedule the owner chose (§2), and the owner downloads a file by hand. It is also worth keeping beside §3.2 as a second copy of
-the source, because it costs nothing.
+schedule the owner chose (§2), and the owner downloads a file by hand. It is also worth keeping
+beside §3.2 as a second copy of the source, because it costs nothing.
 
 ### 3.4 A browser extension: the only route to seconds watched
 
