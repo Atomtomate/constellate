@@ -1,6 +1,7 @@
 """The ingestion service: one persist path, ADR-0003's batch, run bookkeeping."""
 
 import itertools
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -25,8 +26,11 @@ from constellate.models import (
     RunOutcome,
     Source,
 )
+from constellate.repos import events as events_repo
 from constellate.repos.events import lock_service
 from constellate.services.ingest import ingest, record_reoffer
+from constellate.sources.spotify_export import SpotifyExportFile
+from constellate.sources.youtube_takeout import YoutubeTakeoutFile
 from factories import OWNER, make_source
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -143,10 +147,91 @@ def test_a_whole_run_twice_adds_nothing(session):
     assert len(all_of(session, Event)) == 3
 
 
-def test_a_key_repeated_inside_a_batch_is_one_observation(session):
-    summary = ingest(session, adapter_of(export("a", 0), export("a", 0)))
-    assert (summary.counts["new"], summary.counts["duplicate"]) == (1, 1)
+def counted(summary) -> dict:
+    return {name: count for name, count in summary.counts.items() if count}
+
+
+def test_a_key_given_twice_in_one_run_is_one_observation_and_no_duplicate(session):
+    batches = (Batch((export("a", 0), export("a", 0))), Batch((export("a", 0),)))
+    first = ingest(session, FakeAdapter("spotify-export", *batches))
+    again = ingest(session, FakeAdapter("spotify-export", *batches))
+    assert counted(first) == {"new": 1, "repeated": 2}
+    assert counted(again) == {"duplicate": 1, "repeated": 2}
     assert len(all_of(session, Observation)) == 1
+
+
+UNTITLED = {"ts": "2026-03-05T10:00:00Z", "ms_played": 5000, "spotify_track_uri": "spotify:track:T"}
+SONG = {**UNTITLED, "master_metadata_track_name": "Song"}
+OFFLINE = {**SONG, "offline": True, "offline_timestamp": 1772359200999}
+VIDEO = {
+    "time": "2026-03-05T10:00:00.123Z",
+    "title": "Watched Video",
+    "titleUrl": "https://www.youtube.com/watch?v=-DashVideo1",
+    "activityControls": ["YouTube watch history"],
+}
+REMOVED = {"titleUrl": None, "title": "Watched a video that has been removed"}
+
+
+@pytest.mark.parametrize("lost", [True, False])
+@pytest.mark.parametrize(
+    ("adapter", "whole", "without"),
+    [
+        (SpotifyExportFile, SONG, {"spotify_track_uri": None}),
+        (SpotifyExportFile, UNTITLED, {"spotify_track_uri": None}),
+        (SpotifyExportFile, OFFLINE, {"spotify_track_uri": None, "offline_timestamp": 1772359200}),
+        (YoutubeTakeoutFile, VIDEO, REMOVED),
+    ],
+)
+def test_a_record_that_gains_or_loses_its_identifier_is_not_stored_again(
+    session, adapter, whole, without, lost
+):
+    rows = [whole, {**whole, **without}][:: 1 if lost else -1]
+    first, then, again = (
+        counted(ingest(session, adapter(json.dumps([row]).encode()))) for row in (*rows, rows[0])
+    )
+    assert (first, again) == ({"new": 1}, {"duplicate": 1})
+    assert then == ({"duplicate": 1} if lost else {"named_later": 1})
+    assert len(all_of(session, Event)) == 1
+
+
+@pytest.mark.parametrize(("first", "later"), [("-UU", "UUU"), ("UUU", "-UU"), ("--", "U-")])
+def test_a_loop_is_stored_once_when_one_of_its_rows_gains_or_loses_its_identifier(
+    session, first, later
+):
+    # One song looped offline: a row marked U has its URI, and each change moves others' places.
+    row = {"U": OFFLINE, "-": {**OFFLINE, "spotify_track_uri": None}}
+    stamps = [1772359200 + 200 * n for n in range(len(first))]
+    for delivery in (first, later, first):
+        rows = [{**row[u], "offline_timestamp": t} for u, t in zip(delivery, stamps, strict=True)]
+        ingest(session, SpotifyExportFile(json.dumps(rows).encode()))
+        starts = sorted(event.started_at for event in all_of(session, Event))
+        assert starts == [datetime.fromtimestamp(stamp, UTC) for stamp in stamps]
+
+
+def test_a_stored_nameless_play_answers_for_one_draft_and_never_while_it_still_comes(session):
+    bare = {"item_ref": None, "item_hint": None}
+    nameless, shorter = export("-@0", 0, **bare), export("-@0/short", 0, ms=1000, **bare)
+    a, b, c, d, e = (export(name, 0, title=name, uri=name) for name in "abcde")
+    before = export("before", -1000, title="before", uri="before")
+    ingest(session, adapter_of(poller("-@0", 0, ms=200_000, **bare)))
+    first = ingest(session, adapter_of(nameless, shorter, a))
+    still = ingest(session, adapter_of(b, nameless, a))
+    gone = ingest(session, FakeAdapter("spotify-export", Batch((before, a, c, d)), Batch((b, e))))
+    assert counted(first) == {"new": 3, "unmatched_live": 1}
+    assert counted(still) == {"new": 1, "duplicate": 2, "unmatched_live": 1}
+    assert counted(gone) == {"new": 3, "duplicate": 2, "named_later": 1, "unmatched_live": 1}
+    assert "export:c" not in {o.record_key for o in all_of(session, Observation)}
+
+
+def test_an_export_reads_only_the_events_another_stream_recorded(session, monkeypatch):
+    read, real = [], events_repo.events_in_span
+    monkeypatch.setattr(
+        events_repo, "events_in_span", lambda *a, **k: read.append(real(*a, **k)) or read[-1]
+    )
+    ingest(session, adapter_of(*(export(n, n * DAY, uri=f"t{n}") for n in range(1, 5))))
+    ingest(session, adapter_of(poller("p", 2.5 * DAY)))
+    ingest(session, adapter_of(export("first", 0, uri="t0"), export("last", 9 * DAY, uri="t9")))
+    assert [len(found) for found in read] == [0, 0, 1]
 
 
 @pytest.mark.parametrize("order", list(itertools.permutations(["export", "poller", "lastfm"])))
@@ -332,6 +417,16 @@ def test_a_record_naming_no_item_is_stored_on_an_event_with_no_item(session):
     assert (event.item_id, observation.item_ref_id) == (None, None)
 
 
+def test_a_ref_with_no_hint_finds_a_known_item_unchanged_and_creates_none(session):
+    ingest(session, adapter_of(export("a", 0)))
+    known, unknown = export("b", 1000, item_hint=None), export("c", 2000, uri="t2", item_hint=None)
+    ingest(session, adapter_of(known, unknown))
+    (item,) = all_of(session, Item)
+    assert (item.title, item.detail) == ("Song", {"album": "LP"})
+    events = sorted(all_of(session, Event), key=lambda e: e.started_at)
+    assert [e.item_id for e in events] == [item.id, item.id, None]
+
+
 def test_a_failure_in_the_second_batch_keeps_the_first_and_its_cursor(session):
     batches = (
         Batch((export("a", 0),), cursor={"n": 1}),
@@ -430,16 +525,10 @@ def test_the_counts_add_up_to_the_records_read(session):
     batch = Batch(drafts, dropped={"no-title": 2}, rejected=1)
     summary = ingest(session, FakeAdapter("lastfm-scrobbles", batch))
     counts = summary.counts
-    assert {k: counts[k] for k in ("new", "duplicate", "matched", "refused", "rejected")} == {
-        "new": 1,
-        "duplicate": 1,
-        "matched": 1,
-        "refused": 1,
-        "rejected": 1,
-    }
+    kept = {k: counts[k] for k in ("new", "repeated", "matched", "refused", "rejected")}
+    assert kept == dict.fromkeys(kept, 1)
     read = len(drafts) + batch.rejected + sum(batch.dropped.values())
-    kept = sum(counts[k] for k in ("new", "duplicate", "matched", "refused", "rejected"))
-    assert kept + sum(counts["dropped"].values()) == read
+    assert sum(kept.values()) + sum(counts["dropped"].values()) == read
 
 
 def test_the_count_of_replaced_live_observations_is_resourced(session):

@@ -65,15 +65,18 @@ def lock_service(s: Session, service: str) -> None:
         s.execute(select(func.pg_advisory_xact_lock(func.hashtext(service))))
 
 
-def events_in_span(s: Session, *, service: str, lo: dt.datetime, hi: dt.datetime) -> list[Event]:
-    """Return a service's events with an observation starting or ending within [lo, hi].
+def events_in_span(
+    s: Session, *, service: str, source_keys: Collection[str], lo: dt.datetime, hi: dt.datetime
+) -> list[Event]:
+    """Return a service's events that one of these sources saw start or end within [lo, hi].
 
     Oldest first by ``(started_at, id)``, with every observation loaded. It narrows by time and
-    by service and no further: which of them is the same play is ``domain.matching``'s call, so
+    by source and no further: which of them is the same play is ``domain.matching``'s call, so
     the windows and the name comparison stay tunable outside SQL.
     """
     seen = exists().where(
         Observation.event_id == Event.id,
+        Observation.source_id.in_(select(Source.id).where(Source.key.in_(source_keys))),
         or_(
             Observation.started_at.between(lo, hi),
             Observation.ended_at.between(lo, hi),

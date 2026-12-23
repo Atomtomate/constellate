@@ -7,7 +7,11 @@
 > date it was read, and whether the claim was **verified** on the page, **reported** by a third
 > party, or **inferred** here.
 
-*Last updated: 2026-09-23*
+*Last updated: 2026-12-23*
+
+> **Since 2026-12-23 only what this says of the extended history and the account data is in use.**
+> The owner wants nothing recorded, so its steps for live capture are not to be followed (Q-D in
+> [08](08-open-questions.md)).
 
 **Request the extended streaming history today.** Spotify's privacy page quotes up to 30 days
 to prepare it (S3, reported); people have received it in four hours and in more than a month
@@ -113,7 +117,7 @@ Recently Played list omits (S37, reported). The owner chose to keep them (2026-1
 
 **What `ms_played` means:** "For how many milliseconds the track was played" (S1, verified). It
 is time listened, not track length. A play's start time is therefore `ts − ms_played`
-(inferred). The export does not state it.
+(inferred), unless it was made offline (below). The export does not state it.
 
 **Quality problems others have measured**, over one account's decade of data (S4, reported;
 S28 repeats them from a second account):
@@ -124,6 +128,15 @@ S28 repeats them from a second account):
 - About 2.6% of streams overlap the next one, so `ts − ms_played` is an estimate.
 - `offline_timestamp` switched from seconds to milliseconds at some point, and disagrees with
   `offline` in over 23% of streams.
+- On rows marked `offline`, `ts` is when the device was next online and `offline_timestamp` when
+  the play started (inferred 2026-12-23; S4 draws no conclusion): read so, the four consecutive
+  offline plays S4 prints follow one another to within 10 seconds, while their `ts` puts three
+  of them 3 to 11 minutes late.
+- One track can have several rows with one `ts`: 324 rows of a history of 149,860 share URI and
+  `ts` and differ in `ms_played` or the end reason, and 1,185 repeat a row in every column that
+  history kept (S45, reported).
+- A row can have `ms_played` and no name or URI, over 7,000 in one export (S46, reported). Spotify's
+  support called one such gap a fault, fixed for exports requested later (S47, relayed by a user).
 - The same recording appears under several track URIs (remasters, reissues, regional
   editions).
 
@@ -332,13 +345,13 @@ adopting (inferred).
 
 | Path | "How long" | Start time | Identifier |
 |------|------------|------------|------------|
-| Extended history | `ms_played`, measured | `ts − ms_played`; `ts` is the end | URI |
+| Extended history | `ms_played`, measured | `ts − ms_played`; `ts` is the end. Offline: `offline_timestamp` | URI |
 | Account data | `msPlayed`, measured | `endTime − msPlayed` | Names only |
 | Playback-state poller | Summed while playing, ± Δ | ± Δ, or `timestamp` | URI |
 | `recently-played` | Track length, completed plays only | `played_at`, start or end | URI |
 | Last.fm, ListenBrainz | None, or track length | Scrobble time, the start | Names |
 
-Every start time here except the poller's is derived, not given (inferred).
+Every start time here except the poller's and an offline play's is derived, not given (inferred).
 
 So "how long" has one meaning for the tracker, milliseconds listened, and each event should
 record where its number came from. A duration taken from track length is an estimate that a
@@ -378,7 +391,8 @@ was researched.*
 by re-requesting the extended history every few months.** Last.fm is optional insurance for
 poller downtime. ListenBrainz is not recommended, because it publishes listens. On the text of
 Spotify's Developer Policy, this plan's totals and its combined timeline plausibly fall under
-two prohibitions. §6 gives the path that avoids Spotify's developer terms entirely: the export
+two prohibitions, and since December 2026 its log of API plays has lost the exception it rested
+on (§6). §6 gives the path that avoids Spotify's developer terms entirely: the export
 plus Last.fm, with no Spotify app. It also says what that path costs.
 
 Each part covers the others' losses:
@@ -415,59 +429,87 @@ three months that is at most three months of estimates, all corrected (inferred)
 
 ## 6. What Spotify's terms allow the tracker to keep
 
-Read on 2026-09-23:
+Spotify replaced both texts in December 2026. They were read on 2026-12-23, beside archived
+copies of the versions this section rested on before:
 
-- the Spotify Developer Terms, "Version 10, effective as of 15 May, 2025" (S38);
-- the Spotify Developer Policy, "Effective as of 15 May, 2025", which is incorporated into the
-  Terms (S39).
+- the Spotify Developer Terms, last updated 8 December 2026 (S38);
+- the Spotify Developer Policy, effective 7 January 2027, which is incorporated into the Terms
+  (S39);
+- the versions they replace, both effective 15 May 2025 (S39a).
 
-Quotations are verified on those pages. The pages number their sub-clauses with list markers
-that did not survive into text, so a clause is named here by its section and heading. **What
-follows is a reading of the text, not legal advice.**
+A clause is named here by its section and heading, because the pages' list markers did not
+survive into text. **What follows is a reading of the text, not legal advice.**
+
+| Clause | 15 May 2025 | Now |
+|--------|-------------|-----|
+| Storing: Terms §IV, "Storing Spotify Content" | No stores or databases, except what the app strictly needs to operate; nothing kept indefinitely | That exception is gone, and lasting copies are named as forbidden. What remains is temporary storage the app's immediate operation needs, deleted promptly afterwards |
+| What is covered: Terms §II, "Spotify Content" | What is made available through the Platform, through the Spotify Service or by Spotify | Also what is obtained by using them |
+| AI models: Terms §IV, "General restrictions"; Policy §III | No training on Spotify Content, and no feeding it in | The same, with fine-tuning named in the Terms |
+| Coding agents: Terms §IV, "AI-Assisted Development Tools" | No such clause | They may be given the documentation and the APIs, and no other Spotify Content |
+| Other services: Policy §III | No product integrated with another service's streams or content | The same, with song lyrics as an example |
+| Analysis: Policy §III | No analysis for any purpose | Unchanged, word for word |
+| Disconnecting: Terms §V | Delete the user's data; the five days stand in Appendix A | The five days stand in §V too |
+
+### When they bind
+
+- **A new developer** is bound from the day they sign up (S39b, verified).
+- **An existing developer** is bound from 7 January 2027, and accepts by going on using the
+  Platform (S39b, verified).
+- **Someone who never signs up** accepts neither text. What starts the Terms is accepting them or
+  first using the Platform (S38 §I, §IX, verified; the conclusion is inferred).
+
+What this document calls development mode is now the Personal tier, for up to five users (S39b,
+verified).
 
 ### What the terms cover
 
-"Spotify Content" is defined broadly, as "any content, data, information or material made
-available through the Spotify Platform, Spotify Service or by Spotify. This may include, among
-other things, [...] metadata, playlists, and user data including Spotify Personal Data" (S38
-§II, verified). Catalogue facts fetched from the Web API are therefore Spotify Content: track
-length, artists, ISRC, album. So are the listening events the poller captures. The events are
-also "Spotify Personal Data": "any Personal Data in respect of which Spotify or a Spotify
-Affiliate is a data controller, which you process in connection with the Developer Terms" (S38
-Appendix A §1, verified). The "Spotify Platform" is the "developer tools accessible (e.g. APIs,
-SDKs, Widgets) and documentation" (S38 §II, verified). The licence is to build apps "for private
-personal use" (S38 §III, verified), which fits the tracker.
+"Spotify Content" is defined broadly. It is any data or material made available through, or
+obtained by using, the Spotify Platform or the Spotify Service, or made available by Spotify, and
+it includes metadata and user data (S38 §II, verified). Catalogue facts fetched from the Web API
+are therefore Spotify Content: track length, artists, ISRC, album. So are the listening events the
+poller captures. The events are also "Spotify Personal Data": personal data Spotify is a
+controller of and the developer processes in connection with the Terms (S38 Appendix A §1,
+verified). The "Spotify Platform" is Spotify's developer tools and materials with their
+documentation (S38 §II, verified). The licence is to build apps "for private personal use" (S38
+§III, verified), which fits the tracker.
 
-### Retention: not indefinitely, with no period given
+The definition does not stop at the API. Read literally, it also covers an export file, and a play
+that a device of the owner's records while the Spotify app plays it. But it is a definition in a
+contract, so it reaches those records only for someone who has accepted the Terms (inferred).
 
-The clause the domain model has to respect is §IV, "Storing Spotify Content" (S38, verified):
+### Retention: only while the app needs it, with no period given
 
-> Except as otherwise set out in these Developer Terms, you may not store, aggregate or create
-> compilations or databases of Spotify Content, other than as strictly necessary to operate
-> your SDA. You must use reasonable efforts to ensure that any data you display to users is the
-> most up to date data available through the Spotify Platform, and to delete older data. Do not
-> store Spotify Content indefinitely.
+The clause the domain model has to respect is §IV, "Storing Spotify Content" (S38, verified). It
+says four things:
 
-The same section limits caching to what is "strictly necessary to enhance the performance of
-your SDA", and to "the temporary caching of: metadata and cover art" (S38 §IV, "Local caching",
-verified). **Unlike YouTube's 30 days, no period is stated** (verified by searching both pages
-for any retention period). A cache that is refreshed from the API and replaces older values
-fits "most up to date [...] and to delete older data". A column written once from the API and
-never refreshed does not (inferred).
+- no lasting copies, stores, compilations or databases of Spotify Content, unless another part of
+  the Terms allows them;
+- temporary storage only as far as the app's immediate operation or the law requires it, with
+  prompt deletion once that need has passed;
+- no indefinite storage;
+- what is shown to users must be the most current data available, and older data deleted.
 
-Personal data has a softer rule. "You may only process Spotify Personal Data for as long as is
-necessary to provide your SDA to the applicable user, and consistent with the specific consent
-they've granted to you" (S38 §V, verified). The Policy puts it as "you may store users'
-personal data for as long as is necessary to provide your SDA" (S39 §I, verified). The tracker's
-purpose is a long-term log, so keeping its events for the log's life is arguably "necessary".
-Yet the events are also Spotify Content, which may not be stored "indefinitely". The text does
-not resolve that tension (inferred).
+Until December 2026 the first of these excepted what an app strictly needed to operate. **That
+exception is what a log of plays fetched from the API could rest on, and it is gone.**
+
+Local caching is as before: metadata and cover art only, temporarily, and only as far as the app's
+performance strictly needs it (S38 §IV, "Local caching", verified). So a cache of catalogue facts
+that is refreshed and expires still fits, and a column written once from the API does not
+(inferred). **Unlike YouTube's 30 days, no period is stated** (verified by searching both pages for
+any retention period).
+
+Personal data has a rule of its own. §IV sends it to §V for storage and deletion, and §V allows
+processing it for as long as the app needs it to serve its user, within the permissions that user
+gave (S38, verified; S39 §I says the same). The tracker's purpose is a long-term log, so keeping
+its events for the log's life is arguably needed. Yet the events are also Spotify Content, which
+may not be kept in lasting copies or databases. The text does not resolve that tension. Without
+the old exception, and with Spotify's own examples storing nothing (next section), its weight is
+against a lasting log (inferred).
 
 ### Aggregates and analysis
 
-§IV forbids aggregating or compiling Spotify Content beyond what is "strictly necessary to
-operate your SDA" (S38, quoted above). The Policy's list of prohibited applications adds (S39
-§III, verified):
+§IV forbids aggregating and compiling Spotify Content (S38, above). The Policy's list of
+prohibited applications adds (S39 §III, verified):
 
 > Do not analyze the Spotify Content or the Spotify Service for any purpose, including without
 > limitation, creating new or derived listenership metrics, benchmarking, functionality, usage
@@ -476,39 +518,47 @@ operate your SDA" (S38, quoted above). The Policy's list of prohibited applicati
 
 Read literally, per-artist or per-month totals computed from API data are "derived listenership
 metrics" or "usage statistics". Against that, §V lets an app use personal data for "displaying
-it back to the user on your SDA" without further consent (S38 §V, verified). The text does not
-settle whether an owner's totals of their own listening, shown only to that owner, count as
-displaying back or as analysis (inferred).
+it back to the user on your SDA" without further consent (S38 §V, verified). The text alone does
+not settle whether an owner's totals of their own listening, shown only to that owner, count as
+displaying back or as analysis.
 
-Training is flatly excluded: "using the Spotify Platform or any Spotify Content to train a
-machine learning or AI model" (S38 §IV; S39 §III, verified). That matters for the automatic
-recommendations `00-vision-and-scope.md` defers.
+Spotify's examples point to analysis (inferred). Its page for personal apps carries model briefs
+for coding agents, and three of them read a user's plays, top tracks or saved songs. All three tell
+the app to store none of it. Two rule out statistics, counts and charts, and the third rules out
+history views and comparisons (S39c, verified). They are examples, not terms.
+
+Training an AI model on Spotify Content is flatly excluded, and so is feeding Spotify Content into
+one in any other way (S38 §IV; S39 §III, verified). That matters for the automatic recommendations
+`00-vision-and-scope.md` defers. It also matters for how this project is built: a coding agent may
+be given Spotify's documentation and APIs, but no other Spotify Content (S38 §IV, "AI-Assisted
+Development Tools", verified). For a registered developer that includes plays fetched from the API
+(inferred).
 
 ### Combining with YouTube
 
-The Policy's prohibited list includes "Do not create any product or service which is integrated
-with streams or content from another service" (S39 §III, verified). Its neighbours in that list
-are about playback: webcasting, synchronising recordings with video, and mixing Spotify audio
-with other audio. That context suggests the clause targets playback integration (inferred). The
-text is not limited to playback, though, and a timeline that shows Spotify metadata beside
-YouTube's is "integrated with [...] content from another service" on a literal reading.
+The Policy's prohibited list includes any product integrated with another service's streams or
+"any other content" (S39 §III, verified). Its neighbours in that list are about playback:
+webcasting, synchronising recordings with video, and mixing Spotify audio with other audio. That
+context suggests the clause targets playback integration (inferred). The text is not limited to
+playback, though, and since December 2026 its own example is song lyrics. On a literal reading, a
+timeline that shows Spotify metadata beside YouTube's is integrated with content from another
+service.
 
 Two neighbouring rules do not bite:
 
 - The rule against transferring data "to another service" makes an exception for "a user to
   transfer their personal data" (S39 §III, verified). A store the owner runs is not another
   service (inferred).
-- Hosting is allowed. §IV permits "third party data processors, such as server providers for
-  providing your SDA" (S38, "Transfer to third parties", verified).
+- Hosting is allowed. §IV permits third-party data processors such as server providers, as far as
+  the app needs them (S38, "Transfer to third parties", verified).
 
 ### Disconnection and termination
 
 - **On disconnect.** "When a user disconnects their Spotify Service account or otherwise
   expresses an intent to prevent your SDA from accessing their data, you agree to delete and no
-  longer request or process any of that user's Spotify Personal Data" (S38 §V, verified). The
-  appendix sets the deadline: "delete the applicable Spotify Personal Data in your possession
-  or control within five (5) days" (S38 Appendix A §5(c), verified). The app must also offer
-  "a working and easily accessible mechanism to disconnect" (S38 §V, verified).
+  longer request or process any of that user's Spotify Personal Data" (S38 §V, verified). §V and
+  Appendix A §5 both give five days for it (S38, verified). The app must also offer "a working
+  and easily accessible mechanism to disconnect" (S38 §V, verified).
 - **On termination.** "Upon any termination or notice of any discontinuance, you must
   immediately cease and desist from using the Spotify Platform and delete all Spotify Content
   (including Spotify Personal Data) obtained through use of the Spotify Platform (including
@@ -534,8 +584,8 @@ Appendix A §5, verified).
 
 Two things keep this an inference rather than a finding:
 
-- The definition of Spotify Content ends with "or by Spotify". Read literally, that covers the
-  export.
+- The definition of Spotify Content takes in what is obtained by using the Spotify Service or made
+  available by Spotify. Read literally, that covers the export.
 - No page read says whether Spotify treats a user's own export, imported into their own app,
   as governed by the Developer Terms.
 
@@ -549,15 +599,31 @@ A consequence for matching (§4): once an API-captured play is reconciled with a
 the event can be re-sourced to the export, and its duration and identifiers then rest on data
 the Developer Terms arguably do not govern (inferred).
 
+### The User Guidelines bind every account, and name AI
+
+Spotify's Terms of Use require every account holder to follow its User Guidelines, with or without
+a developer app (S40, "User guidelines", verified). One prohibition in them covers three things
+(S40a, verified):
+
+- viewing or collecting information with automated means, such as bots, scrapers and spiders;
+- training a machine learning or AI model on any part of the services or their content;
+- feeding Spotify content into a machine learning or AI model in any other way.
+
+"Content" is there any material or content made available through the services. The Guidelines do
+not say whether a person's own listening history is such content, and they say nothing about
+counting plays, totals or statistics (verified by reading them). The clause is not new: the copy
+archived on 2026-09-23 has it word for word, and so, in German, has the version for Germany, which
+gives 6 June 2022 as its date (S40a).
+
 ### Policy §III read whole, and the paths that avoid it
 
 §III is a single list of fourteen prohibitions under one sentence: "This section of the
 Developer Policy identifies some types of SDA and functionality that you must not build, nor
 enable or encourage others to build" (S39 §III, verified). In order, the list covers:
 
-- alarms and ringtones, games and quizzes, voice control, non-interactive webcasting;
-- "Do not create any product or service which is integrated with streams or content from
-  another service.";
+- alarms and ringtones, games and quizzes, agents and assistants and control by voice or gesture,
+  non-interactive webcasting;
+- products integrated with another service's streams or "any other content", song lyrics included;
 - synchronising recordings with visual media, mixing Spotify audio with other audio, products
   for children;
 - transferring data to another service, except a user's own personal data or playlist
@@ -567,7 +633,7 @@ enable or encourage others to build" (S39 §III, verified). In order, the list c
   limitation, creating new or derived listenership metrics, benchmarking, functionality, usage
   statistics, user metrics, or building profiles of users, including for the purpose of
   targeting them with advertising or marketing.";
-- training machine-learning models.
+- crawling and scraping, and training an AI model on Spotify Content or feeding it into one.
 
 **On the text as written, both clauses plausibly reach this tracker** (inferred from the
 verified text):
@@ -578,12 +644,11 @@ verified text):
   "usage statistics" of Spotify Content, which includes "user data" (S38 §II). Showing plays
   back one by one is what the Terms call "displaying it back to the user" (S38 §V). That
   sentence governs consent, though, and is no exception to the Policy.
-- **Integration.** The clause's neighbours are all about playback. Spotify's Compliance Tips
-  list the common disallowed cases as ringtones, retail software, DJ mixes, games,
-  synchronisation and voice control. Statistics and cross-service timelines are not among them
-  (S44, verified). That context points at playback, but the words "or content" do not. A
+- **Integration.** The clause's neighbours are all about playback. That context points at playback,
+  but the words "any other content" do not, and neither does the example of song lyrics. A
   timeline built from Spotify plays and YouTube watches integrates Spotify Content with content
-  from another service.
+  from another service. The Compliance Tips, whose list of common disallowed cases named neither
+  statistics nor cross-service timelines, are no longer published (S44).
 - **No exemption for this app's shape.** The licence already covers only apps "for private
   personal use" (S38 §III), so the prohibitions are written for exactly such apps. An SDA is
   "any application, website or service that accesses the Spotify Service or Spotify Content
@@ -591,14 +656,14 @@ verified text):
   Platform" (S38 §IX). Neither document exempts a single-user, unpublished or
   development-mode app (verified by absence), and §III forbids building, not only publishing.
 - **Against that** (inferred): the Platform itself offers "Get User's Top Items" (S19), a
-  per-user listening statistic made for apps to show. The Compliance Tips encourage developers
-  "to create value from data" (S44). No evidence was found of enforcement against a private
+  per-user listening statistic made for apps to show, though Spotify's model brief for it stores
+  nothing and shows no history (S39c). No evidence was found of enforcement against a private
   development-mode app. But the question here is the text, and the text reaches.
 
-**Outside Spotify's developer terms.** The Developer Agreement binds whoever uses the
-Platform: "If you use or otherwise access the Spotify Platform, you will be deemed to have
-accepted the Developer Agreement" (S38 §I, verified). A tracker that never registers a Spotify
-app never accepts it (inferred). Two paths capture listening without one:
+**Outside Spotify's developer terms.** The Developer Agreement binds whoever uses the Platform:
+using or accessing it is what accepts the Agreement (S38 §I, verified). A tracker that never
+registers a Spotify app never accepts it (inferred). The User Guidelines above bind its owner all
+the same. Two paths capture listening without an app:
 
 - **The export alone, re-requested.** It is the owner's own data under the GDPR (above), and no
   API is involved.
@@ -650,9 +715,11 @@ needs the owner's hand every cycle, but it never loses a measured duration.
 reasons, flags) may be durable columns of the log. Anything taken from the Web API must be
 tagged with its source, refreshable, and deletable as a set within five days. That covers
 catalogue facts and not-yet-reconciled live events alike (inferred from S38 §IV, §V,
-Appendix A §5(c) and §IX). On the zero-risk path the Web API half does not arise. Last.fm
-scrobbles are a small, source-tagged tail under Last.fm's terms, replaced by export rows as
-they arrive.
+Appendix A §5 and §IX). Since December 2026 that may not be enough for a live event. §IV has no
+exception left under which it could wait weeks in the log for the next export, and only §V's rule
+for personal data still speaks for it (inferred). What the tracker does about that is not decided
+here. On the zero-risk path the Web API half does not arise. Last.fm scrobbles are a small,
+source-tagged tail under Last.fm's terms, replaced by export rows as they arrive.
 
 ## What could not be verified
 
@@ -674,20 +741,24 @@ they arrive.
   general scrobbling rule (over 30 s, half the track or 4 minutes, S32) is for clients that
   scrobble themselves.
 - **How Spotify reads its own terms for a personal tracker** (§6):
-  - what "indefinitely" and "strictly necessary" mean for a years-long log;
+  - whether a years-long log can count as storage the app needs (§V), against §IV's ban on lasting
+    copies;
   - whether an owner's totals of their own listening are prohibited "analysis";
-  - whether a timeline beside YouTube is "integrated with [...] content from another service";
-  - whether a user's own GDPR export imported into their app falls under the Developer Terms.
+  - whether a timeline beside YouTube is integrated with content from another service;
+  - whether a user's own GDPR export, or plays recorded by the user's own device, fall under the
+    Developer Terms once that user is also a developer.
 
-  Spotify has published nothing on these, and none of it is settled here.
+  On the first two Spotify has published examples that point against the tracker (S39c), and on the
+  others nothing. None of it is settled here.
 - **What Last.fm's Spotify connection records** (§6): whether it scrobbles podcasts, whether it
   misses partial plays as `recently-played` does, and whether `user.getRecentTracks` needs
   more than an API key when the profile hides its listening.
 
 ## Sources
 
-All read on 2026-09-23. **V**: verified on the page. **R**: reported by a third party, not
-Spotify. Inferences are marked where they occur in the text, not here.
+All read on 2026-09-23, unless an entry names another day. **V**: verified on the page. **R**:
+reported by a third party, not Spotify. Inferences are marked where they occur in the text, not
+here.
 
 - **S1** (V) Spotify Support, "Understanding your data"
   https://support.spotify.com/us/article/understanding-my-data/
@@ -771,17 +842,37 @@ Spotify. Inferences are marked where they occur in the text, not here.
 - **S37** (R) Theodore Echo, "Spotify Recently Played Not Showing All Songs?" (2026-06, updated
   2026-08)
   https://www.theodorehq.com/echo/blog/posts/spotify-recently-played-missing-songs
-- **S38** (V) Spotify Developer Terms, Version 10, effective 15 May 2025
+- **S38** (V) Spotify Developer Terms, last updated 8 December 2026 (read 2026-12-23)
   https://developer.spotify.com/terms
-- **S39** (V) Spotify Developer Policy, effective 15 May 2025
+- **S39** (V) Spotify Developer Policy, effective 7 January 2027 (read 2026-12-23)
   https://developer.spotify.com/policy
+- **S39a** (V) The versions of both they replace, effective 15 May 2025, as archived on 2026-09-25
+  (read 2026-12-23)
+  https://web.archive.org/web/20260925140751/https://developer.spotify.com/terms
+  https://web.archive.org/web/20260925140752/https://developer.spotify.com/policy
+- **S39b** (V) Spotify for Developers blog, "Updates to Spotify for Developers" (2026-12-08; read
+  2026-12-23)
+  https://developer.spotify.com/blog/2026-12-08-updates-to-spotify-for-developers
+- **S39c** (V) Spotify for Developers, Personal: the model briefs for apps (read 2026-12-23)
+  https://developer.spotify.com/personal
 - **S40** (V, keyword search only) Spotify Terms of Use, last updated 2026-09-04
   https://www.spotify.com/us/legal/end-user-agreement/
+- **S40a** (V) Spotify User Guidelines, in English, in German, and as archived on 2026-09-23 (read
+  2026-12-23)
+  https://www.spotify.com/us/legal/user-guidelines/
+  https://www.spotify.com/de/legal/user-guidelines/
+  https://web.archive.org/web/20260923031316/https://www.spotify.com/us/legal/user-guidelines/
 - **S41** (V) GDPR Article 20, right to data portability
   https://gdpr-info.eu/art-20-gdpr/
 - **S42** (V) GDPR Article 2, material scope
   https://gdpr-info.eu/art-2-gdpr/
 - **S43** (V) Last.fm, API Terms of Service
   https://www.last.fm/api/tos
-- **S44** (V) Spotify for Developers, Compliance Tips
+- **S44** (V) Spotify for Developers, Compliance Tips; since gone, the address leads to S39
   https://developer.spotify.com/compliance-tips
+- **S45** (R, read 2026-12-23) CodeWithAnurup, "Spotify-Streaming-History", one export analysed
+  https://github.com/CodeWithAnurup/Spotify-Streaming-History
+- **S46** (R, read 2026-12-23) Spotify Community, "… History missing track metadata"
+  https://community.spotify.com/t5/Other-Podcasts-Partners-etc/Extended-Streaming-History-missing-track-metadata/td-p/6269152
+- **S47** (R, read 2026-12-23) Spotify Community, "Null values in streaming history"
+  https://community.spotify.com/t5/Spotify-for-Developers/Null-values-in-streaming-history/m-p/5510611

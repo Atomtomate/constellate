@@ -26,6 +26,17 @@ MAX_RAW_BYTES = 64 * 1024
 MAX_MS = 2**31 - 1
 
 
+def identifier_in(record_key: str) -> str | None:
+    """The identifier of what was played, as a key holds it; ``None`` for the ``-`` of none.
+
+    The one part of a key anything reads: ``<store>:<identifier>@<moment>``, as
+    ``docs/02-domain-model.md`` §2 has it for the export and Google's history.
+    """
+    rest = record_key.partition(":")[2]
+    identifier = rest.rpartition("@")[0] or rest
+    return None if identifier == "-" else identifier
+
+
 def _contains_nul(value: object) -> bool:
     """Say whether a string, or anything inside a dataclass, mapping or list, holds U+0000."""
     if isinstance(value, str):
@@ -105,12 +116,15 @@ class Catalogue:
 class DraftEvent:
     """One source's record of one play, in the shape ``docs/02-domain-model.md`` §2 lists.
 
-    ``item_ref`` and ``item_hint`` come together or not at all: a record that names no item
-    has neither. ``started_at`` is already derived (the export's is ``ts - ms_played``), and
+    A record that names no item has neither ``item_ref`` nor ``item_hint``. One that identifies an
+    item but does not say what it is has the ref alone, which finds an item the log already has and
+    never creates one; a hint needs its ref.
+
+    ``started_at`` is already derived (the export's is ``ts - ms_played`` unless made offline), and
     ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
     ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
-    closing sample), none for a scrobble or a watch; matching compares it, never
-    ``started_at + duration_ms``, which a pause makes wrong.
+    closing sample), none for a scrobble, a watch or a play made offline; matching compares it,
+    never ``started_at + duration_ms``, which a pause makes wrong.
     """
 
     source: str
@@ -138,8 +152,8 @@ class DraftEvent:
         _check_ms(self.duration_ms, "duration_ms")
         if (self.duration_basis is DurationBasis.MEASURED) != (self.duration_ms is not None):
             raise ValueError("duration_ms is set exactly when the basis is 'measured'")
-        if (self.item_ref is None) != (self.item_hint is None):
-            raise ValueError("item_ref and item_hint come together or not at all")
+        if self.item_hint is not None and self.item_ref is None:
+            raise ValueError("an item_hint needs an item_ref")
         try:
             # NaN and Infinity are not JSON, and jsonb refuses them.
             raw_bytes = len(json.dumps(self.raw, ensure_ascii=False, allow_nan=False).encode())

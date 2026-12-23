@@ -5,6 +5,7 @@
 - **Accepted:** 2026-09-23, by the owner, over B, C and A-with-SQLite
 - **Revised:** 2026-11-04, on a catalogue-only source, from the M1 plan round, and on sign-in,
   decided since by ADR-0004 (Consequences)
+- **Revised:** 2026-12-23, no poller and no extension, from the owner's answer (Consequences)
 
 ## Context
 
@@ -213,6 +214,13 @@ The reasons, strongest first:
 
 ## Consequences
 
+- **No poller and no extension.** *Revised 2026-12-23: the owner wants nothing recorded
+  (`docs/08-open-questions.md`, Q-D).* Of the decision, the poller, its scheduled task and the
+  extension are set aside, and with them the Consequences below that speak of polling. The rest
+  stands: Python and Postgres in `api/`, the committed contract, the website, one ingestion path for
+  the two history files. This was safe to change because no polled source was ever registered. That
+  Postgres must start with its machine now follows from the website alone; Q-E, which is open again,
+  looks at the store and the machine together.
 - **What leaves the source's tail while the machine sleeps is not polled.** No trigger changes
   that. The design makes it a gap the export closes rather than a loss: a poll takes everything
   since its cursor, ingestion is idempotent, and the backfill importer reconciles against what

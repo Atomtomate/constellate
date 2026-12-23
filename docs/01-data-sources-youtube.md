@@ -4,14 +4,18 @@
 > [`08`](08-open-questions.md) and is input to Q-C (the domain model) and Q-F (the apps). It
 > recommends; the owner decides. The Spotify half is `01-data-sources-spotify.md`.
 
-*Last updated: 2026-09-23*
+*Last updated: 2026-12-23*
+
+> **Since 2026-12-23 only what this says of Google Takeout is in use.** The owner wants nothing
+> recorded, so its steps for live capture are not to be followed (Q-D in [08](08-open-
+> questions.md)).
 
 ## The answer in brief
 
 Google keeps one record per video started, on every signed-in device, with the video, the
 channel and a timestamp, and **never how long it was watched**. That record comes out three
 ways: **Google Takeout** (the backfill, on request, minutes to days), **Takeout's scheduled
-export** (every two months, a safety net), and, for accounts in the EU, Switzerland and the
+export** (monthly at best, a safety net), and, for accounts in the EU, Switzerland and the
 UK, **Google's Data Portability API**, which may export it daily with the owner's consent.
 The YouTube Data API has had no watch-history endpoint since 2016. It can still add each
 video's length and channel after the fact, for a small share of the daily quota. The seconds
@@ -21,7 +25,7 @@ That covers desktop viewing only.
 | Path | Gives | Misses | Build cost | Terms |
 |------|-------|--------|------------|-------|
 | Takeout, once | Every retained watch, all devices, years back | Duration; anything deleted or auto-deleted | A JSON parser | Google's own export |
-| Takeout, scheduled | The same, every 2 months for a year | Freshness: up to 2 months late | Same parser; a manual download | Google's own export |
+| Takeout, scheduled | The same, every month or every 2 months for a year | Freshness: a month late or more | Same parser; a manual download | Google's own export |
 | Data Portability API | The same records, at most daily, incremental | Duration; unverified for a personal app (§3.2) | OAuth, a daily job, the same parser | Sanctioned; consent lapses after 180 days |
 | Data API `videos.list` | Length, channel id, category per video | Removed and private videos | A batch job, an API key | Allowed; stored values expire after 30 days (§4) |
 | Browser extension | Seconds actually played, start time | Phone, TV, other browsers | A small extension; upkeep when YouTube changes | Reading the owner's own playback; see §3.4 |
@@ -75,7 +79,8 @@ history"]` **[S9, reported]**, and the Data Portability API calls the same data
 
 At `takeout.google.com`, select **YouTube and YouTube Music**. The watch history arrives as
 `Takeout/YouTube and YouTube Music/history/watch-history.json`, or `.html`. History comes as HTML or
-JSON, the rest of the YouTube data as CSV **[S10, reported]**. **Choose
+JSON, the rest of the YouTube data as CSV **[S10, reported]**. A German account's is
+`YouTube und YouTube Music/Verlauf/Wiedergabeverlauf.json` **[S35, S36, reported]**. **Choose
 JSON.** The HTML form is one page of localised date strings. The JSON gives an ISO 8601 UTC
 timestamp per record **[S9, reported example: `"2026-07-24T12:34:56.000Z"`]**.
 
@@ -87,13 +92,13 @@ YouTube file is a flat JSON array, one object per event **[S9, reported]**:
 | Field | Holds | Source |
 |-------|-------|--------|
 | `header` | The product: `"YouTube"` or `"YouTube Music"` | S8 verified (field); S9, S13 reported, S14 inferred (values) |
-| `title` | `"Watched <video title>"`; the verb is in the account's language | S8 verified; S15 reported (language) |
+| `title` | `"Watched <video title>"`; in German `"<video title> angesehen"` | S8 verified; S37 verified (German) |
 | `titleUrl` | The video's URL; the video id is its `v=` parameter | S8 verified |
 | `subtitles[]` | `name` = channel title, `url` = `https://www.youtube.com/channel/UC…` | S9, S11 reported |
 | `time` | "Time and date the user did the activity", ISO 8601 UTC | S8 verified; S9 reported (format) |
 | `products` | `["YouTube"]` | S8 verified |
-| `details[]` | Present when the event came from an ad: `"From Google Ads"` | S8 verified |
-| `activityControls` | `["YouTube watch history"]` | S9 reported |
+| `details[]` | Present when the event came from an ad: `"From Google Ads"`, in German `"Von Google Anzeigen"` | S8, S37 verified |
+| `activityControls` | `["YouTube watch history"]`, in German `"YouTube-Wiedergabeverlauf"`; an ad's row names other controls beside it | S9 reported; S37 verified |
 | `description` | Optional free text; its use for YouTube is not documented | S8 verified (field exists) |
 
 **There is no duration field.** Google's schema lists none **[S8, verified]**. The Data
@@ -117,17 +122,27 @@ S9, S11]**.
   Songs proper come from `"<Artist> - Topic"` channels **[S13, reported]**. A music video
   played in YouTube Music is a Music event whose channel is not a Topic channel.
 - **Ads** carry `details: [{"name": "From Google Ads"}]` **[S8, verified: the schema's YouTube
-  example]**. They are dropped on import.
+  example]**. They are dropped on import. So is a row for the ads on YouTube's home page, which
+  has no `titleUrl` **[S37, verified]**. In one German history 11,660 of 29,963 rows were ads
+  **[S36, reported]**.
 - **Shorts.** **Not verified.** No page I read says whether Shorts appear or how they are
   marked. If they are present, they are probably ordinary `watch?v=` records, told apart only
   by length after enrichment **[inferred]**. The owner's own export settles it.
-- **Removed and private videos** appear with a generic title and no usable URL or channel
-  **[S9, reported]**. They cannot be enriched, so their duration stays unknown.
+- **Removed and private videos** appear with the video's own URL as the title, the same
+  `titleUrl` and no channel **[S11, reported; S38, verified: one row]**, or with a generic title and
+  no URL **[S9, reported]**. The first form keeps the video id. They cannot be enriched, so their
+  duration stays unknown.
+- **Rows that are no watch**: a post (`titleUrl` under `/post/`) and "Used Shorts creation tools",
+  with no `titleUrl` **[S38, verified]**; "Visited YouTube Music", with no URL **[S39, reported]** or
+  with `https://music.youtube.com/` **[S40, verified]**. No page I
+  found gives their German wording, or a removed video's.
 - **Rewatches.** Each play appears to be its own record. Scrobbling tools count repeat plays
   of a song by counting its records **[S14, inferred from its code]**.
-- **The title's verb is localised.** The same tool tells users to switch the account to
-  English or edit its string matching **[S15, reported]**. A parser strips a known list of
-  prefixes, or takes the title from the Data API.
+- **The wording is localised**, and so is its order: the German verb stands last. The same tool
+  tells users to switch the account to English or edit its string matching **[S15, reported]**. A
+  file is in one language **[inferred]**, which `activityControls` tells. The parser reads the
+  language once per file, applies only that language's forms, and refuses a file in any other. It
+  therefore refuses a history whose rows have no `activityControls`.
 
 ### How far back, how long, how often
 
@@ -139,8 +154,10 @@ S9, S11]**.
   archive the same day" **[S4, verified]**. The archive "expires in about 7 days", with at most
   five downloads **[S4, verified]**.
 - **Recurring**: Takeout offers "every 2 months for one year", and can deliver to Drive,
-  Dropbox, OneDrive or Box instead of by email **[S4, verified]**. That makes six exports a
-  year, each a full archive rather than a delta **[inferred]**. It cannot meet `docs/00`'s
+  Dropbox, OneDrive or Box instead of by email **[S4, verified]**. It now also offers every month
+  for a year; the owner's runs monthly since 2026-12-23, history only, as JSON **[reported: the owner's
+  own schedule]**. Each is a full
+  archive rather than a delta **[inferred]**. It cannot meet `docs/00`'s
   "in the log by the next morning". It is a safety net, not the capture.
 
 ## 3. Ongoing capture
@@ -188,9 +205,9 @@ verified]**.
 
 ### 3.3 Takeout on a schedule
 
-This is the fallback if §3.2 fails. It gives the same records up to two months late, and the
-owner downloads a file by hand (§2). It is also worth keeping beside §3.2 as a second copy of
-the source, because it costs nothing.
+This is the fallback if §3.2 fails. It gives the same records up to a month late on the monthly
+schedule the owner chose (§2), and the owner downloads a file by hand. It is also worth keeping
+beside §3.2 as a second copy of the source, because it costs nothing.
 
 ### 3.4 A browser extension: the only route to seconds watched
 
@@ -313,7 +330,7 @@ What the owner can do today, in about five minutes:
 2. **Takeout.** At `takeout.google.com`, deselect all and select *YouTube and YouTube Music*.
    Under its content options keep *history*. Under formats, set *history* to **JSON**. Export
    once, delivered by email. Most arrive the same day (§2), and the link lasts about 7 days.
-3. Optionally add a second, scheduled export every 2 months as the safety net (§3.3).
+3. Optionally add a second, scheduled export as the safety net (§3.3).
 
 What the tracker does next, in order:
 
@@ -355,7 +372,7 @@ spike settles the first. A week of extension data beside the history settles the
 
 ## Sources
 
-All read on 2026-09-23.
+Read on 2026-09-23; S35 to S40 on 2026-12-23.
 
 - **S1**: History on/off; paused history records nothing; TV controls separate.
   https://support.google.com/youtube/answer/95725
@@ -425,3 +442,15 @@ All read on 2026-09-23.
   https://developers.google.com/youtube/registering_an_application
 - **S34**: 50 ids per call (search excerpt).
   https://www.technetexperts.com/youtube-api-videos-list-id-limit/
+- **S35**: A German account's folder and file names.
+  https://github.com/purarue/google_takeout_parser/issues/43
+- **S36**: The German JSON's path; row and ad counts of one history.
+  https://github.com/hoschi/all-personal-projects/blob/main/packages/yt-notes-scripts/README.md
+- **S37**: Three rows of a German history: a watch, a watched ad, home-page ads.
+  https://raw.githubusercontent.com/hoschi/all-personal-projects/main/packages/yt-notes-scripts/watched-small.json
+- **S38**: An English history of 38 rows: a post, app use, a video titled by its URL.
+  https://raw.githubusercontent.com/vaaibhavmishra/ytmusic-stats/main/docs/fixtures/watch-history.json
+- **S39**: "Visited YouTube Music", an entry with no video URL.
+  https://github.com/OpenTubeX/OpenTubeX/pull/2503
+- **S40**: A test fixture with "Visited YouTube Music" at the site's root.
+  https://github.com/bighydro/logbook/blob/4067e9c8626fefc624c4d6fdc8edb7d7e55d9d40/tests/fixtures/takeout/YouTube%20and%20YouTube%20Music/history/watch-history.json

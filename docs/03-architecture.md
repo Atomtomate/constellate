@@ -4,7 +4,11 @@
 > [ADR-0002](adr/0002-the-stack.md); where a detail waits on another question it names that
 > question rather than guessing.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
+
+> **Set aside since 2026-12-23** (ADR-0002's revision of that day): the poller, its scheduled task
+> and the extension, wherever this page draws or names them. What is built and planned is the API,
+> the store, the importers and the website, on a machine that Q-E decides anew.
 
 ## Shape
 

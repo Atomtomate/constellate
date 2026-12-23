@@ -1,14 +1,15 @@
 # Constellate
 
 > On `main` today: importers for Spotify's extended history and YouTube's Takeout, and behind
-> sign-in a timeline, totals and the sources' status; the whole log exports to one file. No real
-> export has been imported yet. The [roadmap](docs/07-roadmap.md) says what is done and what is not.
+> sign-in a timeline, totals and the sources' status; everything exports to one file. The
+> collection itself is next and not built. The [roadmap](docs/07-roadmap.md) says what is done and
+> what is not.
 
-A log of what the owner listens to on Spotify and watches on YouTube — when, and for how
-long — and, on top of it, an atlas of favourite videos, music and websites and of the
-thematic constellations between their creators. It exists to answer two questions with a
-link instead of from memory: *what would you recommend?* and *who were those creators
-again?*
+A collection of the videos, music, creators and websites its owner chose, with their own reviews
+and notes, and of the thematic constellations between them. The history files of Spotify and
+YouTube are imported only to choose from; nothing records what is played. It exists to answer two
+questions with a link instead of from memory: *what would you recommend?* and *who were those
+creators again?*
 
 **Created:** 2026-09-23
 
@@ -25,15 +26,14 @@ holds parked research.
 
 ## First run
 
-Needs Docker, Python 3.13 and Node 24. Written for Windows; elsewhere `py -3.13` is `python3.13`
-and the venv's programs are in `.venv/bin/`. If a Postgres already runs on port 5432, skip the first
-line and follow `infra/README.md`. The last two print what `api/.env` wants; make the id only once.
+Needs Docker, Python 3.13 and Node 24. Written for Windows; elsewhere the venv's programs are in
+`.venv/bin/`. If a Postgres already runs on port 5432, skip the first line and follow
+`infra/README.md`. The last two print what `api/.env` wants; make the id only once.
 
 ```
 docker compose up -d --wait
+python infra/ready.py api web
 cd api
-py -3.13 -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"
 .venv/Scripts/alembic upgrade head
 .venv/Scripts/python -c "import uuid; print(uuid.uuid4())"
 .venv/Scripts/python -m constellate.sessions hash-password
@@ -46,7 +46,7 @@ CONSTELLATE_COOKIE_SECURE=false
 ```
 
 Start the API from `api/` with `.venv/Scripts/uvicorn constellate.main:app`. In a second shell, from
-`web/`, run `npm install`, then `npm run dev`, and sign in at http://localhost:5173.
+`web/`, run `npm run dev`, and sign in at http://localhost:5173.
 
 ## How work happens here
 
@@ -57,10 +57,5 @@ project by `.claude/agents.local.md`
 boards in step, and `scripts/` says when they are not. The rules are in
 [`CLAUDE.md`](CLAUDE.md).
 
-After cloning:
-
-```
-git submodule update --init .claude/agents
-git config core.hooksPath .githooks
-git config extensions.worktreeConfig true
-```
+After cloning, and in every new worktree, `python infra/ready.py` switches the git hooks on, fetches
+the agent fleet and installs what the checks need.

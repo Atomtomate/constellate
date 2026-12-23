@@ -98,6 +98,10 @@ class MatchWindows:
             return PairWindow(self.google_extension, Moment.START)
         return None
 
+    def partners(self, stream: Stream) -> set[Stream]:
+        """Return the streams that can have seen a play this one records."""
+        return {other for other in Stream if self.between(stream, other) is not None}
+
     @property
     def widest(self) -> timedelta:
         """The largest gap at which two instants can still be one play.

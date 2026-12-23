@@ -27,6 +27,24 @@ def existing_record_keys(s: Session, keys: Collection[str]) -> set[str]:
     return found
 
 
+def observations_starting_at(
+    s: Session, *, source_keys: Collection[str], instants: Collection[dt.datetime]
+) -> list[Observation]:
+    """Return these sources' observations that started at exactly one of these instants."""
+    wanted = sorted(set(instants))
+    found: list[Observation] = []
+    for start in range(0, len(wanted), _KEY_CHUNK):
+        chunk = wanted[start : start + _KEY_CHUNK]
+        found.extend(
+            s.scalars(
+                select(Observation)
+                .join(Source, Source.id == Observation.source_id)
+                .where(Source.key.in_(source_keys), Observation.started_at.in_(chunk))
+            )
+        )
+    return found
+
+
 def add_observation(
     s: Session,
     *,

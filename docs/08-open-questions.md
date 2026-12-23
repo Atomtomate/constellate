@@ -2,45 +2,42 @@
 
 > **Exploratory plan.** Answered questions move to the bottom rather than being deleted.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
 
 ## Still open
 
 ### Q-E — Where does it run?
 
-**The store's half is answered** *(2026-10-19)*. The owner, asked "Q-E's store half, due before the
-first migration ends the free switch to SQLite: where does Postgres run for the owner's own data?
-(The public URL and the rig's proxy can stay open.)", chose "The sibling PC, as a service
+**Open again as a whole** *(2026-12-23)*. The owner offered a server they already rent, which would
+keep the site open while the PC is off, so the coordinator reopened the question. What it is and
+whether this fits on it is being looked at; the answer replaces the one below, the address with it.
+Until then nothing is set up on either machine.
+
+**The answer it replaces, for the store** *(2026-10-19)*. The owner, asked "Q-E's store half, due
+before the first migration ends the free switch to SQLite: where does Postgres run for the owner's
+own data? (The public URL and the rig's proxy can stay open.)", chose "The sibling PC, as a service
 (Recommended)": "The same machine the boardgame tracker's Postgres already runs on, Postgres
 installed as a Windows service rather than Docker so it survives reboots unattended; the scheduled
 poller runs there too." No ADR: ADR-0002 already requires "a service that starts with the machine,
-wherever Q-E puts it", so the store stays Postgres and its SQLite fallback falls away.
-
-**Still open: the public URL and the rig's proxy.** The sibling project serves from a PC the owner
-controls; the same rig could serve this.
+wherever Q-E puts it", so the store stays Postgres and its SQLite fallback falls away. Which store
+a hand-kept collection needs is being looked at again as part of this.
 
 **What the chosen host must still show**, for what the decisions so far require of it:
 
 - **Database backups kept at most five days**, with the plain-format export of the log as the
-  long-term copy, because a backup holds cache rows and live plays past what the services'
-  terms allow (`02-domain-model.md` §4).
-- **Encryption at rest**, if the Data Portability API carries YouTube's daily capture: its
-  policy requires it (`02-domain-model.md` §4; `01-data-sources-youtube.md` §3.2).
-- **A scheduler that fires the poller every few minutes, all day**, as a bounded sampling run
-  (the owner, 2026-09-23; ADR-0002's Consequences), registered to run whether or not the owner
-  is signed in, with the daily jobs beside it. If the Spotify poller runs, the owner signs in
-  to Spotify every six months (`01-data-sources-spotify.md` §2).
+  long-term copy, because a backup holds cache rows past what the services' terms allow
+  (`02-domain-model.md` §4).
 - **From M3, the calendar's feed reachable from the internet**, because Proton Calendar and
   Google Calendar fetch a subscribed calendar from their own servers (the calendar idea's
   "How it fits the model", inferred there).
 
 ### Q-F — What is "a system of apps"?
 
-A phone app for capturing; a browser extension for capturing the current page or video; a
-share-sheet target; a desktop app. Each is a different cost, and none is designed until the
-website has proved the model (M5). The extension's role has narrowed: if the Data Portability
-API's spike passes, it captures what was watched and when without one, which leaves the
-extension the route to seconds watched on desktop (`01-data-sources-youtube.md` §6).
+A phone app; a browser extension; a desktop app. Since the owner wants nothing recorded
+*(2026-12-23)*, the coordinator reads each as a way to **add** what they are looking at. Each is a
+different cost, and none is designed until the website is in use (M5). Adding from the phone's Share
+button, which the owner chose, is M2's: a website installed on the phone can receive a share without
+an app of its own.
 
 **Deferred here, 2026-11-04: how a client that is not a browser presents a credential.** ADR-0004
 gives the browser an HttpOnly session cookie and leaves this undecided ("Not decided here"). PR
@@ -58,6 +55,15 @@ moves — and it references a creator (a concert) or an item (a release). Whethe
 or two, and what the ICS feed reads, is decided with `02-domain-model.md`'s revision when M3
 starts. The argument so far is the idea file's "How it fits the model" and "Open questions"
 ([`ideas/concert-and-release-calendar.md`](ideas/concert-and-release-calendar.md)).
+
+### Q-H — Where do title and creator of an entry nobody played come from?
+
+The owner adds an artist or a channel they found, by sharing a link. The model takes a title only
+from the services' files and never from a catalogue lookup, whose facts it deletes after 30 days
+(`02-domain-model.md` §1, §4). Either the owner's own entry holds the name, filled in from the
+shared link and confirmed by them, or it is looked up again whenever it is shown. The coordinator
+leans to the first: it is then the owner's record, and survives the service. It decides M2's first
+table.
 
 ### Smaller, for later
 
@@ -100,10 +106,15 @@ for measured listened time, its policy risk accepted. The log never depends on t
 **YouTube**, the research's recommendation, which no owner decision has changed: Takeout is the
 backfill, the Data Portability API the daily capture (scheduled Takeout if its spike fails),
 `videos.list` gives lengths as a cache refreshed within 30 days, and a browser extension comes
-later, only for seconds watched on desktop — sooner if the spike fails, since scheduled Takeout runs
-up to two months late (Q-F). "How long" is time actually played where a source measures it, and each
-event's basis says when it is not (`02-domain-model.md` §1). No ADR: each path is a source adapter
-under ADR-0003's seam.
+later, only for seconds watched on desktop — sooner if the spike fails, since scheduled Takeout
+runs up to a month late (Q-F). "How long" is time actually played where a source measures it, and
+each event's basis says when it is not (`02-domain-model.md` §1). No ADR: each path is a source
+adapter under ADR-0003's seam. **Narrowed on 2026-12-23**. The owner wants nothing recorded, the
+history files kept to choose from, and no app registered with Spotify. The coordinator reads this
+as the two files only, Spotify's extended history and Google Takeout: Last.fm, the poller, the
+daily capture and the extension are set aside. It replaces the owner's earlier choice of the same
+day, every live Spotify path offered (`handoffs/2026-12-23-m1-poll-driver.md`). ADR-0002 and
+ADR-0003 are revised to it.
 
 **Does the log need an owner column from day one?** → **Yes** *(2026-11-03)*. The owner chose "Add
 it now", against the director's leaning; [`02-domain-model.md`](02-domain-model.md) §8 quotes the

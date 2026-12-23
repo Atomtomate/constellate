@@ -230,12 +230,18 @@ AREAS = [
         name="infra",
         workflow="infra.yml",
         # The workflow files too: a change to a workflow should be answered for by a run
-        # of one. Only the compose file is checked while Q-E is open (ADR-0002's appendix
-        # names the stack script's tests and the Caddyfile; both arrive with Q-E's answer).
+        # of one. ADR-0002's appendix names the stack script's tests and the Caddyfile for
+        # this area as well; both arrive with Q-E's answer.
         paths=["infra/**", "compose.yaml", ".github/workflows/**"],
         checks=[
+            Check(
+                "the setup command's tests",
+                _py("-m", "unittest", "discover", "infra/tests"),
+                quick=True,
+            ),
             Check("the compose file", ["docker", "compose", "config", "--quiet"], needs="docker"),
         ],
+        ci_only="the start of a cloud session (CI-only)",
     ),
 ]
 

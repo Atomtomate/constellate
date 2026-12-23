@@ -1,16 +1,20 @@
 # 02 — Domain model
 
-> **The model M1 builds on.** This is Q-C's answer, which [08](08-open-questions.md) records.
-> It was written on three documents then on open pull requests, all merged since —
+> **The model M1 builds on.** This is Q-C's answer, which [08](08-open-questions.md) records. It
+> was written on three documents then on open pull requests, all merged since —
 > `01-data-sources-spotify.md`, `01-data-sources-youtube.md` and the stack ADR
-> (`0002-the-stack.md`) — and cites their findings by document, section and source number, so
-> a claim can be traced to the page that made it. The owner's decisions of 2026-09-23 in it are
-> the ingestion seam, as [ADR-0003](adr/0003-the-ingestion-seam.md), no merging of items
-> across services, and Spotify's paths (§4). Those of 2026-10-19 and 2026-11-03 are the event
-> with no item (§1), the key type, the owner column and the import choices (§8). What stays open
-> is the rest of §8.
+> (`0002-the-stack.md`) — and cites their findings by document, section and source number, so a
+> claim can be traced to the page that made it. The owner's decisions of 2026-09-23 in it are the
+> ingestion seam, as [ADR-0003](adr/0003-the-ingestion-seam.md), no merging of items across
+> services, and Spotify's paths (§4). Those of 2026-10-19 and 2026-11-03 are the event with no item
+> (§1), the key type, the owner column and the import choices (§8). What stays open is the rest of
+> §8.
+>
+> **Since 2026-12-23 only the two history files feed it** ([08](08-open-questions.md), Q-D). What it
+> says of live sources — Last.fm, the poller, the daily capture — describes nothing that is planned.
+> §5 is what comes next.
 
-*Last updated: 2026-11-04*
+*Last updated: 2026-12-23*
 
 ## The model in brief
 
@@ -99,12 +103,16 @@ on an event is of one service, and its item, when it has one, is of that service
 is therefore set when the event is created, from the draft's source, and never re-resolved, and a
 total per service reads it, since an event with no item could not read it through the item.
 
-**An event with no item.** A removed or private video appears in Takeout with a generic title and
-no usable URL or channel (`01-data-sources-youtube.md` §2, S9). The watch happened, at a known
-time, so it is an event, with a null item. The timeline shows it, per-item totals cannot, and a
-total says how many such events it left out. A play the Spotify export names by a URI but no title
-is such an event too, because an item's title is the owner's own record's; it stays one, since a
-later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
+**An event with no item.** A removed or private video appears in Takeout titled by its own URL, with
+no channel, or with a generic title and no URL (`01-data-sources-youtube.md` §2). The watch
+happened, at a known time, so it is an event, with a null item, unless there is a URL and the log
+already has the video it names: then it is that item (§3). A watch stored before the log knows the
+video keeps no ref and is not repaired later; its `record_key` holds the id. The URL is not taken as
+a title, because a YouTube item keeps its first one. The timeline shows an event with no item,
+per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a
+URI but no title is such an event too, unless the log already has the item, because an item's title
+is the owner's own record's; it stays one, since a later file that has the title repeats its
+`record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
 column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
 instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
@@ -121,7 +129,8 @@ start is derived is a recompute over stored observations.
 Fields: its event; its source and ingest run; `owner_id`, the one owner (§8), set at creation and
 never re-resolved; `record_key`, unique, the upstream record's identity (§2); the item ref the
 source named, if any; the source's own `started_at`, `ended_at` where the source saw the end
-(§2's observed end, which pairing across streams compares; none for a scrobble or a watch),
+(§2's observed end, which pairing across streams compares; none for a scrobble, a watch or a
+play made offline),
 `duration_ms` and `duration_basis`; and `raw`.
 
 ### Item
@@ -131,10 +140,10 @@ A track, a podcast episode, an audiobook chapter, a video; later a web page. Fie
 name).
 
 The **title** comes from the owner's own records: the export's track name, or Takeout's title with
-the localised "Watched" stripped (`01-data-sources-youtube.md` §2). It never comes from a
-catalogue lookup, because a catalogue's data expires (§4). The one stand-in: a Spotify track the
-Web API or Last.fm reported before any export named it carries that title until the export's
-replaces it.
+its verb stripped, "Watched" or the German "angesehen" (`01-data-sources-youtube.md` §2). It never
+comes from a catalogue lookup, because a catalogue's data expires (§4). The one stand-in: a Spotify
+track the Web API or Last.fm reported before any export named it carries that title until the
+export's replaces it.
 
 The **length** is not a field of the item. It is a cached fact with a fetch date (§4).
 
@@ -191,8 +200,8 @@ its key stays unique across owners, and §8 says what that costs a second one.
 ### Ingest run
 
 One row per run of an adapter: a file import, a poll, an extension batch. It records when the run
-started and finished, how it ended, the file's hash for an import, what it counted (new,
-duplicate, matched, rejected), and `owner_id`, the one owner (§8), set at creation and never
+started and finished, how it ended, the file's hash for an import, what it counted (new, duplicate,
+repeated, matched, rejected), and `owner_id`, the one owner (§8), set at creation and never
 re-resolved. How it ended is one of three: `ok` means every batch committed and no record was
 rejected; a run that rejected a record (§2) is `partial`, committed but not ok, so the hash check
 reads the same file again once the parser is fixed; a run that rolled back is `failed`
@@ -224,9 +233,9 @@ service needs, so the service never has to go back to the source.
 | `source` | Which adapter produced it. |
 | `record_key` | The upstream record's identity, in that record's namespace (below). |
 | `item_ref` | Namespace and value, or none when the record names no item. |
-| `item_hint` | Kind, title, album, creator refs and names, as the record gives them. |
-| `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`. |
-| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample, or the start of the item that came next; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
+| `item_hint` | Kind, title, album, creator refs and names, as the record gives them; none when it gives no title. |
+| `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`, but for a play made offline (below). |
+| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample, or the start of the item that came next; none for a scrobble, a watch or a play made offline. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
 | `duration_ms` | The time measured, or none. |
 | `duration_basis` | `measured`, `to_end` or `start_only`. |
 | `raw` | The record as sent, less the catalogue facts below and the export's `ip_addr` (§8). |
@@ -239,13 +248,21 @@ others (§4), and a run with a rejected record is not marked ok, so the file-has
 the same file again once the parser is fixed *(2026-11-04, from Lane 2a's review; the
 import-everything choice of §8 reaches only what the parser can read)*.
 
+**A play made offline** carries as `ts` the time the device was next online, not its end (Spotify
+§1). A row marked `offline` therefore starts at the device's own `offline_timestamp` and has no
+observed end. The stamp is in seconds or milliseconds, by its size, and is read to the second, so
+that one play starts alike in both. Where it is missing, older than Spotify, or too late for the
+play to have ended by `ts`, the row is read like any other *(2026-12-23, before the first real
+import)*.
+
 ### What the service does with one
 
 In one transaction per draft, or per batch of them:
 
-1. **Drop it** if its `record_key` is already stored: the same record, delivered again.
+1. **Drop it** if its `record_key` is already stored: the same record, delivered again. So is
+   one whose key changed only because an identifier came or went (below).
 2. **Resolve the item**: find the ref, or create the ref and its item from `item_hint`; the same
-   for the creators.
+   for the creators. A ref with no hint creates nothing.
 3. **Find the event it also sees** (below), or create one, its `service` from the draft's source.
 4. **Store the observation**, and re-resolve the event's columns from all its observations.
 5. **Write `catalogue` to the cache**, never to the log (§4).
@@ -257,17 +274,40 @@ the upstream record's, not the path's. Takeout and the Data Portability API are 
 Google store (`01-data-sources-youtube.md` §1, inferred there), so both produce
 `google-watch:<video id>@<time>` for the same watch — provided the two give the same `time` to
 the millisecond, which the first Portability export beside a Takeout will show. A re-requested
-Spotify export repeats every earlier play as `spotify-export:<uri>@<ts>`. Last.fm's overlapping
-reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles one play twice
-(Spotify §3, S29): if the two copies carry the same start, the key drops the second. If they do
-not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
+Spotify export repeats every earlier play as `spotify-export:<uri>@<ts>/<ms_played>`. Last.fm's
+overlapping reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles one play
+twice (Spotify §3, S29): if the two copies carry the same start, the key drops the second. If they
+do not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
 it like any other miss (§4).
 
-**A record that names no item has no identifier to key on.** Takeout's keys on its time,
-`google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b). The export's `ts` is
-only to the second (Spotify §1), so its row with no URI needs more than `ts`: two such rows ending
-in the same second would share a key, and step 1 would drop the second as delivered again. What
-more is the adapter's, tested on the owner's first real export as ADR-0003 requires of every key.
+**What the export's key holds** *(2026-12-23)*. The URI and `ts` are not one play: a device reports
+what it played offline together, under one `ts`, and a published history has 324 rows that share
+both and differ in how long they played (Spotify §1). So `ms_played` is in the key. A song looped
+offline can repeat all three: of the rows in one file that do, each that differs anywhere from
+those before it is a play of its own, keyed with its place among them (`#2`, `#3`). A row the same
+in every field is one record twice, stored once and counted as `repeated`, apart from `duplicate`,
+so a first import shows it. No other field is in the key, `offline_timestamp` included, and `ts`
+is there as an instant, not as text: Spotify has changed a field's unit before, and a key that
+moved with such a change would store the whole history again.
+
+**A record with no URI or video id has no identifier to key on**, so its key has `-` in that place:
+`google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b), and the export's alike.
+A later delivery can give a record its identifier or take it away: Spotify has filled in rows an
+earlier export left blank, and Takeout can drop the link of a video since removed. So step 1 also
+drops a draft when an earlier run stored a record of the same stream, start and duration and
+exactly one of the two keys has an identifier. A key changes too when another row of the same loop
+gains or loses its identifier, because the places move, so a stored record also answers for a row
+with its own identifier, start and duration. Each answers for one draft, and for none while its own
+key still arrives for the same play. An event stored before its identifier came keeps no item, as
+where only the title was missing (§1): giving it one takes a second observation of one stream, or
+a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`, but in a loop
+as `duplicate` where the new key was another play's before.
+
+**Three limits are accepted** *(2026-12-23)*: places are counted in one file, so of two plays in two
+files that share a key, or that differ only in one lacking its identifier, the second is not stored;
+the search by start sees one batch at a time, so two plays of one start and duration can be taken
+for one where a batch ends between them; and two songs of one moment become three plays if one gains
+its identifier in the delivery in which the other loses it.
 
 **The same play, seen by two streams**, arrives as two different records with two keys. Step 3
 matches them to one event:
@@ -361,8 +401,8 @@ services.** The owner chose no cross-service merging on 2026-09-23, with
   deleted. Until an export covers one of the track's scrobbles, they stay on the stand-in, apart
   from the track's older exported plays *(2026-12-16, from Lane 2b's review)*. A name ref never re-points a URI ref, so no two Spotify items are ever merged on a
   name.
-- **A merge can be split.** Every observation keeps the ref it named, so a wrong merge is undone
-  by re-pointing that ref and re-resolving its events. What does not split mechanically is an
+- **A merge can be split.** Every observation keeps the ref it was stored with, so a wrong merge is
+  undone by re-pointing that ref and re-resolving its events. What does not split mechanically is an
   atlas row on the merged item (§8).
 
 **Kept as two:**
@@ -434,7 +474,10 @@ requirement on the host Q-E chooses.
 Spotify's Developer Terms (version 10, effective 15 May 2025) were read for the Spotify document's
 §6 (S38, S39; a reading, not legal advice). "Spotify Content" covers the catalogue facts and the
 listening events the poller captures alike, and the events are also "Spotify Personal Data"
-(S38 §II, Appendix A §1). Three clauses shape the model:
+(S38 §II, Appendix A §1). *Spotify replaced these terms in December 2026, and the storage clause
+is stricter now; Spotify §6 has what each clause says today. This section still argues from the
+version of May 2025, and what the change means for the model is open.* Three clauses shape the
+model:
 
 - "Do not store Spotify Content indefinitely", and use "reasonable efforts to ensure that any
   data you display to users is the most up to date data available [...] and to delete older
@@ -524,8 +567,8 @@ nullable references and a check that exactly one is set. That keeps the database
 integrity, which a generic "target type and id" pair would give up.
 
 **Favourite.** A row per favourited item or creator, with the date it was marked. It is a row, not
-a column on the item, so the log's table never learns about the atlas. The vision's "a favourite
-is a flag on an item the log already knows" still holds: the row exists or it does not.
+a column on the item, so the log's table never learns about the atlas. A favourite the log
+already knows points at its item; one nobody played needs an item without events (§6), and Q-H.
 
 **Rating.** One current value per item, dated. Whether past ratings are kept is M2's question.
 
@@ -693,10 +736,12 @@ re-cut.
 
 **Open:**
 
-- **Spotify's terms**: the readings §4 leaves open, which Spotify has published nothing on. The
-  owner accepts that risk for the poller alone.
+- **Spotify's terms**: the readings §4 leaves open, and what the terms of December 2026 change
+  about them (Spotify §6). The owner accepts that risk for the poller alone.
 - **The matching windows**: inferences from the data-source documents, to be tuned on the
   owner's first weeks of data (§2).
+- **A play that only a later export names** (§2): whether its event may then take the item, which
+  ADR-0003 would have to allow. It matters if an export's `named_later` is ever large.
 - **Theme, constellation and list**: one table or three (§5).
 - **A work above items**, if the owner later wants one song totalled across services (§6). It
   would group items, and so would not contradict the owner's choice against merging them.

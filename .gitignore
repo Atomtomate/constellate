@@ -22,6 +22,7 @@ __pycache__/
 *.db
 Streaming_History_*.json
 watch-history.json
+Wiedergabeverlauf.json
 my_spotify_data/
 Takeout/
 !api/tests/fixtures/**
