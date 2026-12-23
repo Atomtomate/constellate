@@ -22,10 +22,10 @@ This is a cloud session. What differs from one on the owner's PC:
   work, report that the review pass is missing: the coordinator runs it.
 - `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/Atomtomate/constellate/...` works.
   Open the draft with `gh api repos/Atomtomate/constellate/pulls -F draft=true -f base=main
-  -f head=BRANCH -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
+  -f head=BRANCH -f title=TITLE -F body=@FILE`, and change its text with
+  `gh api -X PATCH repos/Atomtomate/constellate/pulls/NUMBER -F body=@FILE`.
 - Mark it ready with `gh api -X POST repos/Atomtomate/constellate/pulls/NUMBER/ccr/ready_for_review`.
-  The boards and every check with `--fetch` do not work here: end with the pull request's number and
-  say that they were not run.
+  The build then reads its text (`scripts/check_pr.py`). The boards do not work here.
 - Postgres, for the API tests' second backend: `service docker start` fails here. Start Docker with
   `(setsid nohup dockerd > /tmp/dockerd.log 2>&1 &)` and, once `docker info` answers, run
   `docker compose up -d --wait`."""

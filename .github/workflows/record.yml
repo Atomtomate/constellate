@@ -1,22 +1,15 @@
 name: Record
 
-# One workflow per area, triggered by the paths that area owns: this one is the written
-# record and the scripts that read it. The path list lives once in scripts/gates.py's
-# AREAS, and scripts/tests/test_gates.py fails when this file and that list disagree.
+# The documents, the layering of the API, and what a pull request says about its review. Every
+# change runs it, since a rename anywhere can break a link. `main` takes no merge without it.
 #
-# It triggers on everything, which is not an oversight. check_docs.py answers for links
-# across the whole tree, so a rename anywhere can break a handoff's link to it and a
-# deletion anywhere can dangle one. It is also what runs test_gates.py, so a narrower
-# filter here would stop the guard firing on the very edits it guards.
+# `edited` and `ready_for_review` are named because the last check reads the pull request's text.
 
 on:
   pull_request:
-    paths:
-      - "**"
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [main]
-    paths:
-      - "**"
   workflow_dispatch:
 
 concurrency:
@@ -32,22 +25,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # check_docs.py asks git whether a branch a handoff calls open is already
-          # merged, which the single-commit checkout fetches by default cannot answer.
+          # check_pr.py compares the commit that was reviewed with the branch and with main.
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
-      - name: The written record is consistent
+      - name: The documents point at what exists
         run: python scripts/check_docs.py
 
       - name: The code matches the layering document
-        # Its subject is api/, but it is a script here, and an edit to the checker is
-        # answered for by running it rather than by its own fixtures alone. It parses with
-        # ast on a bare interpreter, so it costs nothing to keep beside the record checks.
         run: python scripts/check_layering.py
 
-      - name: The record scripts' own tests
+      - name: The checks' own tests
         run: python -m unittest discover scripts/tests
+
+      - name: A ready pull request says what was reviewed
+        run: python scripts/check_pr.py

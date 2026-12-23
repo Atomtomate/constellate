@@ -24,3 +24,5 @@ Wiedergabeverlauf.json
 my_spotify_data/
 Takeout/
 !api/tests/fixtures/**
+# Working files of a session: a review report, a plan. What matters goes into the pull request.
+.work/

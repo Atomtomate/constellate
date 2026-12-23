@@ -1,17 +1,9 @@
 #!/bin/sh
 # Runs everything the build would run for what is being pushed, before the push starts it.
 #
-# `scripts/gates.py --branch --push-refs` takes each commit git names on stdin against its
-# merge base with main and runs the full set for every area it touches. That is the same
-# list the workflow runs, held to it by `scripts/tests/test_gates.py`, so a red build here
-# is one that will not be paid for there.
-#
-# Whether to read stdin at all is decided by the arguments, not by `[ -t 0 ]`: git passes
-# the remote's name and URL, and a hook run by hand passes neither. Testing for a terminal
-# hangs forever the moment the hook is run by hand from anywhere that is not one -- a
-# script, a pipe -- because stdin is then open and silent rather than closed. What is on
-# that stdin, and which of the refs this worktree can answer for at all, is `gates.py`'s
-# (`push_revs`, `gating_split`).
+# `scripts/gates.py --branch` runs the full set for every area that this worktree's branch touches
+# against main. `scripts/tests/test_checks.py` holds that list to the workflows, so a red build
+# here is one that will not be paid for there.
 #
 # `python infra/ready.py hooks` switches it on in a worktree. To push past it once,
 # `git push --no-verify`. See .githooks/pre-commit for why the root is resolved first and
@@ -26,8 +18,4 @@ fi
 
 cd "$root" || exit 0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-if [ "$#" -ge 2 ]; then
-    PYTHONUTF8=1 python scripts/gates.py --branch --push-refs
-else
-    PYTHONUTF8=1 python scripts/gates.py --branch
-fi
+python scripts/gates.py --branch
