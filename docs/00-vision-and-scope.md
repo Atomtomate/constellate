@@ -28,9 +28,15 @@ And, the same day, the first priority:
 - It is a very deep knowledge base of their own interests. Only they use it, so dressing it up as an
   app is of little use. Specific parts may be published to others when somebody asks for
   recommendations.
+- The goal is extremely structured and well maintained data. Free text may be a part of it and is
+  not the default.
+- Each type of media gets a setup tailored to it: its own set of metadata, its own way of showing
+  content, and small programs as companions. They foresee no core common to all types yet.
+- The website and the backend stay two programs, coupled very loosely, so that other programs can
+  use the backend as well.
 
 Their words are kept outside this repository. Everything else in this document that is dated
-2026-12-23 is the coordinator's reading of these five.
+2026-12-23 is the coordinator's reading of these eight.
 
 ## Long-term vision (the thing we are steering toward)
 

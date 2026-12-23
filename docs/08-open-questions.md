@@ -67,20 +67,20 @@ shared link and confirmed by them, or it is looked up again whenever it is shown
 leans to the first: it is then the owner's record, and survives the service. It decides M2's first
 table.
 
-### Q-I — Does the collection get tables of its own?
+### Q-I — How is the collection's data structured?
+
+**The owner decided on 2026-12-23 that the collection is stored on its own, apart from the log.**
+They may put a band's Spotify page and its YouTube channel into one entry themselves; a program
+still never guesses that two things are the same. Still open is the inside: the goal is extremely
+structured and well maintained data, each type of media with a set of metadata tailored to it, and
+no core common to all types is foreseen yet. The reviewer reworks the proposal for artists and
+channels first. What led here:
 
 `02-domain-model.md` §5 has every atlas table reference the log's items and creators. That was
 settled for an atlas over a full log. Against it now: an entry needs no play, an import can delete
 a creator, the same files give every row a new id, and one entry may hold an artist and their
 channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
 preparing it.
-
-### Q-J — Does the website stay a project of its own?
-
-ADR-0002 and the standing constraints have a React website in TypeScript that generates its client
-from the contract, because further clients were expected. Those went with the recording. Pages
-served by the API itself are the alternative, tried in about 330 lines on the branch
-`claude/review-trials`. No leaning yet; the reviewer is preparing it.
 
 ### Smaller, for later
 
@@ -92,6 +92,12 @@ served by the API itself are the alternative, tried in about 330 lines on the br
 ---
 
 ## Answered
+
+**Q-J — Does the website stay a project of its own?** → **Yes** *(2026-12-23)*. The owner wants the
+website and the backend coupled very loosely, so that other programs can use the backend as well,
+and is wary of one program that keeps growing. ADR-0002 and the standing constraint stand: every
+client consumes the contract on equal terms. The alternative, pages served by the API itself, was
+tried in about 330 lines on the branch `claude/review-trials` and is not taken up.
 
 **Q-A — Is the name Constellate?** → **Yes** *(2026-09-23)*. Confirmed by the owner the
 day the repository was created; the alternatives offered were Fundgrube, Mixtape,
