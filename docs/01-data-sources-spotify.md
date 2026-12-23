@@ -7,7 +7,7 @@
 > date it was read, and whether the claim was **verified** on the page, **reported** by a third
 > party, or **inferred** here.
 
-*Last updated: 2026-09-23*
+*Last updated: 2026-12-23*
 
 **Request the extended streaming history today.** Spotify's privacy page quotes up to 30 days
 to prepare it (S3, reported); people have received it in four hours and in more than a month
@@ -113,7 +113,7 @@ Recently Played list omits (S37, reported). The owner chose to keep them (2026-1
 
 **What `ms_played` means:** "For how many milliseconds the track was played" (S1, verified). It
 is time listened, not track length. A play's start time is therefore `ts − ms_played`
-(inferred). The export does not state it.
+(inferred), unless it was made offline (below). The export does not state it.
 
 **Quality problems others have measured**, over one account's decade of data (S4, reported;
 S28 repeats them from a second account):
@@ -124,6 +124,15 @@ S28 repeats them from a second account):
 - About 2.6% of streams overlap the next one, so `ts − ms_played` is an estimate.
 - `offline_timestamp` switched from seconds to milliseconds at some point, and disagrees with
   `offline` in over 23% of streams.
+- On rows marked `offline`, `ts` is when the device was next online and `offline_timestamp` when
+  the play started (inferred 2026-12-23; S4 draws no conclusion): read so, the four consecutive
+  offline plays S4 prints follow one another to within 10 seconds, while their `ts` puts three
+  of them 3 to 11 minutes late.
+- One track can have several rows with one `ts`: 324 rows of a history of 149,860 share URI and
+  `ts` and differ in `ms_played` or the end reason, and 1,185 repeat a row in every column that
+  history kept (S45, reported).
+- A row can have `ms_played` and no name or URI, over 7,000 in one export (S46, reported). Spotify's
+  support called one such gap a fault, fixed for exports requested later (S47, relayed by a user).
 - The same recording appears under several track URIs (remasters, reissues, regional
   editions).
 
@@ -784,3 +793,9 @@ Spotify. Inferences are marked where they occur in the text, not here.
   https://www.last.fm/api/tos
 - **S44** (V) Spotify for Developers, Compliance Tips
   https://developer.spotify.com/compliance-tips
+- **S45** (R, read 2026-12-23) CodeWithAnurup, "Spotify-Streaming-History", one export analysed
+  https://github.com/CodeWithAnurup/Spotify-Streaming-History
+- **S46** (R, read 2026-12-23) Spotify Community, "… History missing track metadata"
+  https://community.spotify.com/t5/Other-Podcasts-Partners-etc/Extended-Streaming-History-missing-track-metadata/td-p/6269152
+- **S47** (R, read 2026-12-23) Spotify Community, "Null values in streaming history"
+  https://community.spotify.com/t5/Spotify-for-Developers/Null-values-in-streaming-history/m-p/5510611

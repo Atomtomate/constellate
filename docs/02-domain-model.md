@@ -125,7 +125,8 @@ start is derived is a recompute over stored observations.
 Fields: its event; its source and ingest run; `owner_id`, the one owner (§8), set at creation and
 never re-resolved; `record_key`, unique, the upstream record's identity (§2); the item ref the
 source named, if any; the source's own `started_at`, `ended_at` where the source saw the end
-(§2's observed end, which pairing across streams compares; none for a scrobble or a watch),
+(§2's observed end, which pairing across streams compares; none for a scrobble, a watch or a
+play made offline),
 `duration_ms` and `duration_basis`; and `raw`.
 
 ### Item
@@ -195,8 +196,8 @@ its key stays unique across owners, and §8 says what that costs a second one.
 ### Ingest run
 
 One row per run of an adapter: a file import, a poll, an extension batch. It records when the run
-started and finished, how it ended, the file's hash for an import, what it counted (new,
-duplicate, matched, rejected), and `owner_id`, the one owner (§8), set at creation and never
+started and finished, how it ended, the file's hash for an import, what it counted (new, duplicate,
+repeated, matched, rejected), and `owner_id`, the one owner (§8), set at creation and never
 re-resolved. How it ended is one of three: `ok` means every batch committed and no record was
 rejected; a run that rejected a record (§2) is `partial`, committed but not ok, so the hash check
 reads the same file again once the parser is fixed; a run that rolled back is `failed`
@@ -229,8 +230,8 @@ service needs, so the service never has to go back to the source.
 | `record_key` | The upstream record's identity, in that record's namespace (below). |
 | `item_ref` | Namespace and value, or none when the record names no item. |
 | `item_hint` | Kind, title, album, creator refs and names, as the record gives them; none when it gives no title. |
-| `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`. |
-| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample; none for a scrobble or a watch. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
+| `started_at` | UTC. Observed, or derived: the export's is `ts − ms_played`, but for a play made offline (below). |
+| `ended_at` | UTC. The instant the source saw the play end, when it saw one: the export's `ts`, the poller's closing sample; none for a scrobble, a watch or a play made offline. A pause sits between `started_at + duration_ms` and this, so pairing across streams compares observed ends, never derived ones *(2026-11-04, from Lane 2a's review)*. |
 | `duration_ms` | The time measured, or none. |
 | `duration_basis` | `measured`, `to_end` or `start_only`. |
 | `raw` | The record as sent, less the catalogue facts below and the export's `ip_addr` (§8). |
@@ -243,11 +244,19 @@ others (§4), and a run with a rejected record is not marked ok, so the file-has
 the same file again once the parser is fixed *(2026-11-04, from Lane 2a's review; the
 import-everything choice of §8 reaches only what the parser can read)*.
 
+**A play made offline** carries as `ts` the time the device was next online, not its end (Spotify
+§1). A row marked `offline` therefore starts at the device's own `offline_timestamp` and has no
+observed end. The stamp is in seconds or milliseconds, by its size, and is read to the second, so
+that one play starts alike in both. Where it is missing, older than Spotify, or too late for the
+play to have ended by `ts`, the row is read like any other *(2026-12-23, before the first real
+import)*.
+
 ### What the service does with one
 
 In one transaction per draft, or per batch of them:
 
-1. **Drop it** if its `record_key` is already stored: the same record, delivered again.
+1. **Drop it** if its `record_key` is already stored: the same record, delivered again. So is
+   one that only gained or lost its identifier (below).
 2. **Resolve the item**: find the ref, or create the ref and its item from `item_hint`; the same
    for the creators. A ref with no hint creates nothing.
 3. **Find the event it also sees** (below), or create one, its `service` from the draft's source.
@@ -261,17 +270,31 @@ the upstream record's, not the path's. Takeout and the Data Portability API are 
 Google store (`01-data-sources-youtube.md` §1, inferred there), so both produce
 `google-watch:<video id>@<time>` for the same watch — provided the two give the same `time` to
 the millisecond, which the first Portability export beside a Takeout will show. A re-requested
-Spotify export repeats every earlier play as `spotify-export:<uri>@<ts>`. Last.fm's overlapping
-reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles one play twice
-(Spotify §3, S29): if the two copies carry the same start, the key drops the second. If they do
-not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
+Spotify export repeats every earlier play as `spotify-export:<uri>@<ts>/<ms_played>`. Last.fm's
+overlapping reads repeat `lastfm:<artist>|<title>@<start>`. Last.fm occasionally scrobbles one play
+twice (Spotify §3, S29): if the two copies carry the same start, the key drops the second. If they
+do not, the export's one-to-one pairing leaves the extra one unmatched, and the ingest run counts
 it like any other miss (§4).
 
-**A record with no URI or video id has no identifier to key on.** Takeout's keys on its time,
-`google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b). The export's `ts` is
-only to the second (Spotify §1), so its row with no URI needs more than `ts`: two such rows ending
-in the same second would share a key, and step 1 would drop the second as delivered again. What
-more is the adapter's, tested on the owner's first real export as ADR-0003 requires of every key.
+**What the export's key holds** *(2026-12-23)*. The URI and `ts` are not one play: a device reports
+what it played offline together, under one `ts`, and a published history has 324 rows that share
+both and differ in how long they played (Spotify §1). So `ms_played` is in the key. A song looped
+offline can repeat all three: of the rows in one file that do, each that differs anywhere from
+those before it is a play of its own, keyed with its place among them (`#2`, `#3`). A row the same
+in every field is one record twice, stored once and counted as `repeated`, apart from `duplicate`,
+so a first import shows it. No other field is in the key, `offline_timestamp` included, and `ts`
+is there as an instant, not as text: Spotify has changed a field's unit before, and a key that
+moved with such a change would store the whole history again.
+
+**A record with no URI or video id has no identifier to key on**, so its key has `-` in that place:
+`google-watch:-@<time>` (`docs/reviews/m1-plan/impl-backend-plan.md`, 4b), and the export's alike.
+A later delivery can give a record its identifier or take it away: Spotify has filled in rows an
+earlier export left blank, and Takeout can drop the link of a video since removed. So step 1 also
+drops a draft when an earlier run stored a record of the same stream, start and duration and
+exactly one of the two keys has an identifier. Each stored record answers for one draft, and for
+none while its own key still arrives. An event stored before its identifier came keeps no item, as
+where only the title was missing (§1): giving it one takes a second observation of one stream, or
+a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`.
 
 **The same play, seen by two streams**, arrives as two different records with two keys. Step 3
 matches them to one event:
@@ -685,6 +708,8 @@ re-cut.
   owner accepts that risk for the poller alone.
 - **The matching windows**: inferences from the data-source documents, to be tuned on the
   owner's first weeks of data (§2).
+- **A play that only a later export names** (§2): whether its event may then take the item, which
+  ADR-0003 would have to allow. It matters if an export's `named_later` is ever large.
 - **Theme, constellation and list**: one table or three (§5).
 - **A work above items**, if the owner later wants one song totalled across services (§6). It
   would group items, and so would not contradict the owner's choice against merging them.
