@@ -6,9 +6,9 @@ never stops the next. It exits 1 if any source failed, and 2 for a name no sourc
 be named because they are due at different times (``docs/08-open-questions.md``, Q-E): a sampler
 every few minutes, a pull once a day.
 
-A source is added by one line in ``SOURCES``. While a setting it needs is missing it is skipped
-with a log line and leaves no row. No source is registered yet; the command logs once and exits 0
-so the scheduling infrastructure can be wired up before sources exist.
+A source is added by one line in ``SOURCES``. While a setting it needs is missing or empty it is
+skipped with a log line and leaves no row. No source is registered yet: without a name the command
+logs that and exits 0, and any name exits 2.
 """
 
 import argparse

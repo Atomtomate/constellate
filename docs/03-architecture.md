@@ -33,8 +33,8 @@ leaves the public URL and the proxy open):
   due then; it is the same code when the stack script, a test or the owner runs it. It stores its
   last successful run per source, so a poller failing silently cannot pass for a quiet day. Which
   sources are pollable, and how often, is the data-source documents' to say. Spotify's playback
-  sampler, which the owner kept as an optional source, makes each run a bounded sampling run that
-  exits after a few minutes (ADR-0002's Consequences, settled 2026-09-23).
+  sampler, which the owner kept as an optional source, makes its own run a bounded sampling run
+  that exits after a few minutes (ADR-0002's Consequences, settled 2026-09-23).
 - **The store**: Postgres. At this scale, around half a million events over a decade, it needs
   indexes and nothing more: no partitioning, no time-series extension, no rollups. It has to be a
   service that starts with its machine, because the poller fires unattended.

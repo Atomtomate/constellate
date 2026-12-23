@@ -11,6 +11,7 @@ import sys
 from datetime import UTC, datetime
 
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import func, select
 
 from constellate import poll
@@ -139,10 +140,11 @@ def test_a_name_no_source_has_is_refused_and_not_a_quiet_run(monkeypatch, log):
     assert refused.value.code == 2
 
 
+@pytest.mark.parametrize("unset", [None, SecretStr("")], ids=["missing", "empty"])
 def test_a_source_lacking_a_setting_names_it_leaves_no_row_and_is_no_failure(
-    monkeypatch, client, log
+    monkeypatch, client, log, unset
 ):
-    monkeypatch.setattr(settings, "password_hash", None)
+    monkeypatch.setattr(settings, "password_hash", unset)
     lacking = {FakeSource(A): ("owner_id", "password_hash"), FakeSource(C): ()}
     monkeypatch.setattr(poll, "SOURCES", lacking)
     assert poll.main([]) == 0
