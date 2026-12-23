@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python infra/cloud_start.py",
+            "command": "python \"$CLAUDE_PROJECT_DIR/infra/cloud_start.py\"",
             "timeout": 180
           }
         ]
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/hook_session_start.py",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && python scripts/hook_session_start.py",
             "timeout": 180
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/hook_stop.py",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && python scripts/hook_stop.py",
             "timeout": 60
           }
         ]

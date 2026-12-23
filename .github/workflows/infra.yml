@@ -64,6 +64,9 @@ jobs:
 
       - run: pipx install uv
 
+      - name: The setup command's tests, where only `uv` has the Python the API needs
+        run: python -m unittest discover infra/tests
+
       - name: A session that starts in the cloud finds the checkout ready
         # Everything but the fleet, as above: that part says so and the start goes on.
         run: |

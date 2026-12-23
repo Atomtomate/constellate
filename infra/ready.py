@@ -5,8 +5,8 @@
 
 A part that already is what the repository asks for is left alone, so running it again after a
 pull costs seconds and installs only what changed. The two installs run side by side. It changes
-nothing outside this repository. A part that fails does not stop the others; the command then
-ends 1.
+nothing outside this repository, except that `uv` may fetch a Python. A part that fails does not
+stop the others; the command then ends 1.
 
 Stdlib only, on whatever `python` a machine has: the API needs a version of its own, which
 `_interpreter` looks up rather than assuming this one is it.

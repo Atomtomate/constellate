@@ -24,9 +24,9 @@ python infra/ready.py api      # only the parts named: hooks, fleet, api, web
 ```
 
 Run it in a new worktree or a new clone, on Windows or Linux, with any recent `python`; the API's
-environment is made with Python 3.13, which has to be installed. Run it again after a pull: it moves
-the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
-`web/package-lock.json` asks for anew.
+environment is made with Python 3.13, which has to be installed unless `uv` is there to fetch it.
+Run it again after a pull: it moves the fleet to the commit the checkout records, and installs only
+what `api/pyproject.toml` or `web/package-lock.json` asks for anew.
 
 ## Build sessions in the cloud
 
@@ -35,11 +35,12 @@ PC is off. It runs in the environment `Constellate`, which needs no setup script
 and no data: whenever a session starts, `cloud_start.py` runs `ready.py` and says what differs from
 the PC.
 
-- **One repository.** Start it with this repository alone, outside a claude.ai project. With a
-  second one, even the fleet's, Claude Code runs no hook of `.claude/settings.json`: nothing is set
-  up, and nothing asks for the review.
-- **The fleet** comes from the address beside this repository's own (`.gitmodules`), because a cloud
-  machine has no SSH key.
+- **One repository.** Start it with this repository alone, outside a claude.ai project. A session
+  that starts with a second one, even the fleet's, runs no hook of `.claude/settings.json`: nothing
+  is set up, and nothing asks for the review.
+- **The fleet** is private, and a cloud machine reads only the repositories attached to its session.
+  So the session attaches it after the start and runs `python infra/ready.py fleet`. The address is
+  the one beside this repository's own (`.gitmodules`), because a cloud machine has no SSH key.
 
 ## Creating the database
 
