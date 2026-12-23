@@ -15,7 +15,9 @@ export function signOutOptions(queryClient: QueryClient) {
         if (!isUnauthenticated(error)) throw error;
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.session }),
+    // Reset, not invalidated: an answer that never comes would keep the finished session, and
+    // its rows, on screen.
+    onSuccess: () => queryClient.resetQueries({ queryKey: queryKeys.session }),
   };
 }
 

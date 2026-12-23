@@ -1,19 +1,27 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { queryKeys } from "./api/queryKeys";
 import type { components } from "./api/schema";
 import { App } from "./App";
+import { createQueryClient } from "./queryClient";
 
 // Only the wire is scripted: the routes, the guard and the hooks are the real ones, so
 // unplugging any of them fails here. `reply` answers a path with data, "401" or "down".
 const { wire } = vi.hoisted(() => ({
   wire: {
     me: "",
+    logout: "",
+    afterLogout: "",
     reply: (_path: string, _query: Record<string, unknown>): unknown => "",
     calls: [] as { path: string; query: Record<string, unknown> }[],
   },
@@ -34,7 +42,8 @@ vi.mock("./api/client", () => {
         return answer(wire.reply(path, query));
       },
       POST: async (path: string) => {
-        wire.me = path === "/auth/login" ? "ok" : "401";
+        if (path === "/auth/logout" && wire.logout === "down") answer("down");
+        wire.me = path === "/auth/login" ? "ok" : wire.afterLogout;
         return { response: new Response(null, { status: 204 }) };
       },
     },
@@ -48,14 +57,19 @@ let root: Root;
 let queryClient: QueryClient;
 
 beforeEach(() => {
-  Object.assign(wire, { me: "ok", reply: () => page([]), calls: [] });
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  Object.assign(wire, { me: "ok", logout: "ok", afterLogout: "401" });
+  Object.assign(wire, { reply: () => page([]), calls: [] });
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  queryClient = createQueryClient();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
   act(() => root.unmount());
   host.remove();
 });
@@ -140,12 +154,21 @@ async function shows(text: string) {
   expect(host.textContent).toContain(text);
 }
 
+/** The browser's Back, which jsdom's memory router has no button for. */
+let back: () => void;
+function Back() {
+  const navigate = useNavigate();
+  back = () => navigate(-1);
+  return null;
+}
+
 function open(path: string) {
   act(() =>
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[path]}>
           <App />
+          <Back />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -192,6 +215,99 @@ it("keeps the screen through a failed re-check, and ends the session on a screen
   await act(() => queryClient.invalidateQueries({ queryKey: ["timeline"] }));
   await shows("Password");
   expect(form()).toBe(1);
+});
+
+it("clears the screen once signed out, even when the session cannot be asked for again", async () => {
+  wire.reply = () => page([play("a", "2026-10-06T03:30:00Z", "2026-10-05", "Song A")]);
+  wire.afterLogout = "down";
+  open("/timeline");
+  await shows("Song A");
+  await clickByText("Sign out");
+  await shows("Could not reach the server");
+  expect(host.textContent).not.toContain("Song A");
+  expect(host.textContent).not.toContain("Sign out");
+
+  wire.me = "401";
+  await clickByText("Retry");
+  await shows("Password");
+});
+
+it("says at once that signing out failed while offline, and can be asked again", async () => {
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  onlineManager.setOnline(false);
+  wire.logout = "down";
+  await clickByText("Sign out");
+  await shows("Could not reach the server");
+  const button = [...host.querySelectorAll("button")].find((b) => b.textContent === "Sign out")!;
+  expect(button.disabled).toBe(false);
+
+  onlineManager.setOnline(true);
+  wire.logout = "ok";
+  await clickByText("Retry");
+  await shows("Password");
+});
+
+it("says that a screen failed to load while offline, and loads it on reconnecting", async () => {
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  onlineManager.setOnline(false);
+  wire.reply = () => "down";
+  act(() => host.querySelector<HTMLElement>('a[href="/totals"]')!.click());
+  await shows("Could not reach the server");
+
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  act(() => onlineManager.setOnline(true));
+  await shows("No plays in this range");
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(0);
+});
+
+it("asks again on returning to the page once 30 s have passed, and never while offline", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-10-05T12:00:00Z") });
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  const asked = wire.calls.length;
+  const comeBack = async () => {
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await turn();
+  };
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked);
+
+  vi.setSystemTime(Date.parse("2026-10-05T12:01:00Z"));
+  onlineManager.setOnline(false);
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked);
+
+  // Without the reconnect event, whose own refetch would hide the one under test.
+  vi.spyOn(onlineManager, "isOnline").mockReturnValue(true);
+  await comeBack();
+  expect(wire.calls).toHaveLength(asked + 2);
+});
+
+it("opens another screen at its top, and leaves Back and a filter where they were", async () => {
+  const scrolled = vi.mocked(window.scrollTo);
+  open("/timeline");
+  await shows("No plays have been recorded yet");
+  expect(scrolled).not.toHaveBeenCalled();
+
+  const select = host.querySelector<HTMLSelectElement>("#f-kind")!;
+  act(() => {
+    select.value = "video";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await shows("No plays match these filters");
+  expect(scrolled).not.toHaveBeenCalled();
+
+  wire.reply = () => ({ bucket: "day", items: [], timezone: "UTC" });
+  act(() => host.querySelector<HTMLElement>('a[href="/totals"]')!.click());
+  await shows("No plays in this range");
+  expect(scrolled.mock.calls).toEqual([[0, 0]]);
+
+  act(() => back());
+  await shows("No plays match these filters");
+  expect(scrolled).toHaveBeenCalledTimes(1);
 });
 
 it("pages by the cursor, keeps its rows when a page fails, and heads a day once", async () => {

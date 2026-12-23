@@ -23,10 +23,13 @@ describe("session mutations", () => {
     queryClient.setQueryData(queryKeys.session, { subject: "owner" });
   });
 
-  it("treats a 401 on sign-out as success and re-asks the session", async () => {
+  it("treats a 401 on sign-out as success and forgets the session", async () => {
     post.mockResolvedValue(refused());
     await new MutationObserver(queryClient, signOutOptions(queryClient)).mutate();
-    expect(queryClient.getQueryState(queryKeys.session)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(queryKeys.session)).toMatchObject({
+      status: "pending",
+      data: undefined,
+    });
   });
 
   it("fails sign-out on any other refusal", async () => {
