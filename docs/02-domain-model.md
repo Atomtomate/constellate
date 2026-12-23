@@ -108,12 +108,12 @@ a title, because a YouTube item keeps its first one. The timeline shows an event
 per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a
 URI but no title is such an event too, because an item's title is the owner's own record's; it stays
 one, since a later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked
-"An unidentifiable watch (a removed or private video) becomes an event with no item, which needs an
-immutable event.service column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a
-placeholder item per such record instead. This gates the first migration too (issue #21).", chose
-"Null item, record rewritten first (Recommended)": "Honest about what is unknown; the record edits
-(docs/02 §1 and §6, ADR-0003's columns, the overlay's invariant) become Lane 1's precondition, done
-in the record step."
+"An unidentifiable watch
+(a removed or private video) becomes an event with no item, which needs an immutable event.service
+column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
+instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
+(Recommended)": "Honest about what is unknown; the record edits (docs/02 §1 and §6, ADR-0003's
+columns, the overlay's invariant) become Lane 1's precondition, done in the record step."
 
 ### Observation
 
