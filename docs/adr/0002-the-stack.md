@@ -219,8 +219,8 @@ The reasons, strongest first:
   extension are set aside, and with them the Consequences below that speak of polling. The rest
   stands: Python and Postgres in `api/`, the committed contract, the website, one ingestion path for
   the two history files. This was safe to change because no polled source was ever registered. That
-  Postgres must start with its machine now follows from the website alone; Q-E, which is open again,
-  looks at the store and the machine together.
+  Postgres must start with its machine now follows from the website alone. The owner kept Postgres the same day, over a
+  single file; Q-E is open again for the machine only.
 - **What leaves the source's tail while the machine sleeps is not polled.** No trigger changes
   that. The design makes it a gap the export closes rather than a loss: a poll takes everything
   since its cursor, ingestion is idempotent, and the backfill importer reconciles against what
