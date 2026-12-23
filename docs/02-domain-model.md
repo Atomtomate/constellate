@@ -299,11 +299,11 @@ where only the title was missing (§1): giving it one takes a second observation
 a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`, but in a loop
 as `duplicate` where the new key was another play's before.
 
-**Three limits are accepted** *(2026-12-23)*: places are counted in one file, so of two plays that
-share a key in two files the second is not stored; the search by start sees one batch at a time, so
-two plays of one start and duration can be taken for one where a batch ends between them; and two
-songs of one moment become three plays if one gains its identifier in the delivery in which the
-other loses it.
+**Three limits are accepted** *(2026-12-23)*: places are counted in one file, so of two plays in two
+files that share a key, or that differ only in one lacking its identifier, the second is not stored;
+the search by start sees one batch at a time, so two plays of one start and duration can be taken
+for one where a batch ends between them; and two songs of one moment become three plays if one gains
+its identifier in the delivery in which the other loses it.
 
 **The same play, seen by two streams**, arrives as two different records with two keys. Step 3
 matches them to one event:
