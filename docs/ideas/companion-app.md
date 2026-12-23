@@ -117,10 +117,10 @@ usual type for such a service is stopped after 6 hours a day; the type "special 
 limit [F]. Google is introducing checks on apps installed from outside its store: four countries
 from 30 September 2026, the rest "2027 and beyond", with a free account for up to 50 devices [G].
 
-**How the phone reaches the PC.** Constellate has no public address today, and whether it gets one is
-open (Q-E). The app should not wait for that: the phone sends when it is on the home Wi-Fi, and the
-outbox holds everything until then. The connection is encrypted with a key exchanged at pairing. A
-public address later makes the log more prompt and changes nothing in the core.
+**How the phone reaches the PC.** Constellate has no public address today, and whether it gets one
+is open (Q-E). The app should not wait for that: the phone sends when it is on the home Wi-Fi, and
+the outbox holds everything until then. The connection is encrypted with a key exchanged at
+pairing. A public address later makes the log more prompt and changes nothing in the core.
 
 ## Order of work
 
@@ -147,8 +147,8 @@ public address later makes the log more prompt and changes nothing in the core.
 
 1. **Is this the right core?** Above all "the app observes, the server decides", and Kotlin.
    Leaning: yes to both, with Kotlin confirmed by step 3.
-2. **Is home Wi-Fi enough for the phone, to begin with?** Leaning: yes. The log is then a few hours late after a
-   day out, and complete.
+2. **Is home Wi-Fi enough for the phone, to begin with?** Leaning: yes. The log is then a few hours
+   late after a day out, and complete.
 3. **Does the app read Spotify from the device, or ask Spotify?** Leaning: from the device. What
    plays on a speaker or a TV by itself is then missing until the next file from Spotify.
 4. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
