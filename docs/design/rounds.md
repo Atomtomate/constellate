@@ -103,3 +103,7 @@ All nineteen were drawn at lower effort, in about six minutes each, and put into
 together with four quick versions of the bench. The owner's verdict: the lower effort shows, they
 look much cheaper than the designs of round 6. They are good enough to carry the idea for now and
 will need another pass at high effort later. The gallery marks them as quick drafts.
+
+The session then started the high-effort pass, stopped it on a misreading of the owner's next
+message, and started it again at once when the owner objected. Running work is not to be stopped
+without their word.

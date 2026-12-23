@@ -16,6 +16,9 @@ can be looked up later (asked for on 2026-12-23).
 - **Stay open for now.** Every form that is good is kept and developed further for a while, also
   for single topics. A choice between forms can wait; if none emerges, a selector between them is
   possible. The owner expects the design to settle over time (2026-12-23).
+- **Running work is never stopped or paused** unless the owner says so in plain words. When in
+  doubt, let it run and ask (the owner, 2026-12-23, after the session stopped work on its own
+  reading three times).
 - **Tied down means the owner said it.** Anything else is marked as a proposal.
 - **This repository is public.** Their words are paraphrased, never quoted. No favourites, no
   private links, no personal data; examples are invented.
