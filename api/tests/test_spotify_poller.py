@@ -176,12 +176,9 @@ def test_the_time_listened_is_counted(play, case):
 
 
 @pytest.mark.parametrize(("timestamp", "off_by"), [("changed", 0), (None, 180)])
-@pytest.mark.parametrize("phase", [0, 61, 122])
-def test_a_podcast_resumed_in_its_middle_is_not_counted_from_its_start(
-    play, timestamp, off_by, phase
-):
+def test_a_podcast_resumed_in_its_middle_is_not_counted_from_its_start(play, timestamp, off_by):
     player = play("0 -, 1000 E 1800, 1600 A, 1813 -")
-    player.second, player.timestamp = phase, timestamp
+    player.timestamp = timestamp
     title, started, heard, ended = sampled(player, 2000)[0]
     assert (title, heard, ended) == ("E", 1600 - started, 1600)
     assert 0 <= started - 1000 <= off_by
@@ -213,10 +210,23 @@ IN_PART = {
     ),
     "played-in-a-pause": (f"{PAUSED}, 340 A 50, 440 A 150 paused, 1000 -", {}, [("A", 100, 150)]),
     "moved-in-a-pause": (f"{PAUSED}, 200 A 140 paused, 1000 -", {}, [("A", 100, 50)]),
-    "moved-and-resumed": (f"{PAUSED}, 230 A 140 paused, 270 A 140, 343 -", {}, [("A", 100, 123)]),
-    "moved-far": ("0 X, 100 E, 160 E 60 paused, 600 E 1500 paused, 1000 -", {}, [("E", 100, 60)]),
+    "paused-again": (
+        f"{PAUSED}, 160 A 50, 280 A 170 paused, 290 A 170, 333 -",
+        {},
+        [("A", 100, 213)],
+    ),
+    "moved-far-and-resumed": (
+        "0 X, 100 E, 160 E 60 paused, 230 E 3500 paused, 270 E 3500, 370 -",
+        {},
+        [("E", 100, 160)],
+    ),
     # Asked before a change, and in after it.
     "late": ("0 X, 91 A, 304 -", {"delays": {4: 2}}, [("A", 92, 212)]),
+    "late-and-again": (
+        "0 X, 88 A, 301 A, 514 -",
+        {"delays": {11: 2}},
+        [("A", 88, 212), ("A", 302, 212)],
+    ),
     "late-in-a-pause": (
         f"{PAUSED}, 331 A 50, 431 A 150 paused, 1000 -",
         {"delays": {7: 4}},

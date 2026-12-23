@@ -123,12 +123,11 @@ def _step(
         if moved < 0:
             moved = ran
         elif not play.playing:
-            # It can have run only since the last change, or if it is paused again, until then.
-            room = elapsed
-            if changed_at := _changed_at(state, seen_at, now):
-                room = now - changed_at if playing else changed_at - seen_at
+            # Further than there was time to play is a jump; a play paused again had until then.
+            changed_at = _changed_at(state, seen_at, now)
+            room = changed_at - seen_at if changed_at and not playing else elapsed
             if moved > room + LAG_MS:
-                moved = room if playing else 0
+                moved = now - changed_at if changed_at and playing else 0
         heard = play.heard_ms + min(moved, elapsed)
         return None, replace(play, heard_ms=heard, position_ms=position, playing=playing)
     ended_at = begun.started_at if begun else now

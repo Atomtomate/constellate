@@ -12,9 +12,9 @@ it leaves at once and writes no run row.
 
 ## How it was verified
 
-By the API suite, on a simulated Spotify and clock: 26 listening patterns, held against what was
-played. 73 one-line breaks of the code each fail a test. On 1,500 random histories that change
-something every few minutes, 0.5 % of the time is counted too much and 3.8 % is missed. The lock is
+By the API suite, on a simulated Spotify and clock: 27 listening patterns, held against what was
+played. 75 one-line breaks of the code each fail a test. On 1,500 random histories that change
+something every few minutes, 0.5 % of the time is counted too much and 3.7 % is missed. The lock is
 tested on Postgres, in CI. **Not verified:** a real answer from Spotify, and a real sign-in.
 
 ## What remains open

@@ -13,7 +13,8 @@ not, counted from the last run's sample too. Times below are seconds; song A is 
   the last 5 s, where it may be the time of the answer. With no last sample, now.
 - **Grows** by how far the position moved, never by more than the clock did. A position that went
   back while playing grows it by the clock. A paused play stays open and grows by nothing;
-  if its position moved, by no more than the time `timestamp` leaves for playing it.
+  if its position moved further than there was time to play, that was a jump and adds nothing, else
+  it was played: a jump that fits the time counts too, since nothing tells the two apart.
 - **Closes** when another item plays (it ended when that one began), when nothing does (it ended at
   this sample), or when the same item began again: the position went back, to no more than the time
   passed, and the play was within that time of its end, give or take 12 s, the longest crossfade.
