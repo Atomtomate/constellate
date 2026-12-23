@@ -10,8 +10,8 @@ the phone's Share button. The scope, the model, the architecture, the roadmap, t
 both source documents, ADR-0002, ADR-0003 and the README follow. No code changed.
 
 The rest is the coordinator's reading, and marked so where it stands: every live source is set
-aside, and M2 starts now. M1 ended later that day, without the import of the real files: the
-roadmap says why.
+aside, and M2 starts now. M1 ended later that day, by the owner's decision, without the import of
+the real files: the roadmap says why.
 
 ## How it was verified
 

@@ -4,11 +4,11 @@
 
 *Last updated: 2026-12-23*
 
-Ordered by dependency, not by date. Written on the day the repository was created and reordered the
-same day, when the owner named the tracker as the first priority; the calendar was inserted as M3
-on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose collected
-and nothing recorded ([00](00-vision-and-scope.md)); that M1 therefore ends as it is built, and M2
-is next, is the coordinator's reading. The GitHub milestones mirror the headings here, and
+Ordered by dependency, not by date. Written on the day the repository was created and reordered
+the same day, when the owner named the tracker as the first priority; the calendar was inserted as
+M3 on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose
+collected and nothing recorded ([00](00-vision-and-scope.md)); the same day they ended M1 as it is
+built, and M2 is next. The GitHub milestones mirror the headings here, and
 `scripts/check_board.py` says when they do not.
 
 ---
@@ -70,13 +70,13 @@ come second to the collection, and are made where the files are read.
 real history before something runs once a day to delete the rows older than 30 days, as YouTube's
 terms require (`02-domain-model.md` §4).
 
-**Ends here** *(2026-12-23, the coordinator's decision, after the reviewer's trials on the branch
-`claude/review-trials`)*. What is built stays and rests; the owner's real files are not imported
-into it. A list to choose from and the patterns can both be read from the files directly, and a
-later import can delete an artist that Spotify renamed, with what the owner wrote about them, if
-the collection hangs on the log's tables (Q-I). The Spotify file is still checked when it arrives,
-in a database that is thrown away afterwards. Whether the log goes for good is asked once M2's
-first version is in use.
+**Ended on 2026-12-23**, as it is built: the owner decided that their real history files stay out
+of the log. What is built stays and rests. A list to choose from and the patterns can both be read
+from the files directly (the reviewer's trials, branch `claude/review-trials`), and a later import
+can delete an artist that Spotify renamed, with what the owner wrote about them, if the collection
+hangs on the log's tables (Q-I). The Spotify file is still checked when it arrives, in a database
+that is thrown away afterwards. Whether the log goes for good is asked once M2's first version is
+in use.
 
 ---
 
