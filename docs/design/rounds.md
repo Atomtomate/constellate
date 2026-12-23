@@ -76,13 +76,14 @@ forms for topics they may suit: a wall of covers (each thing hangs as its cover 
 rail), a river of days (one stream per thing), a star atlas (each thing a star, themes as
 constellations) and a night line map (each theme a line from Monday to today).
 
-## 7. Second pass of the instrument bench, 2026-12-23, being drawn
+## 7. Second pass of the instrument bench, 2026-12-23, stopped
 
 Six versions: the bench for whatever is alive, with two new instruments (Games as orbits of
 recurring rounds over eight weeks, Events as an instrument for dates behind and ahead), doors for
 every section, and more steampunk. They differ in how far the steampunk goes and in how bench and
 doors are arranged.
 
-While it was being drawn, the owner said that one of the round 6 forms may be the closest yet to
-the front page, and that the project may have to be developed for several more weeks before they
-know what to put there. The front page is parked on that; the work goes on with music.
+While it was being drawn, the owner said that the wall of covers and the star atlas seem best suited
+for the front page, and that the project may have to be developed for several more weeks before
+they know what to put there. The front page is parked on that and the six versions were stopped
+unfinished; the work goes on with music.

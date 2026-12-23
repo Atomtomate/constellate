@@ -18,8 +18,8 @@ What the owner said, paraphrased.
 - On the front page the search and the sections stay clearly in view. Recent activity joins them,
   and not as a change log: it should give an impression of what occupied the owner over the past
   days, across all that is logged, turned into something graphic. Diagrams were their example.
-- The front page is an instrument bench: each section draws its own recent days in its own way
-  (round 6, liked very much).
+- The instrument bench of round 6, where each section draws its own recent days in its own way, is
+  liked very much. (For the front page itself, see "Holding a place".)
 - The look of round 6, warm dark with instruments, is the starting point for the design of the
   whole suite. Its steampunk character can be emphasised more.
 - No fixed set of sections. The seven named first are not the frame: more will come and the focus
@@ -38,9 +38,9 @@ What the owner said, paraphrased.
 
 ## Holding a place
 
-- The front page is parked. The owner named one form of round 6 as the closest so far (which one is
-  being confirmed), and expects that the project has to grow for some weeks before they know what
-  belongs on it. What its picture may draw on waits with it.
+- The front page is parked. The owner named two forms of round 6 as best suited so far, the wall of
+  covers and the star atlas, and expects that the project has to grow for some weeks before they
+  know what belongs on it. What its picture may draw on waits with it.
 - Music: the four forms stay until one is picked.
 
 ## Not clear yet
