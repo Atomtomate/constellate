@@ -422,7 +422,10 @@ requirement on the host Q-E chooses.
 Spotify's Developer Terms (version 10, effective 15 May 2025) were read for the Spotify document's
 §6 (S38, S39; a reading, not legal advice). "Spotify Content" covers the catalogue facts and the
 listening events the poller captures alike, and the events are also "Spotify Personal Data"
-(S38 §II, Appendix A §1). Three clauses shape the model:
+(S38 §II, Appendix A §1). *Spotify replaced these terms in December 2026, and the storage clause
+is stricter now; Spotify §6 has what each clause says today. This section still argues from the
+version of May 2025, and what the change means for the model is open.* Three clauses shape the
+model:
 
 - "Do not store Spotify Content indefinitely", and use "reasonable efforts to ensure that any
   data you display to users is the most up to date data available [...] and to delete older
@@ -681,8 +684,8 @@ re-cut.
 
 **Open:**
 
-- **Spotify's terms**: the readings §4 leaves open, which Spotify has published nothing on. The
-  owner accepts that risk for the poller alone.
+- **Spotify's terms**: the readings §4 leaves open, and what the terms of December 2026 change
+  about them (Spotify §6). The owner accepts that risk for the poller alone.
 - **The matching windows**: inferences from the data-source documents, to be tuned on the
   owner's first weeks of data (§2).
 - **Theme, constellation and list**: one table or three (§5).
