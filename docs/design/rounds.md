@@ -76,7 +76,7 @@ forms for topics they may suit: a wall of covers (each thing hangs as its cover 
 rail), a river of days (one stream per thing), a star atlas (each thing a star, themes as
 constellations) and a night line map (each theme a line from Monday to today).
 
-## 7. Second pass of the instrument bench, 2026-12-23, stopped
+## 7. Second pass of the instrument bench, 2026-12-23, being drawn
 
 Six versions: the bench for whatever is alive, with two new instruments (Games as orbits of
 recurring rounds over eight weeks, Events as an instrument for dates behind and ahead), doors for
@@ -85,5 +85,6 @@ doors are arranged.
 
 While it was being drawn, the owner said that the wall of covers and the star atlas seem best suited
 for the front page, and that the project may have to be developed for several more weeks before
-they know what to put there. The front page is parked on that and the six versions were stopped
-unfinished; the work goes on with music.
+they know what to put there. The front page is parked on that. The session stopped the six
+versions; the owner asked to keep them in the running for single topics and to stay open, so they
+were started again.

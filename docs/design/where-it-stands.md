@@ -27,6 +27,8 @@ What the owner said, paraphrased.
 - The other forms of round 6, the orbits and the map, stay available for topics they suit, such as
   topics with recurring sessions.
 - The doors of round 6 may be the way to list any number of topics on the start page.
+- Nothing good is dropped yet. The forms are kept in the running, also for single topics, and
+  developed side by side for a while; a selector between them is possible if no choice emerges.
 - No general framework is imposed now, so that no type is held back in its depth. There may well
   be room for shared code and data.
 - A section goes very deep, and a sub-topic can hold a huge amount of custom content. The measure
