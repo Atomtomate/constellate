@@ -1,7 +1,7 @@
 """Import a Google Takeout watch history: ``python -m constellate.importers.youtube_takeout``.
 
 Takes the Takeout zip, the folder it was unpacked to, or the history file itself, and stores the
-history through ``services.ingest.ingest``. It reads an English account's history.
+history through ``services.ingest.ingest``. It reads an English or a German account's history.
 """
 
 import argparse
@@ -15,7 +15,7 @@ from constellate.logging_config import configure_logging
 from constellate.services.ingest import RunSummary, ingest, record_reoffer, record_unreadable
 from constellate.sources.youtube_takeout import YoutubeTakeoutFile
 
-DEFAULT_MEMBER = "watch-history.json"
+DEFAULT_MEMBERS = ("watch-history.json", "Wiedergabeverlauf.json")
 
 
 def _store(data: bytes, sha256: str) -> RunSummary:
@@ -42,12 +42,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("path", type=Path, help="the Takeout's zip, its folder, or the .json file")
     parser.add_argument(
         "--member",
-        default=DEFAULT_MEMBER,
-        help="the history file's name in a zip or folder, which Takeout translates with the "
-        f"account's language (default {DEFAULT_MEMBER}); request the Takeout as JSON, not HTML",
+        help="the history file's name in a zip or folder, if it is none of "
+        f"{', '.join(DEFAULT_MEMBERS)}. A Takeout holding only an .html of that name has to be "
+        "requested again with the history as JSON",
     )
     args = parser.parse_args(argv)
-    return import_files(args.path, (args.member,), _store, _reoffered, _unreadable)
+    members = (args.member,) if args.member else DEFAULT_MEMBERS
+    return import_files(args.path, members, _store, _reoffered, _unreadable)
 
 
 if __name__ == "__main__":
