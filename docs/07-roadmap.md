@@ -87,8 +87,8 @@ in use.
 owner already follows (the owner, 2026-12-23). The same day they decided that the collection is
 stored on its own, apart from the log, and that the website stays a project of its own. How the data
 inside is structured is still open (Q-I in [08](08-open-questions.md)) and comes before the first
-table: the goal is extremely structured and well maintained data, with a set of metadata tailored
-to each type of media.
+table: what matters most is data that is kept in fields and kept up, and each type of media has
+fields of its own.
 
 - Add an artist or a channel: shared from the phone, or picked from a list made from the history
   files. Whether the services hand out a list of whom the owner follows is looked up before the

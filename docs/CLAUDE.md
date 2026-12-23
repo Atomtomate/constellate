@@ -12,7 +12,9 @@ That only stays true if the record is maintained. Read the root `CLAUDE.md` firs
 | `investigations/` | External constraints, researched then **parked** | Reality is discovered |
 | `ideas/` | Things we might want: one file per idea, captured fast and developed later or never; [`ideas/CLAUDE.md`](ideas/CLAUDE.md) says how | Someone has a thought |
 | `where-things-stand.md` | What is true now and is no change: what waits, what is known and left. One page, overwritten; a line that no longer holds is deleted | Something of that kind changes |
-| `handoffs/`, `friction/`, `reviews/`, `digests/` | Closed on 2026-12-23, kept to be read | Never |
+| `digests/` | One file per `manager` run: the record since the last one, compressed and judged | The `manager` runs, every few sessions and before a retro |
+| `reviews/` | The plans that more than one session builds from. The review reports in it are old | Such a plan is settled |
+| `handoffs/`, `friction/` | Closed on 2026-12-23, kept to be read | Never |
 
 What a change did is in its pull request, which the root `CLAUDE.md` describes, and in `git log`.
 

@@ -1,5 +1,7 @@
-# Closed
+# Plans, and old review reports
 
-Nothing is added here since 2026-12-23: the pull request is the only text of a change, and
-[`where-things-stand.md`](../where-things-stand.md) holds what is not a change. The files stay to be
-read, and what they call open may long be done.
+Since 2026-12-23 only a plan is added here, and only one that more than one session builds from,
+because each of them has to read it: `<branch>/<agent>.md`, the branch without a leading `claude/`.
+
+What a review found is in the text of its pull request. The reports here are from before that. They
+stay to be read, and what they call open may long be done.

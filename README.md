@@ -54,7 +54,8 @@ A shared fleet of Claude Code agents, mounted at `.claude/agents/` and told abou
 project by `.claude/agents.local.md`
 ([ADR-0001](docs/adr/0001-adopt-the-shared-agent-fleet.md)). Every PR gets one review pass, by
 `pr-review`, and its text is the only one a change has. What is no change stands in
-[`docs/where-things-stand.md`](docs/where-things-stand.md). The rules are in [`CLAUDE.md`](CLAUDE.md).
+[`docs/where-things-stand.md`](docs/where-things-stand.md). The rules are in
+[`CLAUDE.md`](CLAUDE.md).
 
 After cloning, and in every new worktree, `python infra/ready.py` switches the git hooks on, fetches
 the agent fleet and installs what the checks need.

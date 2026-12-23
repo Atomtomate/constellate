@@ -72,17 +72,21 @@ decisions, a record that a cold agent can read, and the checks that keep both ho
   manager and the retro work from the first commit. *Revised 2026-09-23: ADR-0002 settled the
   stack and filled the map in `.claude/agents.local.md`, so the implementation agents can now
   be briefed against it.*
-- **One text per change, and most of the copied scripts are gone.** *Revised 2026-12-23, on the
-  owner's yes to it.* A change left a pull request, a review report and a handoff, and the scripts
-  checked that they agree. The owner's reviewer had counted that day, in
-  the sessions' transcripts on the PC and so not to be repeated from here, what they found since
-  September: two broken links, one wrong status, a few ADR numbers
-  that do not exist and two pull requests without a report. Now the pull
-  request is the only text, `docs/where-things-stand.md` holds what is no change, and six small
-  scripts remain (`scripts/README.md`). `review_briefs.py` now stops when the fleet's pointer
-  trails, which `open_work.py` reported, and the pointer still moves with the next pull request, before its review. The one review per pull request stays, and the build refuses
-  a ready one that does not say what was reviewed. The fleet's definitions still name handoffs,
-  friction notes and digests; the overlay says what takes their place here. This was safe because
+- **One text per change, and most of the copied scripts are gone.** *Revised 2026-12-23.* A change
+  left a pull request, a review report and a handoff, and 22 scripts compared them. The reviewer
+  counted in the sessions' transcripts, which lie on the PC, what those had found since September:
+  two broken links, one wrong status, a few ADR numbers that do not exist and two pull requests
+  without a report. The owner decided on one text instead of three. It is the pull request's;
+  `docs/where-things-stand.md` holds what is no change, and six small scripts remain
+  (`scripts/README.md`). Three routines would go with the scripts that ran them, and wait for the
+  owner's answer: the hook that kept a session from ending its turn before its change was reviewed,
+  the nightly removal of old worktrees on the PC, and the comparison of the two boards with the
+  issues. The coordinator kept as files what is no change's own text, the `manager`'s digests and a
+  plan that several sessions build from, and let friction notes become a section of the pull
+  request. The one review per pull request stays, and the build refuses a ready one that does not
+  say what was reviewed. The fleet's pointer moves with any pull request, also after its review,
+  since a definition is reviewed in the fleet (issue #30). The fleet's definitions still name
+  handoffs and friction notes; the overlay says what takes their place here. This was safe because
   nothing in the product reads the scripts, the old texts stay, and git holds what was removed. What
   this ADR says elsewhere of those scripts and of the forked `scripts/` is history.
 - **`scripts/` is a fork and will drift from its source.** Whether the generic half moves

@@ -1,37 +1,44 @@
 # Where things stand
 
-*2026-12-23. One page, overwritten: what is true now and is no change of its own. What was done is in
-the pull requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided in
+*One page, overwritten: what is true now and is no change of its own. What was done is in the pull
+requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided in
 [08](08-open-questions.md). A line that no longer holds is deleted, not marked.*
 
 ## Now
 
-- **The collection's form** is worked out by the owner in a session of its own. No screen and no table
-  of the collection is built before it is settled.
-- **How the collection is stored** is proposed in #74, which is being reworked.
-- **The log rests.** What is built stays, no real file is imported into it. Whether it goes for good is
-  asked once the collection's first version is in use.
-- **Recording is closed**: #59, #62 and #64 were not merged. Their branches stay. The issues #11 to #14
-  and #45 belong to it, and nobody works on them.
-
-- **The `manager`'s last digest** is of 2026-12-23 and read `main` up to `7bbf8d6`.
+- **The collection** ([07](07-roadmap.md), M2) waits for two things. The owner works out its form in
+  a session of its own, and no screen is built before that. How its data is structured is Q-I in
+  [08](08-open-questions.md), and no table is built before that; #74 proposes it and is being
+  reworked.
+- **The log rests** ([07](07-roadmap.md), M1): no real file is imported into it.
+- **Recording is closed**: #59, #62 and #64 were not merged, and their branches stay. The issues #11
+  to #14 and #45 belong to it, and nobody works on them.
 
 ## To do, not urgent
 
 - ADR-0003 needs a dated revision for #60, which nobody has written: an offline play starts at the
   device's stamp, and a record whose identifier changed is known by its start and length.
 - `api/src/constellate/main.py` sets `root_path`, which FastAPI calls deprecated.
-- The collection's routes take more than the 4 KiB a request may have today (`MAX_BODY_BYTES`).
-- The first version of the collection needs an export and a backup: today's export writes plays only.
-- When Spotify's file arrives, around 2027-01-22, it is checked in a database that is thrown away (#15).
-- If the owner's PC has the nightly task `constellate-worktree-sweep`, it is deleted there: the script it
-  runs is gone (`schtasks /delete /tn constellate-worktree-sweep`).
-- `scripts/hook_stop.py` does nothing and goes once no session from before 2026-12-24 is running.
+- The collection's routes will take more than the 4 KiB a request may have today (`MAX_BODY_BYTES`).
+- The first version of the collection needs an export and a backup: today's export writes plays
+  only.
+- When Spotify's file arrives, around 2027-01-22, it is checked in a database that is thrown away
+  (#15). What to look at is in `docs/handoffs/2026-12-23-m1-export-hardening.md`, "The first real
+  import", and `docs/handoffs/2026-12-16-m1-lane-4a.md`, "What the real export must confirm".
+- If the owner's PC has the nightly task `constellate-worktree-sweep`, it is deleted there, since
+  the script it runs is gone: `schtasks /delete /tn constellate-worktree-sweep`.
+- A push from the owner's PC is timed once, for #36.
+- `scripts/hook_stop.py` does nothing, and goes once no session is left that started before that.
 
 ## Known and left
 
 - A zip cut short by a broken download is read as JSON, and its failed run names no file.
-- What YouTube answers for a removed video is not known. As an error it would stop the lengths command
-  at that call every day (`docs/01-data-sources-youtube.md` §4).
+- When writing down a failed run fails as well, `services/enrich.py` does not name the first
+  failure.
+- What YouTube answers for a removed video is not known. As an error it would stop the lengths
+  command at that call every day (`docs/01-data-sources-youtube.md` §4). One call that asks for a
+  removed video beside a live one would settle it.
 - One play in about 60,000 can be missed where two files of one Spotify export meet
-  (`docs/02-domain-model.md` §2).
+  (`docs/handoffs/2026-12-23-m1-export-hardening.md`).
+- The retro of 2026-11-04 took effect in this repository only: its half in the fleet,
+  `Atomtomate/agents#26`, was closed unmerged.
