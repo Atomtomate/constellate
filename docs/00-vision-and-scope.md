@@ -42,7 +42,7 @@ One collection, and what helps to fill it:
    - **"Who were those creators again?"** — the group of channels, artists or sites that
      were thematically linked, found by the theme or the time rather than by a name.
 
-2. **The history files.** What Spotify and YouTube say the owner played, imported from the files
+2. **The history files.** What Spotify and YouTube say the owner played, read from the files
    they hand out on request, so that a favourite of years ago can be found and picked instead of
    remembered. Nothing in them is part of the collection until the owner picks it. Later, patterns
    in them.
@@ -52,17 +52,17 @@ Reachable from a website and from whatever "a system of apps" turns out to mean 
 
 ## What "v1" means
 
-**The entries of the collection and their themes**: a private website where the owner adds an artist
-or a channel they chose, from the phone's Share button, writes down what they want to remember about
-it, and finds it again. Videos, songs and websites follow. The links between entries are M4's. What
-they want to write down is being asked; [07](07-roadmap.md)'s M2 follows the answer.
+**The entries of the collection and their themes**: a private website where the owner adds an
+artist or a channel they chose, from the phone's Share button, writes down what they want to
+remember about it, and finds it again. Videos, songs and websites follow. The links between
+entries are M4's. What can be written down about an entry is in [07](07-roadmap.md)'s M2.
 
 ## In scope for the first release
 
 - One user: the owner. No accounts beyond that.
 - Adding, describing, finding and changing an entry of the collection.
-- Picking entries from the imported history files of Spotify and YouTube. How each file works is in
-  [`01-data-sources-spotify.md`](01-data-sources-spotify.md) and
+- Picking entries from a list made from the history files of Spotify and YouTube. How each file
+  works is in [`01-data-sources-spotify.md`](01-data-sources-spotify.md) and
   [`01-data-sources-youtube.md`](01-data-sources-youtube.md).
 - Everything exported, in a plain format, at any time.
 
@@ -96,5 +96,5 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 - Something the owner comes across is in the collection within thirty seconds, from the phone, with
   what they want to say about it.
 - "Who were those creators again?" is answered by the site for a theme, in one screen.
-- An old favourite can be found in the imported history and picked, without remembering its name.
+- An old favourite can be found in the history files' list and picked, without remembering its name.
 - Everything can be exported, in a plain format, at any time.
