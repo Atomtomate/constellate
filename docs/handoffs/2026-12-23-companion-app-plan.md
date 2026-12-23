@@ -1,6 +1,6 @@
 # The companion app was planned, turned down and parked in one day
 **Summary:** `docs/ideas/companion-app.md` keeps the plan, why the owner turned it down, and what a review found wrong with it.
-**State:** Open — the scope, the roadmap and the open questions still put the log first.
+**State:** Folded 2026-12-23 — into `docs/ideas/companion-app.md` and `2026-12-23-collection-first.md`.
 
 ## What was done
 

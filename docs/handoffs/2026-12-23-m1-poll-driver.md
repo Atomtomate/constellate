@@ -1,6 +1,6 @@
 # M1: the poll driver, the command every polled source runs through
 **Summary:** `python -m constellate.poll [source ...]` runs the polled sources named, or all of them; one failure never stops the next, leaves a failed run and shows no secret. No source is registered yet.
-**State:** Open — the PR waits for the coordinator's merge. The Last.fm adapter is this lane's next PR, and issue #14 stays open for the scheduled tasks.
+**State:** Folded 2026-12-23 — live sources are set aside (`docs/08`, Q-D); #12 and #14 keep what was open.
 
 ## What was done
 

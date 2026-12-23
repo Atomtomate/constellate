@@ -1,14 +1,18 @@
 # 02 — Domain model
 
-> **The model M1 builds on.** This is Q-C's answer, which [08](08-open-questions.md) records.
-> It was written on three documents then on open pull requests, all merged since —
+> **The model M1 builds on.** This is Q-C's answer, which [08](08-open-questions.md) records. It
+> was written on three documents then on open pull requests, all merged since —
 > `01-data-sources-spotify.md`, `01-data-sources-youtube.md` and the stack ADR
-> (`0002-the-stack.md`) — and cites their findings by document, section and source number, so
-> a claim can be traced to the page that made it. The owner's decisions of 2026-09-23 in it are
-> the ingestion seam, as [ADR-0003](adr/0003-the-ingestion-seam.md), no merging of items
-> across services, and Spotify's paths (§4). Those of 2026-10-19 and 2026-11-03 are the event
-> with no item (§1), the key type, the owner column and the import choices (§8). What stays open
-> is the rest of §8.
+> (`0002-the-stack.md`) — and cites their findings by document, section and source number, so a
+> claim can be traced to the page that made it. The owner's decisions of 2026-09-23 in it are the
+> ingestion seam, as [ADR-0003](adr/0003-the-ingestion-seam.md), no merging of items across
+> services, and Spotify's paths (§4). Those of 2026-10-19 and 2026-11-03 are the event with no item
+> (§1), the key type, the owner column and the import choices (§8). What stays open is the rest of
+> §8.
+>
+> **Since 2026-12-23 only the two history files feed it** ([08](08-open-questions.md), Q-D). What it
+> says of live sources — Last.fm, the poller, the daily capture — describes nothing that is planned.
+> §5 is what comes next.
 
 *Last updated: 2026-12-23*
 
@@ -515,8 +519,8 @@ nullable references and a check that exactly one is set. That keeps the database
 integrity, which a generic "target type and id" pair would give up.
 
 **Favourite.** A row per favourited item or creator, with the date it was marked. It is a row, not
-a column on the item, so the log's table never learns about the atlas. The vision's "a favourite
-is a flag on an item the log already knows" still holds: the row exists or it does not.
+a column on the item, so the log's table never learns about the atlas. A favourite the log
+already knows points at its item; one nobody played needs an item without events (§6), and Q-H.
 
 **Rating.** One current value per item, dated. Whether past ratings are kept is M2's question.
 

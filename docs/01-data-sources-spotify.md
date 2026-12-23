@@ -9,6 +9,10 @@
 
 *Last updated: 2026-12-23*
 
+> **Since 2026-12-23 only what this says of the extended history and the account data is in use.**
+> The owner wants nothing recorded, so its steps for live capture are not to be followed (Q-D in
+> [08](08-open-questions.md)).
+
 **Request the extended streaming history today.** Spotify's privacy page quotes up to 30 days
 to prepare it (S3, reported); people have received it in four hours and in more than a month
 (S4, S6). Nothing else in this document can backfill years of listening, and it can run while
