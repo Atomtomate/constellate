@@ -4,8 +4,9 @@
     python infra/ready.py api      # only the parts named
 
 A part that already is what the repository asks for is left alone, so running it again after a
-pull costs a second and installs only what changed. The two installs run side by side. It writes
-in this checkout only. A part that fails does not stop the others; the command then ends 1.
+pull costs seconds and installs only what changed. The two installs run side by side. It changes
+nothing outside this repository. A part that fails does not stop the others; the command then
+ends 1.
 
 Stdlib only, on whatever `python` a machine has: the API needs a version of its own, which
 `_interpreter` looks up rather than assuming this one is it.
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,9 +28,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: The Python the API's environment is made with; `api/pyproject.toml` asks for it.
-PYTHON = "3.13"
-
 #: Written into an installed folder: the digest of the file it was installed from.
 STAMP = ".constellate-ready"
 
@@ -37,8 +36,8 @@ class PartFailedError(Exception):
     """A part could not be made ready; the message is the end of what its command said."""
 
 
-def _run(args: list[str], cwd: Path) -> None:
-    """Run one command quietly, and raise with the end of its output when it fails."""
+def _run(args: list[str], cwd: Path) -> str:
+    """Run one command and return what it said; raise with the end of that when it fails."""
     try:
         done = subprocess.run(
             args,
@@ -56,6 +55,7 @@ def _run(args: list[str], cwd: Path) -> None:
     if done.returncode:
         said = done.stdout.strip().splitlines()[-15:]
         raise PartFailedError("\n".join(said) or f"{args[0]} ended {done.returncode}")
+    return done.stdout
 
 
 def _digest(source: Path) -> str:
@@ -69,36 +69,35 @@ def _current(folder: Path, source: Path) -> bool:
     return stamp.is_file() and stamp.read_text(encoding="ascii") == _digest(source)
 
 
-def _interpreter() -> list[str]:
-    """The command that starts the API's Python version on this machine."""
-    if os.name == "nt":
-        return ["py", f"-{PYTHON}"]
-    return [f"python{PYTHON}"]
+def _interpreter(source: Path) -> list[str]:
+    """The command that starts the Python version `api/pyproject.toml` asks for."""
+    asked = re.search(r'requires-python = ">=([\d.]+)"', source.read_text(encoding="utf-8"))
+    return ["py", f"-{asked[1]}"] if os.name == "nt" else [f"python{asked[1]}"]
 
 
 def hooks(root: Path) -> str:
-    """Switch the repository's git hooks on, unless git already points at them.
+    """Switch the repository's git hooks on, whatever git was told about hooks before.
 
-    The desktop app writes the main checkout's absolute path into the worktrees it makes; that
-    serves as well as the relative form, so it stays.
+    At the worktree's own level, because that one wins: `git worktree add` copies a path of the
+    main checkout's into it.
     """
-    asked = subprocess.run(
-        ["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True
-    ).stdout.strip()
-    if (root / asked).name == ".githooks" and (root / asked).is_dir():
-        return "already on"
-    _run(["git", "config", "core.hooksPath", ".githooks"], root)
-    return "switched on"
+    _run(["git", "config", "--worktree", "core.hooksPath", ".githooks"], root)
+    return "on"
 
 
 def fleet(root: Path) -> str:
-    """Fetch the agent fleet when its folder is empty.
+    """Bring the agent fleet to the commit this checkout records.
 
-    One that has content is left as it is: moving it is `.githooks/post-checkout`'s.
+    `.githooks/post-checkout` does it, as in every new worktree; a pull does not start that hook.
+    It never fails, so git is asked again afterwards.
     """
-    if (root / ".claude" / "agents" / "CLAUDE.md").is_file():
+    ask = ["git", "submodule", "status", ".claude/agents"]  # ` ` there, `-` empty, `+` elsewhere
+    if _run(ask, root).startswith(" "):
         return "already there"
-    _run(["git", "submodule", "update", "--init", ".claude/agents"], root)
+    said = _run(["git", "-c", "core.hooksPath=.githooks", "hook", "run", "post-checkout"], root)
+    state = _run(ask, root)
+    if not state.startswith(" "):
+        raise PartFailedError(said.strip() or state.strip())
     return "fetched"
 
 
@@ -106,10 +105,11 @@ def api(root: Path) -> str:
     """Make `api/.venv` and install the package with its development tools into it."""
     source, venv = root / "api" / "pyproject.toml", root / "api" / ".venv"
     python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    if python.is_file() and _current(venv, source):
+    if _current(venv, source):
         return "already installed"
-    if not python.is_file():
-        _run([*_interpreter(), "-m", "venv", str(venv)], root)
+    # pip comes last: an environment without it was cut short, and is made again.
+    if not python.with_stem("pip").is_file():
+        _run([*_interpreter(source), "-m", "venv", str(venv)], root)
     pip = [str(python), "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
     _run([*pip, "-e", ".[dev]"], root / "api")
     (venv / STAMP).write_text(_digest(source), encoding="ascii")

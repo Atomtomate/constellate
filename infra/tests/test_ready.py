@@ -8,7 +8,6 @@ installed here: the commands are recorded instead. The real run is the last step
 import contextlib
 import io
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,7 +28,8 @@ class InstallTest(unittest.TestCase):
         self.root = Path(scratch.name)
         (self.root / "api").mkdir()
         (self.root / "web").mkdir()
-        (self.root / "api" / "pyproject.toml").write_text("one", encoding="ascii")
+        self.asks = self.root / "api" / "pyproject.toml"
+        self.asks.write_text('requires-python = ">=3.13"', encoding="ascii")
         (self.root / "web" / "package-lock.json").write_text("one", encoding="ascii")
         self.ran = []
         patch = mock.patch.object(ready, "_run", self.record)
@@ -41,23 +41,32 @@ class InstallTest(unittest.TestCase):
         self.ran.append(" ".join(args))
         if "venv" in args:
             tools = Path(args[-1]) / ("Scripts" if os.name == "nt" else "bin")
-            tools.mkdir(parents=True)
-            (tools / ("python.exe" if os.name == "nt" else "python")).touch()
+            tools.mkdir(parents=True, exist_ok=True)
+            (tools / ("pip.exe" if os.name == "nt" else "pip")).touch()
         if "ci" in args:
             (self.root / "web" / "node_modules").mkdir(exist_ok=True)
 
     def test_the_api_environment_is_made_once(self):
         self.assertEqual(ready.api(self.root), "installed")
+        self.assertIn("3.13 -m venv", self.ran[0].replace("py -", "python"))
         self.assertEqual(len(self.ran), 2)  # the environment, then the install into it
         self.assertEqual(ready.api(self.root), "already installed")
         self.assertEqual(len(self.ran), 2)
 
     def test_a_changed_list_installs_again_into_the_same_environment(self):
         ready.api(self.root)
-        (self.root / "api" / "pyproject.toml").write_text("two", encoding="ascii")
+        self.asks.write_text('requires-python = ">=3.13" # more', encoding="ascii")
         self.assertEqual(ready.api(self.root), "installed")
         self.assertEqual(sum("venv" in line.split() for line in self.ran), 1)
         self.assertEqual(sum("install" in line.split() for line in self.ran), 2)
+
+    def test_an_environment_cut_short_is_made_again(self):
+        # `venv` writes its `python` first and pip last.
+        tools = self.root / "api" / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        tools.mkdir(parents=True)
+        (tools / ("python.exe" if os.name == "nt" else "python")).touch()
+        self.assertEqual(ready.api(self.root), "installed")
+        self.assertEqual(len(self.ran), 2)
 
     def test_the_web_packages_follow_their_lock_file(self):
         self.assertEqual(ready.web(self.root), "installed")
@@ -72,41 +81,30 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(ready.web(self.root), "installed")
 
 
-class HooksTest(unittest.TestCase):
-    """The hooks are switched on in a clone without them, and left alone where they are on."""
+class GitTest(unittest.TestCase):
+    """The parts that git does."""
 
-    def setUp(self):
-        scratch = tempfile.TemporaryDirectory()
-        self.addCleanup(scratch.cleanup)
-        self.root = Path(scratch.name)
-        # Only this repository's own config counts, not the machine's or a calling hook's.
+    def test_the_hooks_are_on_over_what_the_worktree_was_told_before(self):
+        # Only the scratch repository's own config counts, not the machine's or a calling hook's.
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-        patch = mock.patch.dict(os.environ, env, clear=True)
-        patch.start()
-        self.addCleanup(patch.stop)
-        self.git("init", "--quiet")
-        (self.root / ".githooks").mkdir()
+        with tempfile.TemporaryDirectory() as root, mock.patch.dict(os.environ, env, clear=True):
+            ready._run(["git", "init", "--quiet"], root)
+            ready._run(["git", "config", "extensions.worktreeConfig", "true"], root)
+            ready._run(["git", "config", "--worktree", "core.hooksPath", "gone/.githooks"], root)
+            ready.hooks(root)
+            self.assertEqual(ready._run(["git", "config", "core.hooksPath"], root), ".githooks\n")
 
-    def git(self, *args):
-        """Run git in the scratch repository and return what it printed."""
-        return subprocess.run(
-            ["git", *args], cwd=self.root, capture_output=True, text=True, check=True
-        ).stdout.strip()
-
-    def test_a_new_clone_gets_them(self):
-        self.assertEqual(ready.hooks(self.root), "switched on")
-        self.assertEqual(self.git("config", "core.hooksPath"), ".githooks")
-
-    def test_an_absolute_path_that_exists_stays(self):
-        self.git("config", "core.hooksPath", str(self.root / ".githooks"))
-        self.assertEqual(ready.hooks(self.root), "already on")
-
-    def test_a_path_to_anything_else_is_replaced(self):
-        (self.root / "elsewhere").mkdir()
-        for path in (self.root / "gone" / ".githooks", self.root / "elsewhere"):
-            self.git("config", "core.hooksPath", str(path))
-            self.assertEqual(ready.hooks(self.root), "switched on")
+    def test_only_the_recorded_commit_makes_the_fleet_ready(self):
+        # The hook ends 0 whatever happened; what it said is the reason git's answer lacks.
+        there, empty, elsewhere = " 98919f8 agents", "-98919f8 agents", "+3970c09 agents"
+        with mock.patch.object(ready, "_run", side_effect=[there]):
+            self.assertEqual(ready.fleet(ready.ROOT), "already there")
+        with mock.patch.object(ready, "_run", side_effect=[elsewhere, "", there]):
+            self.assertEqual(ready.fleet(ready.ROOT), "fetched")
+        with mock.patch.object(ready, "_run", side_effect=[empty, "unreachable", empty]):
+            with self.assertRaisesRegex(ready.PartFailedError, "unreachable"):
+                ready.fleet(ready.ROOT)
 
 
 class CommandTest(unittest.TestCase):
@@ -138,12 +136,6 @@ class CommandTest(unittest.TestCase):
     def test_a_missing_tool_is_named(self):
         with self.assertRaisesRegex(ready.PartFailedError, "no-such-tool is not installed"):
             ready._run(["no-such-tool"], ready.ROOT)
-
-
-class VersionTest(unittest.TestCase):
-    def test_the_python_version_is_the_one_the_api_asks_for(self):
-        asked = (ready.ROOT / "api" / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn(f'requires-python = ">={ready.PYTHON}"', asked)
 
 
 if __name__ == "__main__":

@@ -23,8 +23,9 @@ python infra/ready.py api      # only the parts named: hooks, fleet, api, web
 ```
 
 Run it in a new worktree or a new clone, on Windows or Linux, with any recent `python`; the API's
-environment is made with Python 3.13, which has to be installed. Run it again after a pull: a part
-that is still what `api/pyproject.toml` or `web/package-lock.json` asks for is left alone.
+environment is made with Python 3.13, which has to be installed. Run it again after a pull: it moves
+the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
+`web/package-lock.json` asks for anew.
 
 ## Creating the database
 

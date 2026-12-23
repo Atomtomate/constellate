@@ -31,7 +31,7 @@ Needs Docker, Python 3.13 and Node 24. Written for Windows; elsewhere the venv's
 
 ```
 docker compose up -d --wait
-python infra/ready.py
+python infra/ready.py api web
 cd api
 .venv/Scripts/alembic upgrade head
 .venv/Scripts/python -c "import uuid; print(uuid.uuid4())"
