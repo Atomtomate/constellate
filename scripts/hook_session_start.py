@@ -26,14 +26,14 @@ ROOT = Path(__file__).resolve().parent.parent
 #: What a session on a cloud machine must do differently; how one is set up is `infra/README.md`'s.
 CLOUD = f"""\
 This is a cloud session. What differs from one on the owner's PC:
-- Push after every commit: an idle machine can be taken away, and what was not pushed with it.
-- `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/{gh_json.REPO}/...` works. Open the
-  draft with `gh api repos/{gh_json.REPO}/pulls -F draft=true -f base=main -f head=BRANCH
-  -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
+- Push after every commit: an idle machine can be taken away, with everything that was not pushed.
+- `gh pr`, `gh issue` and `gh project` are refused; `gh api repos/{gh_json.REPO}/...` works.
+  Open the draft with `gh api repos/{gh_json.REPO}/pulls -F draft=true -f base=main
+  -f head=BRANCH -f title=TITLE -F body=@FILE`, and give `review_briefs.py` its `--base`.
 - Marking ready, merging, the boards and every closing check that asks GitHub are the
   coordinator's, on the PC. End with the pull request's number and what is left for them.
-- Postgres, for the API tests' second backend: `docker compose up -d --wait`, after `service docker
-  start` when Docker is down."""
+- Postgres, for the API tests' second backend: `docker compose up -d --wait`, after
+  `service docker start` when Docker is down."""
 
 
 def run(*args: str, timeout: int = 60) -> tuple[int, str]:

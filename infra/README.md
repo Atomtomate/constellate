@@ -3,6 +3,7 @@
 What is here now:
 
 - `ready.py` — makes a checkout ready to work in, below.
+- `cloud-setup.sh` — makes a cloud machine ready for a build session, below.
 - `postgres/init-constellate.sql` — creates the `constellate` database and the role that owns
   it on the Postgres that `compose.yaml` at the repository root describes. That file says how
   one server on port 5432 is shared with the sibling project; this one says how the database
@@ -26,6 +27,21 @@ Run it in a new worktree or a new clone, on Windows or Linux, with any recent `p
 environment is made with Python 3.13, which has to be installed. Run it again after a pull: it moves
 the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
 `web/package-lock.json` asks for anew.
+
+## Build sessions in the cloud
+
+A build session can run on a cloud machine instead of the PC, and goes on while the PC is off. The
+coordinating sessions, the real data, marking ready, merging and the boards stay on the PC.
+
+**The environment**, which the owner makes once at claude.ai/code: network access `Limited`, no
+variables, and `cloud-setup.sh` as the setup script. The Claude GitHub App is installed on this
+repository and on the fleet's. No key and no data goes in. The script runs on a new machine, and
+what it installed is kept for the sessions after it; when the script changes, the owner puts the new
+one in. What it said is in `/var/log/constellate-setup.log` on the machine.
+
+**In every session**, `scripts/hook_session_start.py` runs `ready.py` and says what differs from the
+PC. The fleet comes from the address beside this repository's own (`.gitmodules`), because a cloud
+machine has no SSH key.
 
 ## Creating the database
 

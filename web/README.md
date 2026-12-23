@@ -12,10 +12,10 @@ zoom on focus. Check at 390x844, 360x740 and 1280x800.
 
 ## Running it
 
-Node ^22.18 or >=24.2 is required.
+Node ^22.18 or >=24.2 is required. `python infra/ready.py`, from the repository root, installs the
+packages.
 
 ```bash
-npm install
 npm run dev          # http://localhost:5173, proxying /api to the API
 ```
 
