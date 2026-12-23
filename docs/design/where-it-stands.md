@@ -9,7 +9,10 @@ What the owner said, paraphrased.
 - Only they use it. It is a deep knowledge base of their interests, not an app.
 - They choose what goes in, and nothing they do is recorded.
 - Everything is private until they hand a chosen part to somebody.
-- Each section gets a design of its own, as deep as the music one.
+- Structured, well-kept data comes first. Free text can be a side part of an entry and is never the
+  default mode. (Said at the owner's desk on 2026-12-23; the coordinator holds the wording.)
+- Each section gets a design of its own, as deep as the music one, with its own details, its own
+  ways of showing things and its own companion programs.
 - The front page is looked at first, then music is finished, then YouTube.
 - The front page keeps search and the sections prominent. With them it shows the last few days of
   interest as a picture, drawn from everything logged: abstracted, with diagrams, and not as a list
