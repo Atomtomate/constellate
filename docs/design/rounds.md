@@ -19,3 +19,9 @@ each other kind is to be imagined completely differently.
 
 A sketch was begun and never put on the page. The owner hardly watches TV series or films, YouTube
 takes that place, and the work was going much too fast.
+
+## 4. The front page, three ways, 2026-12-23
+
+The owner asked why the front page is not looked at before the details of any section. Three rough
+ones were shown, differing in what comes first: finding, the sections, or what was written last. No
+answer yet.

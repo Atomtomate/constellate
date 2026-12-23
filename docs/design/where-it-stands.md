@@ -10,7 +10,7 @@ What the owner said, paraphrased.
 - They choose what goes in, and nothing they do is recorded.
 - Everything is private until they hand a chosen part to somebody.
 - Each section gets a design of its own, as deep as the music one.
-- Music is finished first. YouTube comes after it.
+- The front page is looked at first, then music is finished, then YouTube.
 - No general framework for now. Shared code and data may well come later.
 - Decided earlier, and in [`07`](../07-roadmap.md): artists and channels come first, added with the
   phone's Share button; what an entry asks for can be added to and taken away, and nothing written
