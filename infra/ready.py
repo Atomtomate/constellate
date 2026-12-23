@@ -77,7 +77,7 @@ def _interpreter() -> list[str]:
 
 
 def hooks(root: Path) -> str:
-    """Switch the repository's git hooks on, unless git already points at a folder of hooks.
+    """Switch the repository's git hooks on, unless git already points at them.
 
     The desktop app writes the main checkout's absolute path into the worktrees it makes; that
     serves as well as the relative form, so it stays.
@@ -85,7 +85,7 @@ def hooks(root: Path) -> str:
     asked = subprocess.run(
         ["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True
     ).stdout.strip()
-    if asked and (root / asked).is_dir():
+    if (root / asked).name == ".githooks" and (root / asked).is_dir():
         return "already on"
     _run(["git", "config", "core.hooksPath", ".githooks"], root)
     return "switched on"

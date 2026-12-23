@@ -102,9 +102,11 @@ class HooksTest(unittest.TestCase):
         self.git("config", "core.hooksPath", str(self.root / ".githooks"))
         self.assertEqual(ready.hooks(self.root), "already on")
 
-    def test_a_path_that_is_gone_is_replaced(self):
-        self.git("config", "core.hooksPath", str(self.root / "gone"))
-        self.assertEqual(ready.hooks(self.root), "switched on")
+    def test_a_path_to_anything_else_is_replaced(self):
+        (self.root / "elsewhere").mkdir()
+        for path in (self.root / "gone" / ".githooks", self.root / "elsewhere"):
+            self.git("config", "core.hooksPath", str(path))
+            self.assertEqual(ready.hooks(self.root), "switched on")
 
 
 class CommandTest(unittest.TestCase):
