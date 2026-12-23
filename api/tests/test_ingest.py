@@ -194,6 +194,20 @@ def test_a_record_that_gains_or_loses_its_identifier_is_not_stored_again(
     assert len(all_of(session, Event)) == 1
 
 
+@pytest.mark.parametrize(("first", "later"), [("-UU", "UUU"), ("UUU", "-UU"), ("--", "U-")])
+def test_a_loop_is_stored_once_when_one_of_its_rows_gains_or_loses_its_identifier(
+    session, first, later
+):
+    # One song looped offline: a row marked U has its URI, and each change moves others' places.
+    row = {"U": OFFLINE, "-": {**OFFLINE, "spotify_track_uri": None}}
+    stamps = [1772359200 + 200 * n for n in range(len(first))]
+    for delivery in (first, later, first):
+        rows = [{**row[u], "offline_timestamp": t} for u, t in zip(delivery, stamps, strict=True)]
+        ingest(session, SpotifyExportFile(json.dumps(rows).encode()))
+        starts = sorted(event.started_at for event in all_of(session, Event))
+        assert starts == [datetime.fromtimestamp(stamp, UTC) for stamp in stamps]
+
+
 def test_a_stored_nameless_play_answers_for_one_draft_and_never_while_it_still_comes(session):
     bare = {"item_ref": None, "item_hint": None}
     nameless, shorter = export("-@0", 0, **bare), export("-@0/short", 0, ms=1000, **bare)

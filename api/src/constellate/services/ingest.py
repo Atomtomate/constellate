@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from constellate.config import settings
-from constellate.domain.draft import Batch, CreatorHint, DraftEvent, has_identifier
+from constellate.domain.draft import Batch, CreatorHint, DraftEvent, identifier_in
 from constellate.domain.matching import (
     NAME_REF_NAMESPACE,
     MatchWindows,
@@ -92,7 +92,7 @@ def ingest(
 
     keys = "new duplicate repeated named_later matched refused rejected resourced unmatched_live"
     counts: dict[str, Any] = {**dict.fromkeys(keys.split(), 0), "dropped": {}}
-    given: set[str] = set()
+    given: dict[str, datetime] = {}
     span: list[datetime] = []
     try:
         for batch in adapter.fetch(source.cursor):
@@ -177,11 +177,12 @@ def _store_batch(
     run: IngestRun,
     batch: Batch,
     counts: dict[str, Any],
-    given: set[str],
+    given: dict[str, datetime],
 ) -> None:
     """Store one batch in ADR-0003's order; the caller commits.
 
-    Adds to ``counts``, and to ``given`` the keys the run has been given so far.
+    Adds to ``counts``, and to ``given`` the keys the run has been given so far, each with the
+    start it came with.
     """
     events.lock_service(s, adapter.service)
     counts["rejected"] += batch.rejected
@@ -262,15 +263,13 @@ def _undelivered(
     adapter: SourceAdapter,
     drafts: Sequence[DraftEvent],
     counts: dict[str, Any],
-    given: set[str],
+    given: dict[str, datetime],
 ) -> list[DraftEvent]:
     """Drop the records the log already has, counting each; return the rest.
 
-    By key first: ``repeated`` for one this run was given before, ``duplicate`` for one an
-    earlier run stored. A record that gained or lost its identifier since has another key, so
-    the rest are looked for by their moment (``docs/02`` §2): the same stream, start and
-    duration, and only one of the two with an identifier. Each stored record answers for one
-    draft. One that gained its own is ``named_later``: its event stays without an item.
+    By key: ``repeated`` for one this run was given before, ``duplicate`` for one an earlier run
+    stored. Then by moment, for a record whose key has changed (``docs/02`` §2): ``duplicate``
+    too, or ``named_later`` for one that gained its identifier.
     """
     stored = observations.existing_record_keys(s, [d.record_key for d in drafts])
     fresh: list[DraftEvent] = []
@@ -281,24 +280,28 @@ def _undelivered(
             counts["duplicate"] += 1
         else:
             fresh.append(draft)
-        given.add(draft.record_key)
+        given.setdefault(draft.record_key, draft.started_at)
 
-    others: dict[tuple[object, ...], list[str]] = defaultdict(list)
+    unclaimed: dict[tuple[object, ...], list[str]] = defaultdict(list)
     for o in observations.observations_starting_at(
         s, source_keys=sources_of({stream_of(adapter.key)}), instants=[d.started_at for d in fresh]
     ):
-        if o.record_key not in given:
-            bare = not has_identifier(o.record_key)
-            others[bare, o.started_at, o.duration_ms].append(o.record_key)
+        # In a looped song the key may have come with another play, its place having moved.
+        if given.get(o.record_key) != o.started_at:
+            unclaimed[o.started_at, o.duration_ms].append(o.record_key)
     left: list[DraftEvent] = []
     for draft in fresh:
-        # One with its identifier looks among the bare, and a bare one among those with theirs.
-        identified = has_identifier(draft.record_key)
-        if same := others[identified, draft.started_at, draft.duration_ms]:
-            given.add(same.pop())
-            counts["named_later" if identified else "duplicate"] += 1
-        else:
+        own = identifier_in(draft.record_key)
+        here = unclaimed[draft.started_at, draft.duration_ms]
+        alike = [k for k in here if identifier_in(k) == own]
+        gained = [k for k in here if own and identifier_in(k) is None]
+        lost = [k for k in here if own is None and identifier_in(k)]
+        if not (found := alike or gained or lost):
             left.append(draft)
+            continue
+        here.remove(found[0])
+        given[found[0]] = draft.started_at
+        counts["named_later" if found is gained else "duplicate"] += 1
     return left
 
 

@@ -26,13 +26,15 @@ MAX_RAW_BYTES = 64 * 1024
 MAX_MS = 2**31 - 1
 
 
-def has_identifier(record_key: str) -> bool:
-    """Say whether a key holds the identifier of what was played, and not the ``-`` for none.
+def identifier_in(record_key: str) -> str | None:
+    """The identifier of what was played, as a key holds it; ``None`` for the ``-`` of none.
 
     The one part of a key anything reads: ``<store>:<identifier>@<moment>``, as
     ``docs/02-domain-model.md`` §2 has it for the export and Google's history.
     """
-    return not record_key.partition(":")[2].startswith("-@")
+    rest = record_key.partition(":")[2]
+    identifier = rest.rpartition("@")[0] or rest
+    return None if identifier == "-" else identifier
 
 
 def _contains_nul(value: object) -> bool:

@@ -256,7 +256,7 @@ import)*.
 In one transaction per draft, or per batch of them:
 
 1. **Drop it** if its `record_key` is already stored: the same record, delivered again. So is
-   one that only gained or lost its identifier (below).
+   one whose key changed only because an identifier came or went (below).
 2. **Resolve the item**: find the ref, or create the ref and its item from `item_hint`; the same
    for the creators. A ref with no hint creates nothing.
 3. **Find the event it also sees** (below), or create one, its `service` from the draft's source.
@@ -291,10 +291,18 @@ moved with such a change would store the whole history again.
 A later delivery can give a record its identifier or take it away: Spotify has filled in rows an
 earlier export left blank, and Takeout can drop the link of a video since removed. So step 1 also
 drops a draft when an earlier run stored a record of the same stream, start and duration and
-exactly one of the two keys has an identifier. Each stored record answers for one draft, and for
-none while its own key still arrives. An event stored before its identifier came keeps no item, as
+exactly one of the two keys has an identifier. A key changes too when another row of the same loop
+gains or loses its identifier, because the places move, so a stored record also answers for a row
+with its own identifier, start and duration. Each answers for one draft, and for none while its own
+key still arrives for the same play. An event stored before its identifier came keeps no item, as
 where only the title was missing (§1): giving it one takes a second observation of one stream, or
 a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`.
+
+**Three limits are accepted** *(2026-12-23)*: places are counted in one file, so of two plays that
+share a key in two files the second is not stored; the search by start sees one batch at a time, so
+two plays of one start and duration can be taken for one where a batch ends between them; and two
+songs of one moment become three plays if one gains its identifier in the delivery in which the
+other loses it.
 
 **The same play, seen by two streams**, arrives as two different records with two keys. Step 3
 matches them to one event:
