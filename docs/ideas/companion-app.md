@@ -50,23 +50,25 @@ did not object.
 ## Approach: the core
 
 **The app observes; the server decides.** This is the choice the rest follows from. A capability
-reports what it saw: "at 20:14:30 this song was playing, 1:10 in". The server turns those samples
-into plays, with the rule it already has (`docs/02` §2, and `_step` in PR #59). So how a play is
-counted exists once, in Python, tested, and a mistake in it is fixed on the server without
-reinstalling two apps.
+reports what changed and when: started, paused, jumped, went on, at another speed, each with the
+position, the length and what the player allows at that moment. The server turns those changes into
+plays, with the rule it already has (`docs/02` §2, and `_step` in PR #59, which itself asks Spotify
+nothing). So how a play is counted exists once, in Python, tested, and a mistake in it is fixed
+on the server without reinstalling two apps. What the player allows is sent because it may tell an
+advertisement from the video around it.
 
 The core is what both apps contain, and it knows neither Spotify nor YouTube:
 
 | Part | What it does |
 |---|---|
 | **Pairing** | Connects a device to Constellate once, by a code the website shows. The device gets its own key, which the website can revoke. It never holds the owner's password. |
-| **Capability interface** | The one shape every capability has: start, stop, what it needs from the owner, how it is doing, and the samples it reports. A new one is added without touching the rest. |
+| **Capability interface** | The one shape every capability has: start, stop, what it needs from the owner, how it is doing, and the changes it reports. A new one is added without touching the rest. |
 | **Runner** | Starts the capabilities, restarts one that fails, and never lets one stop another. |
-| **Outbox** | Keeps every sample on the device until the server confirms it. The server being off, or the phone being away, delays the log and loses nothing. Sending twice stores once. |
+| **Outbox** | Keeps every change on the device until the server confirms it. The server being off, or the phone being away, delays the log and loses nothing. Sending twice stores once. |
 | **Status** | One short list of states for everything: working, waiting for the server, needs you, off. Both front ends show the same words. |
 | **Settings and secrets** | Which capabilities are on. Keys and sign-ins go in the system's own protected storage. |
 
-The server gains the other half: devices and their keys, one endpoint that takes samples from any
+The server gains the other half: devices and their keys, one endpoint that takes changes from any
 device, and a list of devices with when each was last heard.
 
 Two rules belong to the core, because every capability needs them:
@@ -91,7 +93,8 @@ Two rules belong to the core, because every capability needs them:
 | | Windows | Android |
 |---|---|---|
 | **Runs as** | An icon by the clock, started with Windows | A background service with a small permanent notification |
-| **Spotify and YouTube** | Reads what Windows says is playing. Windows offers this for other programs' playback [C]; what a browser fills in is to be tried | Reads what Android says is playing: title, creator, length and position, once the owner allows notification access [D]. Whether Spotify and YouTube fill them in is to be tried |
+| **YouTube** | Title, channel, position and length, as the browser reports them to Windows [C]. Measured by others in Edge; Chrome shares the code | The same, once the owner allows notification access [D]. Measured by others; no video address, Shorts not recognisable, ads not marked |
+| **Spotify** | Title and artist. Windows has no place for a track's address [C] | The track's own address as well, by several people's measurements [D] |
 | **Only here** | Hands over the monthly YouTube file from the downloads folder | "Share to Constellate" from any app, for favourites (M2) |
 | **Its screen** | Status, switches, "open Constellate" | The same |
 
@@ -106,7 +109,7 @@ The coordinating session on the owner's PC found this.
 |---|---|---|
 | **Needs** | Nothing from Spotify: no app registration, no sign-in to renew | A registered app, and a sign-in every 180 days |
 | **Sees** | Only what plays on this PC and this phone | Every device of the account, a speaker or a TV included |
-| **Names a song by** | Title and artist, matched to Spotify's file later | Spotify's own identifier |
+| **Names a song by** | Spotify's own identifier on the phone; title and artist on the PC, matched to Spotify's file later | Spotify's own identifier |
 | **Terms** | Neither page mentions it | What a log and its totals do is what they forbid |
 
 Neither app shows the timeline or the totals. That is the website's, and both apps open it.
@@ -114,8 +117,9 @@ Neither app shows the timeline or the totals. That is the website's, and both ap
 **Limits on Android, checked 2026-12-23.** A job that wakes up by itself runs at most every 15
 minutes [E], which is too rare to measure a song, so recording needs the permanent service. The
 usual type for such a service is stopped after 6 hours a day; the type "special use" has no such
-limit [F]. Google is introducing checks on apps installed from outside its store: four countries
-from 30 September 2026, the rest "2027 and beyond", with a free account for up to 50 devices [G].
+limit [F]. The app is installed by cable from the PC: Google blocks an app with notification access
+that comes from a browser or a file manager "in select markets", and an install by cable is exempt
+from its registration of app makers [G].
 
 **How the phone reaches the PC.** Constellate has no public address today, and whether it gets one
 is open (Q-E). The app should not wait for that: the phone sends when it is on the home Wi-Fi, and
@@ -126,13 +130,17 @@ pairing. A public address later makes the log more prompt and changes nothing in
 
 1. **Import Spotify's file** when it comes. The import (#60) does not depend on any of this.
 2. **Agree the core**: this page, then an ADR, because it adds a language and a way in for devices.
-3. **Try the three unknowns**, a throwaway test each: does Kotlin on Windows see what a browser
-   plays; what do Spotify and YouTube fill in on the owner's phone; does the service survive a night
-   on it. A failed test can still change step 2's choice of language.
+3. **See what the phone really gives.** A week with ActivityWatch, a free app that already writes
+   down what other apps play and for how long [I]. Nothing of it enters the log. It cannot show
+   ads, Shorts or casting, so an hour with the phone on the cable follows. On Windows, one
+   throwaway test: does Kotlin see what the browser plays. A failed test can still change step 2's
+   choice of language.
 4. **Build the core** and the server's half, proven with a pretend capability that plays invented
-   songs, on both devices.
-5. **Windows**, with Spotify.
-6. **Android**, with Spotify, then YouTube on both.
+   songs.
+5. **YouTube, on the device the owner watches on most.** YouTube before Spotify, because Spotify's
+   own file brings every song with its exact time, and only the app can see how long a video was
+   watched. One device before two, so that the first is in use while the second is built.
+6. **Spotify on that device, then the other device.**
 
 ## What it changes in work already open
 
@@ -151,7 +159,10 @@ pairing. A public address later makes the log more prompt and changes nothing in
    late after a day out, and complete.
 3. **Does the app read Spotify from the device, or ask Spotify?** Leaning: from the device. What
    plays on a speaker or a TV by itself is then missing until the next file from Spotify.
-4. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
+4. **Where does the owner watch most: phone, PC or TV?** It decides which app is built first.
+   Neither app sees a TV.
+5. **A week with ActivityWatch first?** Leaning: yes.
+6. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
    more is a capability, and does not change the core.
 
 ## Depends on
@@ -179,21 +190,21 @@ Read 2026-12-23. "Verified" means that the page says so, not that it was tried.
 |---|---|---|---|
 | A | [Kotlin, supported platforms](https://kotlinlang.org/docs/multiplatform/supported-platforms.html) | Kotlin Multiplatform and Compose Multiplatform are "Stable" on Android and desktop | verified |
 | B | [Tauri, mobile plugins](https://v2.tauri.app/develop/plugins/develop-mobile/) | Native Android code is added as Kotlin or Java plugins | verified; that the background part must be one is inferred |
-| C | [Windows media sessions](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager) | Gives "access to playback sessions throughout the system"; names a `globalMediaControl` capability | verified; whether an ordinary desktop program gets it is not |
-| D | [Android media sessions](https://developer.android.com/reference/android/media/session/MediaSessionManager) and [metadata](https://developer.android.com/reference/android/media/MediaMetadata) | An app with an enabled notification listener may read them; title, artist, duration and position are defined | verified; no app has to fill them in |
+| C | [Windows media sessions](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager), [Chromium's code](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/system_media_controls/win/system_media_controls_win.cc), [a measurement in Edge](https://github.com/HeiligerHoly/LyricHub/blob/HEAD/docs/en/spike-browser.md) | Gives "access to playback sessions throughout the system"; Chromium sends title, artist, album and position; Edge gives YouTube's channel as the artist | API and code verified, the measurement reported; whether an ordinary desktop program gets the `globalMediaControl` capability is not |
+| D | [Android media sessions](https://developer.android.com/reference/android/media/session/MediaSessionManager); measurements of [Spotify](https://github.com/yassinsolim/soundalike/blob/HEAD/android/README.md) and [YouTube](https://github.com/avi12/sb-companion/blob/HEAD/docs/RESEARCH.md) | An app with an enabled notification listener may read them. Spotify gives `spotify:track:…`; YouTube gives "no MEDIA_ID / MEDIA_URI" | the API verified, both measurements reported; one page of 2020 says otherwise of Spotify |
 | E | [Android periodic work](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work) | "The minimum repeat interval that can be defined is 15 minutes" | verified |
 | F | [Android service limits](https://developer.android.com/develop/background-work/services/fgs/timeout) | 6 hours in 24 for `dataSync` and `mediaProcessing` only | verified |
-| G | [Android developer verification](https://developer.android.com/developer-verification) | The dates and the free account quoted above | verified; whether it binds a personal install is not |
+| G | [Play Protect](https://developers.google.com/android/play-protect/warning-dev-guidance), [developer verification](https://developer.android.com/developer-verification/guides/faq) | "will automatically block the installation"; "Apps installed using ADB won't require verification" | verified; whether Germany is among the markets is not |
 
 | H | [Spotify's developer terms](https://developer.spotify.com/terms) and [policy](https://developer.spotify.com/policy) | "Last Updated: December 8, 2026"; "Effective as of 7 January, 2027". "By using or otherwise accessing the Spotify Platform, you agree". The clauses are quoted above | verified; sections VIII to X and Appendix A of the terms were not read word for word |
+| I | [ActivityWatch's code](https://github.com/ActivityWatch/aw-android/blob/master/mobile/src/main/java/net/activitywatch/android/watcher/MediaWatcher.kt), [its releases](https://github.com/ActivityWatch/aw-android/releases) | Records app, title, artist, album and state since 0.14.0. With two players at once the times can be wrong up to 0.14.3. "All data stays on-device" | verified; Android's own backup is not ruled out |
 
-[`01-data-sources-spotify.md`](../01-data-sources-spotify.md) §6 reads the terms this replaces,
-version 10, and has to be read again against the new ones. That includes its inference that
-Spotify's history file falls outside them: both versions define Spotify's content as what comes
-through its platform, its service "or by Spotify".
+[`01-data-sources-spotify.md`](../01-data-sources-spotify.md) §6 compares the old terms with the
+new, clause by clause, and infers that they bind only somebody who registers an app.
 
 **Not verified:** how the phone's maker treats long-running services; whether YouTube's or
-Spotify's terms reach an app that reads the device's own playback information.
+Spotify's terms reach an app that reads the device's own playback information; ads in the middle of
+a video, and casting. Nothing has been tried on the owner's phone or PC.
 
 ## Where it would sit in the roadmap
 
