@@ -114,18 +114,21 @@ def ingest(
     except Exception as raised:
         session.rollback()
         failure = shown_error(raised)
-    # Outside the except, or the log would print the withheld text as the failure's context.
     if failure:
-        source_repo.finish_run(
-            session,
-            run,
-            finished_at=_now(),
-            outcome=RunOutcome.FAILED,
-            counts=counts,
-            error=str(failure)[:MAX_ERROR_CHARS],
-        )
-        session.commit()
-        raise failure
+        # Outside the except: if this write fails as well, the log names both failures, and not the
+        # withheld text as the context of the second.
+        try:
+            source_repo.finish_run(
+                session,
+                run,
+                finished_at=_now(),
+                outcome=RunOutcome.FAILED,
+                counts=counts,
+                error=str(failure)[:MAX_ERROR_CHARS],
+            )
+            session.commit()
+        finally:
+            raise failure
     return RunSummary(run.id, outcome, counts, False)
 
 

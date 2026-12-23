@@ -20,6 +20,7 @@ from constellate.domain.draft import Batch, DraftEvent
 from constellate.domain.vocab import DurationBasis
 from constellate.logging_config import ConstellateFormatter
 from constellate.models import Observation
+from constellate.repos import sources as source_repo
 from factories import OWNER
 
 
@@ -193,6 +194,17 @@ def test_a_secret_in_a_failure_reaches_neither_sources_nor_the_log(
     assert poll.main([]) == 1
     assert SECRET not in client.get("/sources").text + log.text
     assert "in fails" in log.text  # where it failed is still told
+
+
+def test_a_failure_that_cannot_be_recorded_is_still_named_without_its_text(monkeypatch, log):
+    def refuses(*args, **kwargs):
+        raise OSError("the store is gone")
+
+    monkeypatch.setattr(source_repo, "finish_run", refuses)
+    register(monkeypatch, FakeSource(A, then=fails))
+    assert poll.main([]) == 1
+    assert "ValueError (text withheld)" in log.text and "the store is gone" in log.text
+    assert SECRET not in log.text
 
 
 @pytest.mark.parametrize(

@@ -15,6 +15,7 @@ from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, It
 from constellate.importers import files
 from constellate.importers import spotify_export as command
 from constellate.models import CreatorRef, Event, Item, Observation
+from constellate.repos import events
 from constellate.services.ingest import ingest
 from constellate.sources.records import BATCH_SIZE
 from constellate.sources.spotify_export import SpotifyExportFile, parse_record
@@ -335,6 +336,22 @@ def test_a_corrupt_file_fails_alone_and_the_good_one_beside_it_is_stored(
     }
 
 
+def test_the_log_says_where_an_import_failed_and_not_what_the_error_said(
+    client, monkeypatch, capsys, caplog, tmp_path
+):
+    content = "a record's content"  # apart from the raise, whose source line the log quotes
+
+    def breaks(*args, **kwargs):
+        raise KeyError(content)
+
+    monkeypatch.setattr(events, "create_event", breaks)
+    write(tmp_path / "Streaming_History_Audio_0.json", [GOOD])
+    status, _, err = run(tmp_path, capsys)
+    assert (status, "failed (KeyError (text withheld))" in err) == (1, True)
+    assert "in breaks" in caplog.text
+    assert content not in caplog.text + err + client.get("/sources").text
+
+
 def test_a_damaged_member_of_the_zip_fails_alone_and_a_good_copy_is_still_stored(
     client, session_factory, capsys, tmp_path
 ):
@@ -347,12 +364,12 @@ def test_a_damaged_member_of_the_zip_fails_alone_and_a_good_copy_is_still_stored
     target.write_bytes(good.replace(b"player-0", b"damage-0"))
     status, out, err = run(target, capsys)
     assert status == 1
-    assert "Streaming_History_Audio_0.json: failed (BadZipFile)" in err
+    assert "Streaming_History_Audio_0.json: failed (BadZipFile (text withheld))" in err
     assert out.count("ok; new 1") == 2
     assert counts(session_factory)[0] == 2
     (source,) = client.get("/sources").json()["items"]
     runs = [(r["outcome"], r["error"], r["counts"].get("new")) for r in source["recent_runs"]]
-    failed = ("failed", "Streaming_History_Audio_0.json: BadZipFile", None)
+    failed = ("failed", "Streaming_History_Audio_0.json: BadZipFile (text withheld)", None)
     assert runs == [("ok", None, 1), ("ok", None, 1), failed]
     assert source["recent_runs"][-1]["finished_at"]
 
@@ -372,9 +389,9 @@ def test_a_zip_that_cannot_be_opened_leaves_a_failed_run(
     damaged = bytearray(target.read_bytes())
     damaged[damaged.index(b"PK\x01\x02") + at] = 0xFF
     target.write_bytes(damaged)
-    assert run(target, capsys) == (1, "", f"export.zip: failed ({why})\n")
+    assert run(target, capsys) == (1, "", f"export.zip: failed ({why} (text withheld))\n")
     (source,) = client.get("/sources").json()["items"]
-    assert source["last_run"]["error"] == f"export.zip: {why}"
+    assert source["last_run"]["error"] == f"export.zip: {why} (text withheld)"
 
     monkeypatch.setattr(settings, "owner_id", None)
     status, _, err = run(target, capsys)

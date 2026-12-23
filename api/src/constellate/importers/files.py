@@ -6,12 +6,15 @@ functions that store, and keeps its own session and logging setup.
 
 import fnmatch
 import hashlib
+import logging
 import sys
 import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Protocol
+
+logger = logging.getLogger(__name__)
 
 # Spotify cuts its history into 12 MB files, but Takeout writes the whole history as one file, at
 # several hundred bytes a watch. The cap is only there to refuse a zip member that is no history.
@@ -69,7 +72,7 @@ def _why(error: Exception) -> str:
     # A RuntimeError is about the configuration, the size cap or an encrypted zip, or it is a run's
     # failure as ``ingest`` words it, so its text is safe to show; any other error could quote the
     # record it failed on.
-    return str(error) if type(error) is RuntimeError else type(error).__name__
+    return str(error) if type(error) is RuntimeError else f"{type(error).__name__} (text withheld)"
 
 
 class Report(Protocol):
@@ -104,7 +107,12 @@ def import_files(
             except Exception as error:
                 unreadable(f"{name}: {_why(error)}")
                 raise
-            report = store(data, hashlib.sha256(data).hexdigest())
+            try:
+                report = store(data, hashlib.sha256(data).hexdigest())
+            except Exception:
+                # The run and the printed line may name only the error's type; this says where.
+                logger.exception("import: %s: failed", name)
+                raise
         except Exception as error:
             failed += 1
             print(f"{name}: failed ({_why(error)})", file=sys.stderr)
