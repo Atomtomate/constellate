@@ -1,10 +1,11 @@
-# Two foundations of the collection, as proposals
-**Summary:** ADR-0005 gives the collection tables of its own, with what each kind asks for as rows; ADR-0006 lets its pages come from the API program. Both are Proposed.
-**State:** Open — the owner answers one question for each; then the documents that the ADRs name follow.
+# Two foundations of the collection: one proposed, one answered
+**Summary:** ADR-0005 gives the collection tables of its own, with what each kind asks for as rows. A second proposal, pages from the API program, was turned down.
+**State:** Open — the owner decided on tables apart from the record; how the data inside is structured is reworked in ADR-0005 and asked again.
 
 ## What was done
 
-Two ADRs, answering Q-I and Q-J. No product code and no migration.
+ADR-0005 for Q-I. For Q-J the owner kept two programs, against the recommendation: ADR-0002 has the
+note and what was tried. No product code and no migration.
 
 ## How it was verified
 
@@ -26,9 +27,7 @@ Two ADRs, answering Q-I and Q-J. No product code and no migration.
   install the site and the Share button does not offer it; a database made with a UTF-8 locale, because Postgres
   finds "Ägypten" for "ägypten" with `en_US.utf8` and not with `C` (tried on 17; the tests' SQLite
   never does); and a question before an entry is removed.
-- `api/src/constellate/main.py` sets `root_path`, which FastAPI now calls deprecated. ADR-0006's own
-  `/api` prefix would end that; without it, it needs a small change of its own.
+- `api/src/constellate/main.py` sets `root_path`, which FastAPI now calls deprecated. It needs a small
+  change of its own, against `docs/03-architecture.md`, "One origin".
 - The trial dropped what was typed under one kind when another was chosen before saving. ADR-0005's
   fourth rule forbids that.
-- Q-J in `docs/08-open-questions.md` says further clients went with the recording. Q-F still plans
-  apps that add an entry; the line is corrected whatever the owner answers.

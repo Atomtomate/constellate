@@ -1,6 +1,6 @@
 Reviewed at `91b1fcc6d480`.
 
-**Verdict:** not ready — both leanings hold up, but ADR-0005 relies on a link comparison that cannot work for Spotify artists, and ADR-0006 argues from "no other client" while Q-F and M5 still plan the apps.
+**Verdict:** not ready — both leanings hold up, but ADR-0005 relies on a link comparison that cannot work for Spotify artists, and the website ADR argues from "no other client" while Q-F and M5 still plan the apps.
 
 **Decisions:**
 - The collection gets its own tables, no foreign key to the record; kinds and details are rows: recorded.
@@ -18,8 +18,8 @@ Proof: Spotify's file names an artist by name only (`docs/02-domain-model.md:402
 Fix: let `entry_link` also hold the file's own reference (`spotify:artist-name` and the name), stored when an artist is picked, so its unique key recognises them next time; name the shared-then-picked artist as a second two-entry case. M2's first test: pick an artist, reload the list, see them marked as collected.
 
 ### 2. direction · medium · `docs/adr/0006-the-website-comes-from-the-api.md:55` — the list of what changes on acceptance leaves out the Accepted ADR and the standard that this one contradicts
-Proof: the PR body says each ADR "names the documents that change then". ADR-0006 never says ADR-0002 is revised, though `docs/adr/0002-the-stack.md:186` decides "The website is React + Vite + TypeScript in `web/`". It also omits `docs/03-architecture.md:59` ("The contract is the only path to data … No page is rendered with the database one import away"), `docs/03` "One origin" (the website owns every path outside `/api`, held by tests), and Q-J. ADR-0005:82 omits ADR-0003 and `docs/02` §3, which own the merge rule, §6 (a website "is an item with no events"), §8, and the overlay's checklist, which must change "in the same PR" (`.claude/agents.local.md:160`).
-Fix: one "On acceptance" list in each ADR naming these, with "Revises ADR-0002" in ADR-0006's header. Prose: no script can tell which sentences a decision makes false.
+Proof: the PR body says each ADR "names the documents that change then". the website ADR never says ADR-0002 is revised, though `docs/adr/0002-the-stack.md:186` decides "The website is React + Vite + TypeScript in `web/`". It also omits `docs/03-architecture.md:59` ("The contract is the only path to data … No page is rendered with the database one import away"), `docs/03` "One origin" (the website owns every path outside `/api`, held by tests), and Q-J. ADR-0005:82 omits ADR-0003 and `docs/02` §3, which own the merge rule, §6 (a website "is an item with no events"), §8, and the overlay's checklist, which must change "in the same PR" (`.claude/agents.local.md:160`).
+Fix: one "On acceptance" list in each ADR naming these, with "Revises ADR-0002" in the website ADR's header. Prose: no script can tell which sentences a decision makes false.
 
 ### 3. direction · medium · `docs/adr/0006-the-website-comes-from-the-api.md:74` — React loses because "that door has no one behind it", but the apps are still planned
 Proof: Q-F is open and reads a phone app, an extension and a desktop app each "as a way to **add**" (`docs/08-open-questions.md:35`); M5 is "The apps"; `docs/00` keeps "a system of apps". Only recording was dropped. The cost gap leans on the same premise: React's 806 lines include the 184-line JSON router (`routers/entries.py`), unlabelled. Without it the gap is 622 to 431 lines, or 16% in characters instead of 46%.
@@ -46,8 +46,8 @@ Proof: searched by value (`json_each`, `jsonb_each_text`), "Ärger" is found and
 Fix: keep the reason that holds (the database refuses to lose a detail in use), drop the search one, and extend rule 4 to unsaved text or cite nothing.
 
 **Follow-ups**
-- `docs/08-open-questions.md`, Q-J: "Those went with the recording" contradicts Q-F above it; correct it even if ADR-0006 is declined.
-- `api/src/constellate/main.py:22`: FastAPI now warns that the `root_path` parameter is deprecated; `docs/03` "One origin" requires it. ADR-0006's real `/api` prefix would remove the need.
+- `docs/08-open-questions.md`, Q-J: "Those went with the recording" contradicts Q-F above it; correct it even if the website ADR is declined.
+- `api/src/constellate/main.py:22`: FastAPI now warns that the `root_path` parameter is deprecated; `docs/03` "One origin" requires it. the website ADR's real `/api` prefix would remove the need.
 
 **What carried it**
 `docs/02-domain-model.md` §3, "creators known only by name", read against ADR-0005's "comparing links": finding 1.
@@ -55,3 +55,6 @@ Fix: keep the reason that holds (the database refuses to lose a detail in use), 
 **After the pass** (the author's note): `1caaf4f` folds the findings, in Markdown only. `ee63e7c`
 merges `main` (#72, #75) without a conflict; what is not Markdown in it was reviewed and merged there,
 and the branch itself still adds documents only. Neither earns a second pass.
+
+The website ADR (0006) that this report reads was withdrawn on 2026-12-23, when the owner decided
+for two programs. The report calls it by its subject since, because the number names no file.

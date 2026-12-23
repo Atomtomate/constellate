@@ -75,13 +75,6 @@ a creator, the same files give every row a new id, and one entry may hold an art
 channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
 preparing it.
 
-### Q-J — Does the website stay a project of its own?
-
-ADR-0002 and the standing constraints have a React website in TypeScript that generates its client
-from the contract, because further clients were expected. Those went with the recording. Pages
-served by the API itself are the alternative, tried in about 330 lines on the branch
-`claude/review-trials`. No leaning yet; the reviewer is preparing it.
-
 ### Smaller, for later
 
 - **Should the generic record scripts move into the fleet repository?** `scripts/` is a
@@ -138,3 +131,8 @@ it now", against the director's leaning; [`02-domain-model.md`](02-domain-model.
 ask and what it costs, and its §8 states which tables carry it, what it holds and what uniqueness
 does with it, settled by the director within the owner's words (2026-11-04). No ADR: none rules
 the column out, and `00-vision-and-scope.md` defers multiple users, not the column.
+
+**Q-J — Does the website stay a project of its own?** → **Yes, two programs** *(2026-12-23)*. The
+owner decided that the website and the backend stay separate and loosely coupled, so that other
+programs can use the backend as well. The reviewer had recommended pages served by the API itself.
+No ADR: ADR-0002 already decides it, and its revision of that day holds what was tried.

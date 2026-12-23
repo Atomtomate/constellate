@@ -20,7 +20,6 @@ Leanings to argue with; they are not settled.
 | # | Decision |
 |---|----------|
 | [0005](0005-the-collection-has-its-own-tables.md) | The collection has its own tables, and what a kind asks for is data |
-| [0006](0006-the-website-comes-from-the-api.md) | The collection's pages come from the API program |
 
 ## Superseded
 
