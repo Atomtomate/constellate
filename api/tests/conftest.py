@@ -31,6 +31,9 @@ if _RUN_DATABASE_URL.get_backend_name() != "sqlite":
     _RUN_DATABASE_URL = _RUN_DATABASE_URL.set(database=f"constellate_{uuid.uuid4().hex[:8]}_test")
 os.environ["CONSTELLATE_DATABASE_URL"] = _RUN_DATABASE_URL.render_as_string(hide_password=False)
 
+# Empty, because in the owner's checkout `.env` holds a real key and no test may call YouTube.
+os.environ["CONSTELLATE_YOUTUBE_API_KEY"] = ""
+
 # Late import: setting CONSTELLATE_DATABASE_URL above must happen first so the
 # module-scope engine in db.py is built against the per-run URL, not the configured one.
 from constellate.db import get_session  # noqa: E402

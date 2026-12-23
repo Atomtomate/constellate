@@ -106,8 +106,8 @@ sources/    one adapter per source: HTTP or a file in, draft events or catalogue
   entry point included (`config.py`, `db.py`, `logging_config.py`), is a leaf, usable by
   anything and importing none of the four. A module nothing reaches is an entry point, above
   `api/`: `main.py` wires `api/` together, and the commands may reach `services/`: `poll.py`, the
-  poller, `sessions.py`, the sign-in sessions, `export.py`, the plain-format export, and any
-  importer. Nothing imports an entry point.
+  poller, `enrich.py`, the catalogue lookup, `sessions.py`, the sign-in sessions, `export.py`, the
+  plain-format export, and any importer. Nothing imports an entry point.
 
 `scripts/check_layering.py` enforces this, ported to package `constellate` and given a rule for
 `sources/`, which the sibling's check had no place for: a port that changed only its constants

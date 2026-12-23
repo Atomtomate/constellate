@@ -21,7 +21,7 @@ from constellate.db import SessionLocal
 from constellate.domain.draft import Batch
 from constellate.logging_config import configure_logging
 from constellate.services.ingest import ingest
-from constellate.services.sources import SourceAdapter
+from constellate.services.sources import SourceAdapter, shown_error
 
 # Named, not __name__: run as `python -m constellate.poll` this module is `__main__`, which is
 # no child of the "constellate" logger the handler is installed on, and the line would be lost.
@@ -32,18 +32,8 @@ logger = logging.getLogger("constellate.poll")
 SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {}
 
 
-def _shown(error: Exception) -> RuntimeError:
-    """Return the error in words safe to store and log, as ``SourceAdapter.fetch`` sets out.
-
-    A new exception, because the log also prints the text of whatever an old one was raised
-    from. It keeps the traceback, so the log still says which line failed.
-    """
-    text = str(error) if type(error) is RuntimeError else f"{type(error).__name__} (text withheld)"
-    return RuntimeError(text).with_traceback(error.__traceback__)
-
-
 class _Guarded:
-    """A source as ``ingest`` runs it, its failures worded by ``_shown``.
+    """A source as ``ingest`` runs it, its failures worded by ``shown_error``.
 
     The adapter is built inside ``fetch``, so one that cannot be built leaves a failed run too.
     """
@@ -60,7 +50,7 @@ class _Guarded:
             adapter = self._source(*[getattr(settings, name) for name in self._needs])
             yield from adapter.fetch(cursor)
         except Exception as error:
-            raise _shown(error) from None
+            raise shown_error(error) from None
 
 
 def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
