@@ -20,22 +20,17 @@ that finds one empty reports it, as its definition says, rather than inventing t
 
 ## Modes
 
-| Mode | Declared by | What it expects of the session |
-|------|-------------|--------------------------------|
-| unattended | nothing; the default (the fleet manual records the owner's decision of 2026-09-14) | Nobody will say continue: the turn does not end with the review pass unrun, and `scripts/hook_stop.py` enforces it. |
-| attended | `git config --worktree constellate.mode attended` in the owner's own checkout (this clone has `extensions.worktreeConfig` on) | The owner is in the loop: the hook asks for the pass once a PR is open, not before. |
-
-`scripts/mode.py` reads the key for both hooks; anything but `attended` is unattended. What waits
-for the owner in either mode is the root `CLAUDE.md`'s working agreement.
+One mode: nobody will say continue, so a session does not end its turn with the review pass unrun.
+Nothing holds it to that any more; the build only refuses a ready PR that was not reviewed. What
+waits for the owner is the root `CLAUDE.md`'s working agreement.
 
 | Size | When | Plan | Who builds |
 |------|------|------|-----------|
 | small | the fleet manual's **tiny** bar | a paragraph, with its size estimate and test-time budget | the specialist that owns the files, or the session where none does |
 | large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
 
-A briefed lane answers to the coordinator, so in any mode it sends an owner-only question to
-the desk (below, "Project docs and record"). One session carries one PR from its brief to
-ready, and ends.
+A briefed lane answers to the coordinator, so it sends an owner-only question to the desk (below,
+"Project docs and record"). One session carries one PR from its brief to ready, and ends.
 
 ## File ownership (the implementation specialists)
 
@@ -96,8 +91,7 @@ and its installer — which is edited from the session, nor the record: `docs/`,
   repository root, on a bare interpreter. It derives which modules outside the layers are
   leaves from what reaches them, sanctions the readiness probe's `select 1` by file and
   statement, and holds `sources/` to `docs/03`'s rule — its tests under `scripts/tests/` carry
-  a case for each direction of it. `record.yml` and the pre-commit hook run it on every change
-  under `api/`.
+  a case for each direction of it. `record.yml` and the hooks run it on every change.
 - The web client's own layer rule is `web/CLAUDE.md`'s, enforced by `web/src/layering.test.ts`
   at `npm test` from `web/`.
 
@@ -116,10 +110,8 @@ and `pr-review`:
 - Parked research, off the roadmap and not to influence a design decision until unparked:
   [`docs/investigations/`](../docs/investigations/).
 - The domain model: [`docs/02-domain-model.md`](../docs/02-domain-model.md).
-- What is in flight — open PRs with the record files they carry, handoff items still open,
-  friction notes unprocessed: `python scripts/open_work.py --fetch`
-  ([`scripts/README.md`](../scripts/README.md)). The director reads it for what shares the
-  request's files or issues; every session sees it at start through the hook there.
+- What is in flight: the open PRs, whose texts say it, and
+  [`docs/where-things-stand.md`](../docs/where-things-stand.md), which every session sees at start.
 
 **The desk** is the session "Julians Desk" in the owner's account; its page is private, so no link
 stands here (the owner, 2026-12-23). A question for the owner goes to it with `send_message`: what
@@ -131,35 +123,27 @@ chat is asked in that chat.
 **Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
 direction in ADR-0001 and on the agents board below, as `pr-review` reads it.
 
-The friction and handoff channels (`docs/friction/`, `docs/handoffs/`) are the fleet's own
-conventions; the fleet `CLAUDE.md` states them, and each directory's README states its
-header contract.
+**One text per change** (ADR-0001, revised 2026-12-23). Where a definition of the fleet names
+another file or script, it means here:
 
-**Record index.** The index of either directory is derived, not stored —
-[`docs/handoffs/README.md`](../docs/handoffs/README.md) and
-[`docs/friction/README.md`](../docs/friction/README.md) state each one's contract; this
-overlay owns only who writes which line. The closing step writes a handoff's header and
-edits no table; folding one rewrites its own `**State:**` to `Folded YYYY-MM-DD — …` naming
-where its content and open items went. The retro processing a friction note rewrites that
-note's own `**Retro:**` line — and so does a session that acts on a note at the owner's
-direction. `python scripts/record_index.py [handoffs|friction|all] [--open]` prints the
-index on demand.
+| A definition says | Here |
+|---|---|
+| a handoff, its "What remains open", "Traps", "What carried it" | sections of the PR's text; what outlives the PR goes on `docs/where-things-stand.md` or becomes an issue |
+| a friction note in `docs/friction/` | a section "What fought back" in the agent's report, which the session copies into the PR's text: the step, what happened, what it cost, what would remove it |
+| a review report in `docs/reviews/` | `.work/review.md`, which git ignores; what it found goes into the PR's text |
+| a plan in `docs/reviews/` | that place and name, committed, when more than one session builds from it; else a file in `.work/` |
+| the retro's handoff, with its "Predictions" | the text of the retro's own PR, under the same headings; the next retro finds it with `git log --grep='^#* *Predictions' origin/main` |
+| `failure_ledger.py`, `open_work.py`, `record_index.py`, `check_prs.py` | `git log origin/main`, whose messages are the PRs' texts, and `gh api` for the open ones |
+| `worktree_status.py`, `close_report.py`, `check_board.py`, `check_memory.py` | nothing; `git status` before the turn ends, and `scripts/remove_worktree.py` for a finished worktree |
+| "nothing the PR, the handoff or a report already says", of a PR's text | that holds for what the owner is told; the PR's text is the record, and says it once |
 
 ## Review reports
 
-`pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the
-caller puts the plan's size estimate and test-time budget in `--known`. Its one report is
-`docs/reviews/<branch>/pr-review.md`, `<branch>` being the branch name with a leading
-`claude/` dropped, committed after the fold or with it, never before; the implementation
-agents' plans sit beside it as `<agent>.md`, files in backticks and never links. A first report
-is renamed `pr-review-first-pass.md` before an earned second pass runs. The script briefs a
-diff only: for a plan, the prompt names the plan's file, and the report is `pr-review-plan.md`.
-"Open the PR" in a brief is `gh pr create --draft`.
-
-**The retro's ledger.** `python scripts/failure_ledger.py` prints, since the last retro
-handoff, the half of `retro.md`'s "Read first" list that this repo's files and git hold. A
-retro's predictions are a numbered list under a heading named exactly `Predictions`, and a
-review report's verdict line and `### N.` headings are what the script reads from it.
+`pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the caller
+puts the plan's size estimate and test-time budget in `--known`. It writes to `.work/review.md`. The
+caller puts the commit, the verdict, each finding in a line and what was done about it under
+**Review** in the PR's text (root `CLAUDE.md`, "Working agreement"). The script briefs a diff only:
+for a plan, the prompt names the plan's file.
 
 ## Domain invariants the reviewer enforces
 
@@ -202,14 +186,13 @@ None yet; `pr-review` proposes and the `retro` folds, in the fleet ledger's shap
 - **Agent-setup work** → GitHub **project 8** ("Constellate agents"), label `agents`, no
   milestone.
 
-`check_board.py` enforces the split. `gh` is on PATH on the dev machine (root
-[`CLAUDE.md`](../CLAUDE.md#environment-gotchas)); the closing-step board rules are the
-fleet's to state, and the commands that drive both boards are `scripts/README.md`'s
-"Driving the boards".
+`gh` is on PATH on the dev machine (root
+[`CLAUDE.md`](../CLAUDE.md#environment-gotchas)); the commands that drive both boards
+are `scripts/README.md`'s "The boards".
 
 ## Toolchain
 
-- The record scripts under `scripts/` run on a bare Python 3.13, and their commands are
+- The checks under `scripts/` run on a bare Python 3.13, and their commands are
   `scripts/README.md`'s.
 - `python infra/ready.py` makes a new worktree ready: the hooks, the fleet, `api/.venv` and
   `web/node_modules`, one of each per worktree (`infra/README.md`).
