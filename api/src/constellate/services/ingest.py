@@ -250,7 +250,7 @@ def _store_batch(
     for draft, ref, name_refs in moves:
         touched.update(_move_name_refs(s, adapter.service, draft, ref, name_refs))
     for event_id in touched:
-        _resolve_event(s, event_id)
+        resolve_event(s, event_id)
     for item_id in orphans:
         items.prune_item(s, item_id)
     if batch.cursor is not None:
@@ -380,7 +380,7 @@ def _move_name_refs(
     return {e for r in moving for e in items.repoint_ref(s, r, target.id)}
 
 
-def _resolve_event(s: Session, event_id: uuid.UUID) -> None:
+def resolve_event(s: Session, event_id: uuid.UUID) -> None:
     """Set an event's columns from every observation it now holds, re-read from the store."""
     event = events.get_event(s, event_id)
     resolved = resolve(_play_of(o) for o in event.observations)

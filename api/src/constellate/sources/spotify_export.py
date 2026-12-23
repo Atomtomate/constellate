@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
 
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
-from constellate.domain.matching import name_key
+from constellate.domain.matching import ARTIST_REF_NAMESPACE, name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 from constellate.sources.records import instant_of, iter_batches, text_of
 
@@ -51,7 +51,7 @@ _KINDS = (
         "master_metadata_album_artist_name",
         CreatorKind.ARTIST,
         CreatorRole.ALBUM_ARTIST,
-        "spotify:artist-name",
+        ARTIST_REF_NAMESPACE,
     ),
     _Kind(
         "spotify_episode_uri",

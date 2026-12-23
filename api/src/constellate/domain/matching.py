@@ -27,6 +27,10 @@ from constellate.domain.vocab import CreatorRole, EntityId
 # Adapters build their refs in this namespace, with ``name_key``.
 NAME_REF_NAMESPACE = "lastfm:track"
 
+# What the export names an artist by, having no id for one. A scrobble's artist carries the same
+# ref: that is how its name finds the export's item (``docs/02-domain-model.md`` §3).
+ARTIST_REF_NAMESPACE = "spotify:artist-name"
+
 
 def name_key(text: str) -> str:
     """Return the comparison form of a title or a name: NFKC, case-folded, stripped.
