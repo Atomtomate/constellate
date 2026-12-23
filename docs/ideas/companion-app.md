@@ -178,6 +178,7 @@ an app that reads Android's own playback information; Spotify's current limits f
 [`07`](../07-roadmap.md) puts the apps last, as M5, "until M1 has proved the model".
 
 - **A. The core and Spotify on Windows become part of M1**, the rest M5 (leaning). M1 wants a week
-  of real listening "with nothing typed", and since the owner's words above that comes from this app.
+  of real listening "with nothing typed", and since the owner's words above that comes from this
+  app.
 - **B. A milestone of its own, straight after M1.** M1 then needs another way to its week.
 - **C. M5 as it stands.** No live recording until the calendar and the recommendations are done.
