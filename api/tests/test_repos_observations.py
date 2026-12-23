@@ -26,6 +26,16 @@ def test_existing_record_keys_reads_a_batch_larger_than_one_chunk(session):
     assert observations.existing_record_keys(session, keys) == {"k-1499"}
 
 
+def test_observations_starting_at_takes_the_exact_instant_and_the_named_sources(session):
+    source, second = make_source(session, key="asked"), dt.timedelta(seconds=1)
+    hit = make_observation(session, source_id=source.id, started_at=T0 + 1200 * second)
+    make_observation(session, source_id=source.id, started_at=T0 + 1300 * second)
+    make_observation(session, started_at=T0 + 1200 * second)
+    instants = [T0 + n * second for n in range(1201)]
+    found = observations.observations_starting_at(session, source_keys=["asked"], instants=instants)
+    assert [o.id for o in found] == [hit.id]
+
+
 def test_add_observation_stores_every_field_as_given(session):
     event = make_event(session)
     source = make_source(session)

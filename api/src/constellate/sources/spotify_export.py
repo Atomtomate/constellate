@@ -1,17 +1,16 @@
 """The ``spotify-export`` adapter: Spotify's extended streaming history, one file at a time.
 
 A file is a JSON array with one object per play (``docs/01-data-sources-spotify.md`` §1). The
-export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``. A record that
-cannot become a draft is counted as rejected and never stops the file. Audio and video files share
-the shape, so both take this parser.
+export's ``ts`` is when the stream *ended*, so a play starts at ``ts - ms_played``, unless it was
+made offline. A record that cannot become a draft is counted as rejected and never stops the file.
+Audio and video files share the shape, so both take this parser.
 """
 
-import hashlib
-import json
 import re
+from collections import defaultdict
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
 
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
@@ -21,19 +20,10 @@ from constellate.sources.records import instant_of, iter_batches, text_of
 
 KEY = "spotify-export"
 
-# What tells two plays that end in one second apart when neither names an item. A fixed list, not
-# the whole record: Spotify adds, drops and re-scales fields between exports, and a re-requested
-# export must give a play the key its first copy had (ADR-0003).
-_KEY_FIELDS = (
-    "ms_played",
-    "platform",
-    "conn_country",
-    "reason_start",
-    "reason_end",
-    "spotify_track_uri",
-    "spotify_episode_uri",
-    "audiobook_chapter_uri",
-)
+# The day Spotify opened: an older stamp is a device's clock reset, or the 0 written for none.
+_OPENED = datetime(2008, 10, 7, tzinfo=UTC).timestamp()
+# The export went from seconds to milliseconds; in seconds this would be the year 5138.
+_FIRST_MS_STAMP = 10**11
 
 _URI = re.compile(r"(?P<namespace>spotify:[a-z]+):(?P<id>[A-Za-z0-9]{1,64})")
 
@@ -86,17 +76,17 @@ _KINDS = (
 )
 
 
-def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
-    """The first kind whose URI field has its recognised form, with the id it carries."""
+def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, Ref] | None:
+    """The first kind whose URI field has its recognised form, with the ref it names."""
     for kind in _KINDS:
         found = _URI.fullmatch(text_of(record, kind.uri_field) or "")
         if found and found["namespace"] == kind.namespace:
-            return kind, found["id"]
+            return kind, Ref(kind.namespace, found["id"])
     return None
 
 
-def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, ItemHint] | None:
-    """The item a recognised URI names, or None when the record gives it no title."""
+def _hint(record: Mapping[str, Any], kind: _Kind) -> ItemHint | None:
+    """What a record says of the item its URI names, or None when it gives no title."""
     title = text_of(record, kind.title_field)
     if title is None:
         return None
@@ -106,43 +96,54 @@ def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, Ite
     if (name := text_of(record, kind.creator_field)) is not None:
         ref = Ref(kind.creator_ref_namespace, name_key(name))
         creators = (CreatorHint(name, kind.creator_kind, kind.creator_role, 0, ref),)
-    return Ref(kind.namespace, uri_id), ItemHint(kind.kind, title, detail, creators)
+    return ItemHint(kind.kind, title, detail, creators)
 
 
-def _record_key(found: tuple[_Kind, str] | None, ts: str, record: Mapping[str, Any]) -> str:
-    """Key a record on its URI and ``ts``; with no URI, on a digest of ``_KEY_FIELDS`` too.
+def _record_key(ref: Ref | None, ts: datetime, ms_played: int) -> str:
+    """Key a record on its URI (``-`` for none), its ``ts`` as an instant and its ``ms_played``.
 
-    ``ts`` is only to the second, so two plays that name no item can end in the same second,
-    and a key on ``ts`` alone would drop the second as delivered already.
+    No other field: ``docs/02-domain-model.md`` §2 says why.
     """
-    if found is not None:
-        kind, uri_id = found
-        return f"{KEY}:{kind.namespace}:{uri_id}@{ts}"
-    told_apart_by = json.dumps([record.get(name) for name in _KEY_FIELDS])
-    return f"{KEY}:-@{ts}#{hashlib.sha256(told_apart_by.encode()).hexdigest()[:16]}"
+    uri = f"{ref.namespace}:{ref.value}" if ref else "-"
+    return f"{KEY}:{uri}@{ts:%Y-%m-%dT%H:%M:%SZ}/{ms_played}"
+
+
+def _span(
+    record: Mapping[str, Any], ts: datetime, ms_played: int
+) -> tuple[datetime, datetime | None]:
+    """When a play started, and when it was seen to end: ``None`` for a play made offline.
+
+    ``docs/02-domain-model.md`` §2 has the rule, and says which device stamps are not believed.
+    """
+    derived = ts - timedelta(milliseconds=ms_played)
+    stamp = record.get("offline_timestamp")
+    if record.get("offline") is True and isinstance(stamp, int):
+        seconds = stamp // 1000 if stamp >= _FIRST_MS_STAMP else stamp
+        if _OPENED <= seconds <= derived.timestamp():
+            return datetime.fromtimestamp(seconds, UTC), None
+    return derived, ts
 
 
 def parse_record(record: object) -> DraftEvent:
     """Turn one record into a draft, or raise ``ValueError``, ``TypeError`` or ``OverflowError``.
 
-    ``offline_timestamp`` is never read: the export changed its unit, and only ``ts`` is
-    trusted. It stays in ``raw`` as sent; the IP address does not.
+    ``raw`` is the record as sent, without the IP address.
     """
     if not isinstance(record, dict):
         raise TypeError("a record is not an object")
-    ts, ended_at = record.get("ts"), instant_of(record, "ts")
+    ts = instant_of(record, "ts")
     ms_played = record.get("ms_played")
     if isinstance(ms_played, bool) or not isinstance(ms_played, int):
         raise TypeError("ms_played is not a whole number")
     raw = {k: v for k, v in record.items() if not k.startswith("ip_addr")}
-    found = _recognised(record)
-    item = _item(record, *found) if found else None
+    kind, ref = _recognised(record) or (None, None)
+    started_at, ended_at = _span(record, ts, ms_played)
     return DraftEvent(
         source=KEY,
-        record_key=_record_key(found, ts, record),
-        item_ref=item[0] if item else None,
-        item_hint=item[1] if item else None,
-        started_at=ended_at - timedelta(milliseconds=ms_played),
+        record_key=_record_key(ref, ts, ms_played),
+        item_ref=ref,
+        item_hint=_hint(record, kind) if kind else None,
+        started_at=started_at,
         duration_ms=ms_played,
         duration_basis=DurationBasis.MEASURED,
         raw=raw,
@@ -159,5 +160,19 @@ class SpotifyExportFile:
     service: ClassVar[str] = "spotify"
 
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
-        """Parse the file and yield its drafts oldest first, in batches; no cursor."""
-        yield from iter_batches(self.data, parse_record)
+        """Parse the file and yield its drafts oldest first, in batches; no cursor.
+
+        Rows that share a key and differ anywhere are keyed with their place among them
+        (``docs/02-domain-model.md`` §2).
+        """
+        rows: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+
+        def parse(record: object) -> DraftEvent:
+            draft = parse_record(record)
+            alike = rows[draft.record_key]
+            if draft.raw not in alike:
+                alike.append(draft.raw)
+            place = alike.index(draft.raw) + 1
+            return draft if place == 1 else replace(draft, record_key=f"{draft.record_key}#{place}")
+
+        yield from iter_batches(self.data, parse)

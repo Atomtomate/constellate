@@ -17,7 +17,7 @@ from constellate.importers import spotify_export as command
 from constellate.models import CreatorRef, Event, Item, Observation
 from constellate.services.ingest import ingest
 from constellate.sources.records import BATCH_SIZE
-from constellate.sources.spotify_export import SpotifyExportFile
+from constellate.sources.spotify_export import SpotifyExportFile, parse_record
 from factories import OWNER
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spotify_export"
@@ -36,12 +36,6 @@ PLAYS = [
         "Gamma Song",
         [("Test Artist Three", "artist", "album-artist")],
     ),
-    (
-        "2026-03-02T09:59:15Z",
-        "track",
-        "Alpha Song",
-        [("Test Artist One", "artist", "album-artist")],
-    ),
     ("2026-03-02T09:00:00Z", "track", "Beta Song", [("Test Artist Two", "artist", "album-artist")]),
     ("2026-03-01T12:59:59Z", None, None, None),
     ("2026-03-01T12:59:58Z", None, None, None),
@@ -54,6 +48,8 @@ PLAYS = [
         [("Test Artist One", "artist", "album-artist")],
     ),
 ]
+# Made offline, by its device's clock at that same time, and reported a day later.
+PLAYS.append(PLAYS[-1])
 TOTAL_MS = 30000 + 600000 + 120000 + 1000 + 2000 + 0 + 45000 + 60000
 
 
@@ -187,29 +183,70 @@ def test_a_record_that_cannot_be_a_draft_is_rejected_and_the_good_one_beside_it_
 
 
 @pytest.mark.parametrize(
-    ("record", "key_starts", "in_key"),
+    ("record", "named"),
     [
-        (
-            {**GOOD, "spotify_track_uri": "spotify:local:a:b:c"},
-            "spotify-export:-@2026-03-05T10:00:00Z#",
-            16,
-        ),
+        ({**GOOD, "spotify_track_uri": "spotify:local:a:b:c"}, "-"),
         (
             {k: v for k, v in GOOD.items() if k != "master_metadata_track_name"},
-            "spotify-export:spotify:track:G0odTrack1@2026-03-05T10:00:00Z",
-            0,
+            "spotify:track:G0odTrack1",
         ),
     ],
 )
 def test_a_play_without_a_usable_item_is_stored_with_none_and_its_own_key(
-    session_factory, capsys, tmp_path, record, key_starts, in_key
+    session_factory, capsys, tmp_path, record, named
 ):
     assert run(write(tmp_path / "x.json", [record]), capsys)[0] == 0
     assert counts(session_factory) == (1, 1, 0)
     with session_factory() as s:
         key = s.scalar(select(Observation.record_key))
-    assert key.startswith(key_starts)
-    assert len(key) - len(key_starts) == in_key
+    assert key == f"spotify-export:{named}@2026-03-05T10:00:00Z/5000"
+
+
+def test_an_untitled_play_of_a_track_the_log_has_is_that_track(session_factory, capsys, tmp_path):
+    untitled = {**GOOD, "ts": "2026-03-05T11:00:00Z", "master_metadata_track_name": None}
+    assert run(write(tmp_path / "x.json", [GOOD, untitled]), capsys)[0] == 0
+    assert counts(session_factory) == (2, 2, 1)
+    with session_factory() as s:
+        assert None not in s.scalars(select(Event.item_id)).all()
+
+
+def test_every_play_that_ended_in_one_second_is_stored_and_a_later_export_adds_none(
+    session_factory, capsys, tmp_path
+):
+    # One song looped offline and reported at once, a click away from it, and one row twice.
+    loops = [{**GOOD, "offline": True, "offline_timestamp": 1772359200 + 5 * n} for n in range(3)]
+    rows = [*loops, {**GOOD, "ms_played": 0}, loops[1]]
+    _, out, _ = run(write(tmp_path / "first.json", rows), capsys)
+    assert "ok; new 4, repeated 1\n" in out
+    # Another order, another way to write the instant, and the stamp in its other unit.
+    later = [{**row, "ts": "2026-03-05T11:00:00.000+01:00"} for row in reversed(rows)]
+    for row in later:
+        row["offline_timestamp"] = row.get("offline_timestamp", 0) * 1000
+    _, out, _ = run(write(tmp_path / "second.json", later), capsys)
+    assert "ok; duplicate 4, repeated 1\n" in out
+    assert counts(session_factory) == (4, 4, 1)
+
+
+@pytest.mark.parametrize(
+    ("offline", "stamp", "start"),
+    [
+        (True, 1772359200, "2026-03-01T10:00:00"),
+        (True, 1772704795, "2026-03-05T09:59:55"),
+        (True, 1772704795999, "2026-03-05T09:59:55"),
+        (True, 1772704796, None),
+        (True, 946684800, None),
+        (True, 0, None),
+        (True, None, None),
+        (True, "1772359200", None),
+        (False, 1772359200, None),
+    ],
+)
+def test_an_offline_play_starts_when_its_device_says_and_has_no_seen_end(offline, stamp, start):
+    draft = parse_record({**GOOD, "offline": offline, "offline_timestamp": stamp})
+    ts = dt.datetime(2026, 3, 5, 10, 0, tzinfo=dt.UTC)
+    heard = start and dt.datetime.fromisoformat(f"{start}+00:00")
+    expected = (heard, None) if heard else (ts - dt.timedelta(seconds=5), ts)
+    assert (draft.started_at, draft.ended_at) == expected
 
 
 def test_a_play_with_no_uri_keeps_its_key_when_spotify_changes_the_records_other_fields(
