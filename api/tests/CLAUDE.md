@@ -27,7 +27,8 @@ constellate_test` on the dev PC, where the sibling's container is the server
 importing `constellate.db`, because `db.py` builds its engine at module scope from the settings
 as they stand at import; the late import there is load-bearing, and so is the autouse
 `_pg_database` fixture, since `test_db_engine.py` reaches that engine directly and requests no
-fixture of its own.
+fixture of its own. It sets `CONSTELLATE_YOUTUBE_API_KEY` to empty there too, so no test can call
+YouTube from a checkout whose `api/.env` holds a real key; a new service's key joins it.
 
 **What is CI's alone**: everything on Postgres, which is this suite's second pass and the Alembic
 round trip and drift check. `test_migrations.py` runs its SQLite half everywhere; what each half

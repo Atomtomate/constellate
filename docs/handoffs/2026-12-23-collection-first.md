@@ -1,6 +1,6 @@
 # The collection comes first, and nothing records
 **Summary:** the owner turned the project around; scope, roadmap, open questions and ADR-0003 now say so, and every lane that built on recording has stopped.
-**State:** Open — the owner is being asked what the collection's first step is.
+**State:** Open — M2's plan waits for Q-H, Q-I and Q-J.
 
 ## What was done
 
@@ -19,17 +19,15 @@ the real files: the roadmap says why.
 
 ## What remains open
 
-- What the owner wants to write down about an artist or a channel, and whether they keep favourites
-  somewhere already. The plan for M2 follows; none is written before. Q-H goes with it.
+- The plan for M2, once Q-H, Q-I and Q-J are answered. What an entry holds and what comes first are
+  decided and stand in the roadmap. Where the owner's other existing favourites come from is asked
+  with it.
 - PRs #59, #62 and #64 stay drafts, untouched.
 - Whether the log goes for good. The first version of this note said that the patterns need it;
   two trials read them from the files directly, so that was wrong. The owner is asked once the
   collection is in use.
 - ADR-0003 needs a dated revision for #60: an offline play starts at the device's stamp, and a
   record whose identifier changed is known by its start and length.
-- Q-I and Q-J, before the first table and the first form.
-- The root `CLAUDE.md` and the overlay still describe a log. The text for both is in #68's body
-  and in #57's and #60's, for the owner's yes.
 - Where it runs, and on which store (Q-E).
 
 ## What carried it

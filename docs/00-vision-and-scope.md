@@ -52,10 +52,10 @@ Reachable from a website and from whatever "a system of apps" turns out to mean 
 
 ## What "v1" means
 
-**The entries of the collection and their themes**: a private website where the owner adds an artist
-or a channel they chose, from the phone's Share button, writes down what they want to remember about
-it, and finds it again. Videos, songs and websites follow. The links between entries are M4's. What
-they want to write down is being asked; [07](07-roadmap.md)'s M2 follows the answer.
+**The entries of the collection and their themes**: a private website where the owner adds an
+artist or a channel they chose, from the phone's Share button, writes down what they want to
+remember about it, and finds it again. Videos, songs and websites follow. The links between
+entries are M4's. What can be written down about an entry is in [07](07-roadmap.md)'s M2.
 
 ## In scope for the first release
 
