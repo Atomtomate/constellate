@@ -42,7 +42,7 @@ One collection, and what helps to fill it:
    - **"Who were those creators again?"** — the group of channels, artists or sites that
      were thematically linked, found by the theme or the time rather than by a name.
 
-2. **The history files.** What Spotify and YouTube say the owner played, imported from the files
+2. **The history files.** What Spotify and YouTube say the owner played, read from the files
    they hand out on request, so that a favourite of years ago can be found and picked instead of
    remembered. Nothing in them is part of the collection until the owner picks it. Later, patterns
    in them.

@@ -40,8 +40,7 @@ can be briefed against an ownership map.
 
 ## M1 — The tracker
 
-What the history files of Spotify and YouTube say was listened to and watched, in one store, for
-the owner to choose from.
+What the history files of Spotify and YouTube say was listened to and watched, in one store.
 
 - **The scaffold**, first: `api/` and `web/` laid out along the overlay's ownership map, the
   layering check, and the gate areas with their workflows — no product endpoint and no table
@@ -53,10 +52,9 @@ the owner to choose from.
 - A timeline of both, and totals by day, week and month, and by artist, channel, track and
   video — **done** *(2026-12-16, PRs #43 and #47; seen with invented plays only)*.
 - The whole log exported, in a plain format, at any time (00's success criterion): the copy kept
-  for years, because a database backup holds cache rows past what the services' terms
-  allow and is kept at most five days (`02-domain-model.md` §4). Added 2026-11-04, from the
-  M1 plan's Lane 9, which builds it: the criterion is 00's own, so no owner decision was needed —
-  **done** *(2026-12-16, PR #48)*.
+  for years, because a database backup holds cache rows past what the services' terms allow
+  (`02-domain-model.md` §4). Added 2026-11-04, from the M1 plan's Lane 9, which builds it: the
+  criterion is 00's own, so no owner decision was needed — **done** *(2026-12-16, PR #48)*.
 - Private, single user; the owner signs in — **done** *(2026-12-16, PRs #41 and #44)*.
 
 **Set aside on 2026-12-23**, by the coordinator's reading of "nothing recorded": every live source.
@@ -65,8 +63,8 @@ issues stay open and nobody works on them.
 
 **After M1**, at the owner's word of 2026-11-03 (`02-domain-model.md` §8; issue #29): the YouTube
 Music split and private-session filtering, as columns promoted from `raw`. Until then the totals
-count private-session plays and do not split YouTube Music. Both belong to the patterns, which come
-second to the collection.
+count private-session plays and do not split YouTube Music. Both belong to the patterns, which
+come second to the collection, and are made where the files are read.
 
 **Video lengths** are built (#57) and only the totals use them. They are not fetched for the owner's
 real history before something runs once a day to delete the rows older than 30 days, as YouTube's
@@ -74,10 +72,11 @@ terms require (`02-domain-model.md` §4).
 
 **Ends here** *(2026-12-23, the coordinator's decision, after the reviewer's trials on the branch
 `claude/review-trials`)*. What is built stays and rests; the owner's real files are not imported
-into it. A list to choose from and the patterns can both be read from the files directly, and an
-import deletes an artist that no song credits any more, with whatever the owner wrote about them.
-The Spotify file is still checked when it arrives, in a database that is thrown away afterwards.
-Whether the log goes for good is asked once M2's first version is in use.
+into it. A list to choose from and the patterns can both be read from the files directly, and a
+later import can delete an artist that Spotify renamed, with what the owner wrote about them, if
+the collection hangs on the log's tables (Q-I). The Spotify file is still checked when it arrives,
+in a database that is thrown away afterwards. Whether the log goes for good is asked once M2's
+first version is in use.
 
 ---
 
@@ -87,8 +86,8 @@ Whether the log goes for good is asked once M2's first version is in use.
 
 **Artists and channels first**, added with the phone's **Share button** (the owner, 2026-12-23).
 What they want to write down about one is being asked, and the bullets below change with the
-answer. Two decisions come before the first table and the first form: whether the collection gets
-tables of its own, and whether the website stays a project of its own.
+answer. Q-I and Q-J in [08](08-open-questions.md) come before the first table and the first form:
+whether the collection gets tables of its own, and whether the website stays a project of its own.
 
 - Add an artist or a channel: shared from the phone, or picked from a list made from the history
   files. Then videos, songs and websites. Where title and creator of an entry nobody played come

@@ -177,9 +177,10 @@ records when an export arrives among it, has nothing left to apply to. This is s
 source was ever built into `main` and no live record was ever stored.
 
 With one stream left per service, the alternative "deduplicate by key only" no longer fails for the
-reason given below. The split stands for two others: it is built, and it keeps every record as it
-arrived, so that a corrected reader recomputes the plays instead of asking for a file that takes a
-month. The patterns the owner wants later read those plays.
+reason given below. The split stands because it is built, and for nothing else: the list to choose
+from and the patterns can be read from the files directly (the branch `claude/review-trials`), and
+no real record is stored. Whether it goes is asked together with whether the log goes, once the
+collection's first version is in use.
 
 **What is expensive to reverse.**
 
