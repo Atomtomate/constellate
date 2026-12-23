@@ -5,12 +5,12 @@
 # layering check, ruff, and the record scripts' own tests, each only when the change
 # touches what it guards. Nothing here takes much over twenty seconds.
 #
-# Activate once per clone: `git config core.hooksPath .githooks`. To commit past it once,
+# `python infra/ready.py hooks` switches it on in a worktree. To commit past it once,
 # `git commit --no-verify`; the push gate and the build both still stand behind it.
 #
 # `core.hooksPath` may resolve outside the worktree committing: a worktree can carry an
 # absolute path to the main checkout's `.githooks`, where this file is main's copy even
-# though the commit is being made elsewhere. (Set relatively, as the root CLAUDE.md asks,
+# though the commit is being made elsewhere. (Set relatively, as `ready.py` does,
 # each worktree resolves its own.) `--show-toplevel` is therefore asked first and everything
 # after it is that worktree's. GIT_DIR and GIT_INDEX_FILE are unset once the root is known:
 # git sets both for this hook, the second naming the index being committed, and a git

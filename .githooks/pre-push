@@ -13,7 +13,7 @@
 # that stdin, and which of the refs this worktree can answer for at all, is `gates.py`'s
 # (`push_revs`, `gating_split`).
 #
-# Activate once per clone: `git config core.hooksPath .githooks`. To push past it once,
+# `python infra/ready.py hooks` switches it on in a worktree. To push past it once,
 # `git push --no-verify`. See .githooks/pre-commit for why the root is resolved first and
 # why GIT_DIR and GIT_INDEX_FILE are unset.
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
