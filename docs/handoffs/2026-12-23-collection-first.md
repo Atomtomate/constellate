@@ -1,6 +1,6 @@
 # The collection comes first, and nothing records
 **Summary:** the owner turned the project around; scope, roadmap, open questions and ADR-0003 now say so, and every lane that built on recording has stopped.
-**State:** Open — M2's plan waits for Q-H, Q-I and Q-J.
+**State:** Open — M2's plan waits for Q-H, Q-I and the form.
 
 ## What was done
 
@@ -21,11 +21,12 @@ the real files: the roadmap says why.
 ## What remains open
 
 - The form. The owner turned down two sketches, an app and an encyclopedia, and works it out in an
-  interface session of its own. How deep an entry goes is settled there: long texts, links between
-  entries, sources. The storage proposal in #74 is checked against the result.
-- The plan for M2, once Q-H, Q-I and Q-J are answered. What an entry holds and what comes first are
-  decided and stand in the roadmap. Where the owner's other existing favourites come from is asked
-  with it.
+  interface session of its own. What an entry holds and how it is shown is settled there. The
+  storage proposal in #74 is checked against the result.
+- The plan for M2, once Q-H and Q-I are answered and the form is settled. Q-J is answered: the
+  website stays a project of its own. The collection is stored apart from the log; Q-I now asks how
+  its data is structured. What an entry holds and what comes first are decided and stand in the
+  roadmap. Where the owner's other existing favourites come from is asked with it.
 - PRs #59, #62 and #64 are closed without merging, by the owner's decision of 2026-12-23. Their
   branches stay: `claude/m1-lane-4d`, `claude/m1-unexported-live`, `claude/m1-lane-4c`.
 - Whether the log goes for good. The first version of this note said that the patterns need it;
