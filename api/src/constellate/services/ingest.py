@@ -45,7 +45,7 @@ from constellate.models import (
 )
 from constellate.repos import catalogue, events, items, observations
 from constellate.repos import sources as source_repo
-from constellate.services.sources import SourceAdapter
+from constellate.services.sources import SourceAdapter, shown_error
 
 WINDOWS = MatchWindows()
 # An error's text is kept to this much of the run row.
@@ -76,7 +76,8 @@ def ingest(
     """Run an adapter to the end, one transaction per batch, and say how the run went.
 
     Commits itself: the run row first, so a failed batch cannot take it with it, then each
-    batch with its cursor. A failure is recorded on the run and raised. A file whose hash an
+    batch with its cursor. A failure is recorded on the run and raised, both in the
+    words of ``shown_error``. A file whose hash an
     ``ok`` run already imported returns that run's summary before the adapter is asked for
     anything; a ``partial`` or ``failed`` one is read again.
     """
@@ -94,6 +95,7 @@ def ingest(
     counts: dict[str, Any] = {**dict.fromkeys(keys.split(), 0), "dropped": {}}
     given: dict[str, datetime] = {}
     span: list[datetime] = []
+    failure = None
     try:
         for batch in adapter.fetch(source.cursor):
             # Counted on a copy, so a batch that rolls back leaves no count behind.
@@ -109,14 +111,21 @@ def ingest(
         outcome = RunOutcome.PARTIAL if counts["rejected"] else RunOutcome.OK
         source_repo.finish_run(session, run, finished_at=_now(), outcome=outcome, counts=counts)
         session.commit()
-    except Exception as error:
+    except Exception as raised:
         session.rollback()
-        text = f"{type(error).__name__}: {error}"[:MAX_ERROR_CHARS]
+        failure = shown_error(raised)
+    # Outside the except, or the log would print the withheld text as the failure's context.
+    if failure:
         source_repo.finish_run(
-            session, run, finished_at=_now(), outcome=RunOutcome.FAILED, counts=counts, error=text
+            session,
+            run,
+            finished_at=_now(),
+            outcome=RunOutcome.FAILED,
+            counts=counts,
+            error=str(failure)[:MAX_ERROR_CHARS],
         )
         session.commit()
-        raise
+        raise failure
     return RunSummary(run.id, outcome, counts, False)
 
 

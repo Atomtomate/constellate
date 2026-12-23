@@ -198,9 +198,9 @@ def test_a_secret_in_a_failure_reaches_neither_sources_nor_the_log(
 @pytest.mark.parametrize(
     ("raised", "shown"),
     [
-        (fails_in_its_own_words, "RuntimeError: the service refused the request"),
-        (fails, "RuntimeError: ValueError (text withheld)"),
-        (fails_as_a_kind_of_runtime_error, "RuntimeError: NotImplementedError (text withheld)"),
+        (fails_in_its_own_words, "the service refused the request"),
+        (fails, "ValueError (text withheld)"),
+        (fails_as_a_kind_of_runtime_error, "NotImplementedError (text withheld)"),
     ],
 )
 def test_only_a_plain_runtime_error_reaches_sources_in_its_own_words(

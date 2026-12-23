@@ -66,8 +66,9 @@ def iter_export_files(
 
 
 def _why(error: Exception) -> str:
-    # A RuntimeError is about the configuration, the size cap, an encrypted zip or a file's
-    # language, so its text is safe to show; any other error could quote the record it failed on.
+    # A RuntimeError is about the configuration, the size cap or an encrypted zip, or it is a run's
+    # failure as ``ingest`` words it, so its text is safe to show; any other error could quote the
+    # record it failed on.
     return str(error) if type(error) is RuntimeError else type(error).__name__
 
 

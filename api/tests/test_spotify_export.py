@@ -315,7 +315,7 @@ def test_a_zip_a_directory_and_a_single_file_all_import(session_factory, capsys,
 
 
 def test_a_corrupt_file_fails_alone_and_the_good_one_beside_it_is_stored(
-    session_factory, capsys, tmp_path
+    client, session_factory, capsys, tmp_path
 ):
     (tmp_path / "Streaming_History_Audio_0.json").write_bytes(b'{"secret": nope')
     write(tmp_path / "Streaming_History_Audio_1.json", [GOOD])
@@ -323,10 +323,16 @@ def test_a_corrupt_file_fails_alone_and_the_good_one_beside_it_is_stored(
     status, out, err = run(tmp_path, capsys)
     assert status == 1
     assert "Streaming_History_Audio_1.json: ok; new 1" in out
-    assert "Streaming_History_Audio_0.json: failed (JSONDecodeError)" in err
-    assert "Streaming_History_Video_0.json: failed (ValueError)" in err
+    assert "Streaming_History_Audio_0.json: failed (JSONDecodeError (text withheld))" in err
+    assert "Streaming_History_Video_0.json: failed (the file is not a JSON array)" in err
     assert "secret" not in out + err
     assert counts(session_factory)[0] == 1
+    (source,) = client.get("/sources").json()["items"]
+    assert {r["error"] for r in source["recent_runs"]} == {
+        None,
+        "JSONDecodeError (text withheld)",
+        "the file is not a JSON array",
+    }
 
 
 def test_a_damaged_member_of_the_zip_fails_alone_and_a_good_copy_is_still_stored(
