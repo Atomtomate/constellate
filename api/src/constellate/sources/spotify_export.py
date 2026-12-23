@@ -76,17 +76,17 @@ _KINDS = (
 )
 
 
-def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, str] | None:
-    """The first kind whose URI field has its recognised form, with the id it carries."""
+def _recognised(record: Mapping[str, Any]) -> tuple[_Kind, Ref] | None:
+    """The first kind whose URI field has its recognised form, with the ref it names."""
     for kind in _KINDS:
         found = _URI.fullmatch(text_of(record, kind.uri_field) or "")
         if found and found["namespace"] == kind.namespace:
-            return kind, found["id"]
+            return kind, Ref(kind.namespace, found["id"])
     return None
 
 
-def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, ItemHint] | None:
-    """The item a recognised URI names, or None when the record gives it no title."""
+def _hint(record: Mapping[str, Any], kind: _Kind) -> ItemHint | None:
+    """What a record says of the item its URI names, or None when it gives no title."""
     title = text_of(record, kind.title_field)
     if title is None:
         return None
@@ -96,16 +96,16 @@ def _item(record: Mapping[str, Any], kind: _Kind, uri_id: str) -> tuple[Ref, Ite
     if (name := text_of(record, kind.creator_field)) is not None:
         ref = Ref(kind.creator_ref_namespace, name_key(name))
         creators = (CreatorHint(name, kind.creator_kind, kind.creator_role, 0, ref),)
-    return Ref(kind.namespace, uri_id), ItemHint(kind.kind, title, detail, creators)
+    return ItemHint(kind.kind, title, detail, creators)
 
 
-def _record_key(found: tuple[_Kind, str] | None, ts: datetime, ms_played: int) -> str:
+def _record_key(ref: Ref | None, ts: datetime, ms_played: int) -> str:
     """Key a record on its URI (``-`` for none), its ``ts`` as an instant and its ``ms_played``.
 
     No other field: Spotify adds, drops and re-scales them between exports, and a re-requested
     export must give a play the key its first copy had (ADR-0003, ``docs/02-domain-model.md`` §2).
     """
-    uri = f"{found[0].namespace}:{found[1]}" if found else "-"
+    uri = f"{ref.namespace}:{ref.value}" if ref else "-"
     return f"{KEY}:{uri}@{ts:%Y-%m-%dT%H:%M:%SZ}/{ms_played}"
 
 
@@ -140,14 +140,13 @@ def parse_record(record: object) -> DraftEvent:
     if isinstance(ms_played, bool) or not isinstance(ms_played, int):
         raise TypeError("ms_played is not a whole number")
     raw = {k: v for k, v in record.items() if not k.startswith("ip_addr")}
-    found = _recognised(record)
-    item = _item(record, *found) if found else None
+    kind, ref = _recognised(record) or (None, None)
     started_at, ended_at = _span(record, ts, ms_played)
     return DraftEvent(
         source=KEY,
-        record_key=_record_key(found, ts, ms_played),
-        item_ref=item[0] if item else None,
-        item_hint=item[1] if item else None,
+        record_key=_record_key(ref, ts, ms_played),
+        item_ref=ref,
+        item_hint=_hint(record, kind) if kind else None,
         started_at=started_at,
         duration_ms=ms_played,
         duration_basis=DurationBasis.MEASURED,

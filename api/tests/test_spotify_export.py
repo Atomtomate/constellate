@@ -202,6 +202,14 @@ def test_a_play_without_a_usable_item_is_stored_with_none_and_its_own_key(
     assert key == f"spotify-export:{named}@2026-03-05T10:00:00Z/5000"
 
 
+def test_an_untitled_play_of_a_track_the_log_has_is_that_track(session_factory, capsys, tmp_path):
+    untitled = {**GOOD, "ts": "2026-03-05T11:00:00Z", "master_metadata_track_name": None}
+    assert run(write(tmp_path / "x.json", [GOOD, untitled]), capsys)[0] == 0
+    assert counts(session_factory) == (2, 2, 1)
+    with session_factory() as s:
+        assert None not in s.scalars(select(Event.item_id)).all()
+
+
 def test_every_play_that_ended_in_one_second_is_stored_and_a_later_export_adds_none(
     session_factory, capsys, tmp_path
 ):

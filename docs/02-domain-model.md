@@ -106,9 +106,9 @@ already has the video it names: then it is that item (§3). A watch stored befor
 video keeps no ref and is not repaired later; its `record_key` holds the id. The URL is not taken as
 a title, because a YouTube item keeps its first one. The timeline shows an event with no item,
 per-item totals cannot, and a total says how many it left out. A play the Spotify export names by a
-URI but no title is such an event too, because an item's title is the owner's own record's; it stays
-one, since a later file that has the title repeats its `record_key`. The owner, 2026-10-19, asked
-"An unidentifiable watch
+URI but no title is such an event too, unless the log already has the item, because an item's title
+is the owner's own record's; it stays one, since a later file that has the title repeats its
+`record_key`. The owner, 2026-10-19, asked "An unidentifiable watch
 (a removed or private video) becomes an event with no item, which needs an immutable event.service
 column that docs/02 §1 and §6 and ADR-0003 as written forbid; or a placeholder item per such record
 instead. This gates the first migration too (issue #21).", chose "Null item, record rewritten first
