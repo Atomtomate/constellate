@@ -118,7 +118,7 @@ class DraftEvent:
     item but does not say what it is has the ref alone, which finds an item the log already has and
     never creates one; a hint needs its ref.
 
-    ``started_at`` is already derived (the export's is ``ts - ms_played``), and
+    ``started_at`` is already derived (the export's is ``ts - ms_played`` unless made offline), and
     ``duration_ms`` is set exactly when the basis is ``measured``, the database's own check.
     ``ended_at`` is the instant the source saw the play end (the export's ``ts``, the poller's
     closing sample), none for a scrobble, a watch or a play made offline; matching compares it,
