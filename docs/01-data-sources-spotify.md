@@ -341,13 +341,13 @@ adopting (inferred).
 
 | Path | "How long" | Start time | Identifier |
 |------|------------|------------|------------|
-| Extended history | `ms_played`, measured | `ts − ms_played`; `ts` is the end | URI |
+| Extended history | `ms_played`, measured | `ts − ms_played`; `ts` is the end. Offline: `offline_timestamp` | URI |
 | Account data | `msPlayed`, measured | `endTime − msPlayed` | Names only |
 | Playback-state poller | Summed while playing, ± Δ | ± Δ, or `timestamp` | URI |
 | `recently-played` | Track length, completed plays only | `played_at`, start or end | URI |
 | Last.fm, ListenBrainz | None, or track length | Scrobble time, the start | Names |
 
-Every start time here except the poller's is derived, not given (inferred).
+Every start time here except the poller's and an offline play's is derived, not given (inferred).
 
 So "how long" has one meaning for the tracker, milliseconds listened, and each event should
 record where its number came from. A duration taken from track length is an estimate that a

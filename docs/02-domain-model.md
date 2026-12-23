@@ -296,7 +296,8 @@ gains or loses its identifier, because the places move, so a stored record also 
 with its own identifier, start and duration. Each answers for one draft, and for none while its own
 key still arrives for the same play. An event stored before its identifier came keeps no item, as
 where only the title was missing (§1): giving it one takes a second observation of one stream, or
-a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`.
+a replaced one, and ADR-0003 allows neither. The run counts these as `named_later`, but in a loop
+as `duplicate` where the new key was another play's before.
 
 **Three limits are accepted** *(2026-12-23)*: places are counted in one file, so of two plays that
 share a key in two files the second is not stored; the search by start sees one batch at a time, so

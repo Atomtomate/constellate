@@ -102,8 +102,7 @@ def _hint(record: Mapping[str, Any], kind: _Kind) -> ItemHint | None:
 def _record_key(ref: Ref | None, ts: datetime, ms_played: int) -> str:
     """Key a record on its URI (``-`` for none), its ``ts`` as an instant and its ``ms_played``.
 
-    No other field: Spotify adds, drops and re-scales them between exports, and a re-requested
-    export must give a play the key its first copy had (ADR-0003, ``docs/02-domain-model.md`` §2).
+    No other field: ``docs/02-domain-model.md`` §2 says why.
     """
     uri = f"{ref.namespace}:{ref.value}" if ref else "-"
     return f"{KEY}:{uri}@{ts:%Y-%m-%dT%H:%M:%SZ}/{ms_played}"
@@ -112,16 +111,13 @@ def _record_key(ref: Ref | None, ts: datetime, ms_played: int) -> str:
 def _span(
     record: Mapping[str, Any], ts: datetime, ms_played: int
 ) -> tuple[datetime, datetime | None]:
-    """When a play started, and when it was seen to end.
+    """When a play started, and when it was seen to end: ``None`` for a play made offline.
 
-    ``ts`` is when Spotify learned of the end. For a play made offline that is when the device
-    was next online, so the start is the device's own ``offline_timestamp`` and nobody saw the
-    end. A stamp too late for the play to have ended by ``ts`` is not believed.
+    ``docs/02-domain-model.md`` §2 has the rule, and says which device stamps are not believed.
     """
     derived = ts - timedelta(milliseconds=ms_played)
     stamp = record.get("offline_timestamp")
     if record.get("offline") is True and isinstance(stamp, int):
-        # To the second, so that one play starts alike in an export of either unit.
         seconds = stamp // 1000 if stamp >= _FIRST_MS_STAMP else stamp
         if _OPENED <= seconds <= derived.timestamp():
             return datetime.fromtimestamp(seconds, UTC), None
@@ -166,9 +162,8 @@ class SpotifyExportFile:
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
         """Parse the file and yield its drafts oldest first, in batches; no cursor.
 
-        Rows that share a key and differ anywhere are plays of their own, such as one song
-        looped offline and reported at once: each after the first is keyed with its place among
-        them. A row that repeats another in every field keeps that one's key.
+        Rows that share a key and differ anywhere are keyed with their place among them
+        (``docs/02-domain-model.md`` §2).
         """
         rows: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
 
