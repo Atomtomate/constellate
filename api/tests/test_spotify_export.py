@@ -6,7 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError
 
 from constellate.config import settings
 from constellate.domain.draft import Batch, CreatorHint, DraftEvent, ItemHint, Ref
@@ -14,8 +15,10 @@ from constellate.domain.matching import NAME_REF_NAMESPACE, name_key
 from constellate.domain.vocab import CreatorKind, CreatorRole, DurationBasis, ItemKind
 from constellate.importers import files
 from constellate.importers import spotify_export as command
-from constellate.models import CreatorRef, Event, Item, Observation
+from constellate.models import CreatorRef, Event, Item, Observation, Source
+from constellate.repos.events import lock_service
 from constellate.services.ingest import ingest
+from constellate.services.retention import delete_unexported
 from constellate.sources.records import BATCH_SIZE
 from constellate.sources.spotify_export import SpotifyExportFile, parse_record
 from factories import OWNER
@@ -51,6 +54,7 @@ PLAYS = [
 # Made offline, by its device's clock at that same time, and reported a day later.
 PLAYS.append(PLAYS[-1])
 TOTAL_MS = 30000 + 600000 + 120000 + 1000 + 2000 + 0 + 45000 + 60000
+EXPORT, POLLER, LASTFM = "spotify-export", "spotify-poller", "lastfm-scrobbles"
 
 
 @pytest.fixture(autouse=True)
@@ -77,6 +81,62 @@ def run(path, capsys) -> tuple[int, str, str]:
     status = command.main([str(path)])
     out = capsys.readouterr()
     return status, out.out, out.err
+
+
+def at(minute) -> dt.datetime:
+    return dt.datetime(2026, 4, 1, tzinfo=dt.UTC) + dt.timedelta(minutes=minute)
+
+
+def live(session_factory, source, *plays):
+    """Store (title, minute) plays as this live source has them; only the poller sees an end."""
+    artist = Ref("spotify:artist-name", name_key("Test Artist One"))
+    credit = CreatorHint("Test Artist One", CreatorKind.ARTIST, CreatorRole.ARTIST, 0, artist)
+    polled = source == POLLER
+    drafts = tuple(
+        DraftEvent(
+            source=source,
+            record_key=f"{source}:{title}@{minute}",
+            item_ref=Ref("spotify:track", title)
+            if polled
+            else Ref(NAME_REF_NAMESPACE, f"test artist one|{name_key(title)}"),
+            item_hint=ItemHint(ItemKind.TRACK, title, {}, (credit,)),
+            started_at=at(minute),
+            duration_ms=180_000 if polled else None,
+            duration_basis=DurationBasis.MEASURED if polled else DurationBasis.TO_END,
+            raw={},
+            ended_at=at(minute + 3) if polled else None,
+        )
+        for title, minute in plays
+    )
+    adapter = SimpleNamespace(key=source, service="spotify", fetch=lambda cursor: [Batch(drafts)])
+    with session_factory() as s:
+        ingest(s, adapter)
+
+
+def exported(*plays) -> list[dict]:
+    """The records of (title, minute) plays by the same artist, three minutes each."""
+    return [
+        {
+            "ts": at(minute + 3).isoformat(),
+            "ms_played": 180_000,
+            "spotify_track_uri": f"spotify:track:{title}",
+            "master_metadata_track_name": title,
+            "master_metadata_album_artist_name": "Test Artist One",
+        }
+        for title, minute in plays
+    ]
+
+
+def held(session_factory) -> set[tuple[str, str]]:
+    """Every observation as its event's title and its source."""
+    with session_factory() as s:
+        rows = s.execute(
+            select(Item.title, Source.key)
+            .join(Event, Event.item_id == Item.id)
+            .join(Observation, Observation.event_id == Event.id)
+            .join(Source, Source.id == Observation.source_id)
+        )
+        return {tuple(row) for row in rows}
 
 
 def test_the_export_is_stored_as_exactly_its_plays_and_a_second_run_adds_nothing(
@@ -272,24 +332,67 @@ def test_a_scrobble_of_an_exported_track_finds_its_item(session_factory, capsys)
         ("spotify:show-name", "invented show"),
         ("spotify:show-name", "invented book"),
     }
-    artist = Ref("spotify:artist-name", name_key("Test Artist One"))
-    credit = CreatorHint("Test Artist One", CreatorKind.ARTIST, CreatorRole.ARTIST, 0, artist)
-    scrobble = DraftEvent(
-        source="lastfm-scrobbles",
-        record_key="lastfm:later",
-        item_ref=Ref(NAME_REF_NAMESPACE, "test artist one|alpha song"),
-        item_hint=ItemHint(ItemKind.TRACK, "Alpha Song", {}, (credit,)),
-        started_at=dt.datetime(2026, 4, 1, tzinfo=dt.UTC),
-        duration_ms=None,
-        duration_basis=DurationBasis.TO_END,
-        raw={},
-    )
-    live = SimpleNamespace(
-        key="lastfm-scrobbles", service="spotify", fetch=lambda cursor: [Batch((scrobble,))]
-    )
-    with session_factory() as s:
-        ingest(s, live)
+    live(session_factory, LASTFM, ("Alpha Song", 0))
     assert counts(session_factory) == (before[0] + 1, before[1] + 1, before[2])
+
+
+@pytest.mark.parametrize("sources", [(POLLER,), (LASTFM,), (POLLER, LASTFM)])
+def test_a_live_play_an_export_covers_and_does_not_hold_goes_with_its_item(
+    session_factory, capsys, tmp_path, sources
+):
+    for source in sources:
+        plays = ("Before", -1), ("Held", 0), ("Held", 30), ("Copy", 60), ("After", 61)
+        live(session_factory, source, *plays)
+    write(tmp_path / "Streaming_History_Audio_0.json", exported(("Held", 0), ("Last", 60)))
+    status, out, _ = run(tmp_path, capsys)
+    assert (status, "Deleted 2 live play(s)" in out) == (0, True)
+    stay = {(title, source) for title in ("Before", "After") for source in sources}
+    left = {("Held", EXPORT), ("Last", EXPORT)} | stay
+    assert held(session_factory) == left
+    # Four plays; until an export names a track, each live source has an item of its own for it.
+    assert counts(session_factory) == (4, len(left), len(left))
+
+
+@pytest.mark.parametrize("audio", [[], [("Early", 0), ("Song", 8)]])
+def test_the_video_file_never_says_what_time_is_covered(session_factory, capsys, tmp_path, audio):
+    live(session_factory, POLLER, ("Heard", 30))
+    clips = exported(("Clip", -900), ("Clip", 900))
+    write(tmp_path / "Streaming_History_Video_0.json", clips)
+    if audio:
+        write(tmp_path / "Streaming_History_Audio_0.json", exported(*audio))
+    status, out, _ = run(tmp_path, capsys)
+    assert (status, "Deleted" in out) == (0, False)
+    assert ("Heard", POLLER) in held(session_factory)
+
+
+@pytest.mark.parametrize(("damaged", "status"), [({}, 1), ([{"ts": "no time"}], 0)])
+def test_no_live_play_goes_until_every_record_is_in_and_then_the_whole_time_counts(
+    session_factory, capsys, tmp_path, damaged, status
+):
+    live(session_factory, POLLER, ("CopyInFirst", 5), ("InSecond", 40), ("CopyInSecond", 50))
+    write(tmp_path / "Streaming_History_Audio_0.json", exported(("One", 0), ("Two", 20)))
+    second = write(tmp_path / "Streaming_History_Audio_1.json", damaged)
+    assert run(tmp_path, capsys)[0] == status
+    stay = {title for title, source in held(session_factory) if source == POLLER}
+    assert stay == {"CopyInFirst", "InSecond", "CopyInSecond"}
+
+    write(second, exported(("InSecond", 40), ("Last", 60)))
+    status, out, _ = run(tmp_path, capsys)
+    assert (status, "Deleted 2 live play(s)" in out) == (0, True)
+    assert {source for _, source in held(session_factory)} == {EXPORT}
+
+
+def test_no_live_play_is_deleted_while_a_run_stores_a_batch(engine, session_factory, session):
+    if engine.dialect.name != "postgresql":
+        pytest.skip("advisory locks are Postgres only")
+    live(session_factory, POLLER, ("Copy", 9))
+    with session_factory() as storing:
+        lock_service(storing, "spotify")
+        session.execute(text("SET LOCAL lock_timeout = '300ms'"))
+        with pytest.raises(OperationalError):
+            delete_unexported(session, service="spotify", first=at(0), last=at(60))
+    session.rollback()
+    assert held(session_factory) == {("Copy", POLLER)}
 
 
 @pytest.mark.parametrize("layout", ["zip", "directory", "file"])
