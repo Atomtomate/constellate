@@ -82,3 +82,7 @@ Six versions: the bench for whatever is alive, with two new instruments (Games a
 recurring rounds over eight weeks, Events as an instrument for dates behind and ahead), doors for
 every section, and more steampunk. They differ in how far the steampunk goes and in how bench and
 doors are arranged.
+
+While it was being drawn, the owner said that one of the round 6 forms may be the closest yet to
+the front page, and that the project may have to be developed for several more weeks before they
+know what to put there. The front page is parked on that; the work goes on with music.

@@ -38,6 +38,9 @@ What the owner said, paraphrased.
 
 ## Holding a place
 
+- The front page is parked. The owner named one form of round 6 as the closest so far (which one is
+  being confirmed), and expects that the project has to grow for some weeks before they know what
+  belongs on it. What its picture may draw on waits with it.
 - Music: the four forms stay until one is picked.
 
 ## Not clear yet
