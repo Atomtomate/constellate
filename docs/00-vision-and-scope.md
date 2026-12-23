@@ -61,8 +61,8 @@ they want to write down is being asked; [07](07-roadmap.md)'s M2 follows the ans
 
 - One user: the owner. No accounts beyond that.
 - Adding, describing, finding and changing an entry of the collection.
-- Picking entries from the imported history files of Spotify and YouTube. How each file works is in
-  [`01-data-sources-spotify.md`](01-data-sources-spotify.md) and
+- Picking entries from a list made from the history files of Spotify and YouTube. How each file
+  works is in [`01-data-sources-spotify.md`](01-data-sources-spotify.md) and
   [`01-data-sources-youtube.md`](01-data-sources-youtube.md).
 - Everything exported, in a plain format, at any time.
 
@@ -96,5 +96,5 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 - Something the owner comes across is in the collection within thirty seconds, from the phone, with
   what they want to say about it.
 - "Who were those creators again?" is answered by the site for a theme, in one screen.
-- An old favourite can be found in the imported history and picked, without remembering its name.
+- An old favourite can be found in the history files' list and picked, without remembering its name.
 - Everything can be exported, in a plain format, at any time.

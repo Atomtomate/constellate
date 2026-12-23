@@ -24,9 +24,10 @@ a hand-kept collection needs is being looked at again as part of this.
 
 **What the chosen host must still show**, for what the decisions so far require of it:
 
-- **Database backups kept at most five days**, with the plain-format export of the log as the
-  long-term copy, because a backup holds cache rows past what the services' terms allow
-  (`02-domain-model.md` §4).
+- **Database backups kept at most five days** while they hold what a service only lends, which is
+  nothing as long as video lengths are not fetched; the owner's own entries need older ones, with
+  the plain-format export of the log as the long-term copy, because a backup holds cache rows past
+  what the services' terms allow (`02-domain-model.md` §4).
 - **From M3, the calendar's feed reachable from the internet**, because Proton Calendar and
   Google Calendar fetch a subscribed calendar from their own servers (the calendar idea's
   "How it fits the model", inferred there).

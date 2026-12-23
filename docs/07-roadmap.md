@@ -7,9 +7,9 @@
 Ordered by dependency, not by date. Written on the day the repository was created and reordered the
 same day, when the owner named the tracker as the first priority; the calendar was inserted as M3
 on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose collected
-and nothing recorded ([00](00-vision-and-scope.md)); that M1 therefore ends with the import of the
-history files, and M2 is next, is the coordinator's reading. The GitHub milestones mirror the
-headings here, and `scripts/check_board.py` says when they do not.
+and nothing recorded ([00](00-vision-and-scope.md)); that M1 therefore ends as it is built, and M2
+is next, is the coordinator's reading. The GitHub milestones mirror the headings here, and
+`scripts/check_board.py` says when they do not.
 
 ---
 
@@ -47,7 +47,7 @@ the owner to choose from.
   layering check, and the gate areas with their workflows — no product endpoint and no table
   yet (ADR-0002) — **done** *(2026-10-11, PR #9)*.
 - Spotify's extended streaming history, imported from its file. *(Built, PR #46, and corrected in
-  #60, which is open; the owner's real file is expected around 2027-01-22, #15.)*
+  #60; the owner's real file is expected around 2027-01-22, #15.)*
 - YouTube's watch history, imported from Google Takeout's file. *(Built, PRs #51 and #58; the
   owner's first real file was imported into a trial copy in December 2026, #16.)*
 - A timeline of both, and totals by day, week and month, and by artist, channel, track and
@@ -72,7 +72,12 @@ second to the collection.
 real history before something runs once a day to delete the rows older than 30 days, as YouTube's
 terms require (`02-domain-model.md` §4).
 
-**Done when:** both files are imported, and a favourite of years ago can be found in them.
+**Ends here** *(2026-12-23, the coordinator's decision, after the reviewer's trials on the branch
+`claude/review-trials`)*. What is built stays and rests; the owner's real files are not imported
+into it. A list to choose from and the patterns can both be read from the files directly, and an
+import deletes an artist that no song credits any more, with whatever the owner wrote about them.
+The Spotify file is still checked when it arrives, in a database that is thrown away afterwards.
+Whether the log goes for good is asked once M2's first version is in use.
 
 ---
 
@@ -80,13 +85,14 @@ terms require (`02-domain-model.md` §4).
 
 **The product, and next.** What the owner chooses, with what they want to say about it.
 
-It does not wait for the end of M1: an entry needs no play, and Spotify's file comes only around
-2027-01-22. **Artists and channels first**, added with the phone's **Share button** (the owner,
-2026-12-23). What they want to write down about one is being asked, and the bullets below change
-with the answer.
+**Artists and channels first**, added with the phone's **Share button** (the owner, 2026-12-23).
+What they want to write down about one is being asked, and the bullets below change with the
+answer. Two decisions come before the first table and the first form: whether the collection gets
+tables of its own, and whether the website stays a project of its own.
 
-- Add an artist or a channel: shared from the phone, or picked from the imported history. Then
-  videos, songs and websites. Where title and creator of an entry nobody played come from is Q-H.
+- Add an artist or a channel: shared from the phone, or picked from a list made from the history
+  files. Then videos, songs and websites. Where title and creator of an entry nobody played come
+  from is Q-H.
 - Describe it: a rating, a note, themes.
 - Browse and search by theme, creator, source, time and rating.
 
