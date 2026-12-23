@@ -1,11 +1,16 @@
 """Remove a finished worktree: `python scripts/remove_worktree.py <path>`.
 
 Git removes no worktree that holds the fleet's submodule without `--force`, and with it deletes
-uncommitted work without a word. So this looks first.
+whatever is there without a word. So this looks first, at what exists nowhere else: files in no
+commit, ignored ones such as `api/.env` that no command makes again, and commits on no branch.
 """
 
 import subprocess
 import sys
+from pathlib import Path
+
+#: Ignored, and made again by `infra/ready.py`, a build or a run.
+MADE_AGAIN = {"node_modules", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache", ".work", "dist"}
 
 
 def git(*args: str) -> str:
@@ -18,10 +23,16 @@ def git(*args: str) -> str:
 
 def held(path: str) -> str | None:
     """What would be lost with this worktree, or None."""
-    if git("-C", path, "status", "--porcelain", "--untracked-files=all"):
-        return "it holds work that is in no commit"
-    if not git("-C", path, "branch", "--all", "--contains", "HEAD", "--format=%(refname)"):
-        return "its commits are on no branch"
+    for line in git("-C", path, "status", "--porcelain", "--ignored").splitlines():
+        name = Path(line[2:].strip().strip('"'))
+        if name.name not in MADE_AGAIN and not name.name.endswith((".egg-info", ".tsbuildinfo")):
+            return f"{name} is in no commit"
+    if not git("-C", path, "for-each-ref", "--contains", "HEAD", "refs/heads", "refs/remotes"):
+        return "its last commit is on no branch"
+    fleet = Path(path, ".claude/agents")
+    if (fleet / ".git").exists():
+        if git("-C", str(fleet), "log", "--format=%h", "HEAD", "--branches", "--not", "--remotes"):
+            return "a commit in .claude/agents is not pushed"
     return None
 
 

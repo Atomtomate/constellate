@@ -37,7 +37,7 @@ code that makes the mistake impossible, then a test that fails when the invarian
 check under `scripts/` with a countable answer, then prose, and prose only when none of the three \
 can express it, saying which and why.
 
-Write your report to `.work/review.md` in this worktree (create the directory; git ignores it), in \
+Write your report to `.work/{report}` in this worktree (create the directory; git ignores it), in \
 the shape your definition's `## Report` gives, at most 80 lines, opening with `Reviewed at \
 {head}`. Friction and what carried you are sections of that report: write no file for them. Return \
 what that section asks for, in at most ten lines.
@@ -67,13 +67,15 @@ def census(numstat: str) -> str:
     return f"{files} file(s), +{added.total():,} / -{removed.total():,} lines ({kinds})"
 
 
-def warn_of_an_old_fleet() -> None:
-    """Say when the agents used here trail their repository; nothing else does."""
+def hold_to_the_newest_fleet() -> None:
+    """Stop when the agents used here trail their repository; nothing else says so."""
+    if not Path(".claude/agents/.git").exists():
+        sys.exit("brief: .claude/agents is empty; `python infra/ready.py fleet` fills it")
     git("-C", ".claude/agents", "fetch", "--quiet", "origin", "main")
     behind = git("-C", ".claude/agents", "rev-list", "--count", "HEAD..origin/main")
     if behind != "0":
-        print(f"brief: .claude/agents is {behind} commits behind; move it before the pass, since "
-              "a pointer moved afterwards counts as not reviewed", file=sys.stderr)
+        sys.exit(f"brief: .claude/agents is {behind} commits behind. Move it first and commit: "
+                 "git -C .claude/agents checkout -q origin/main")
 
 
 if __name__ == "__main__":
@@ -85,13 +87,14 @@ if __name__ == "__main__":
     parser.add_argument("--base", default="main", help="the branch the pull request goes into")
     parser.add_argument("--since", help="a second pass: the commit the first one read")
     args = parser.parse_args()
-    warn_of_an_old_fleet()
+    hold_to_the_newest_fleet()
     git("fetch", "--quiet", "origin", args.base)
     span = f"{args.since or 'origin/' + args.base}...HEAD"
     print(BRIEF.format(
         branch=git("branch", "--show-current"),
         pr=args.pr,
         worktree=git("rev-parse", "--show-toplevel"),
+        report="review-of-the-fixes.md" if args.since else "review.md",
         head=git("rev-parse", "--short=12", "HEAD"),
         diff=f"git diff {span}",
         scope="This is a second pass: these are the fixes made since the first, and whether one "

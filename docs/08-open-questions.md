@@ -82,6 +82,13 @@ a creator, the same files give every row a new id, and one entry may hold an art
 channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
 preparing it.
 
+### Q-K — What may the totals add up of YouTube's video lengths?
+
+`repos/totals.py` sums lengths fetched from YouTube. The digest of 2026-12-23 names a clause of
+YouTube's policy (III.E.4.h) on figures derived from its data, which `01-data-sources-youtube.md` lacks
+and which has not been read again since. Nothing real is in the totals, so it waits until somebody
+wants to use them.
+
 ---
 
 ## Answered

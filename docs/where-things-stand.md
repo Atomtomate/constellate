@@ -20,8 +20,6 @@ the pull requests (`git log`), what is planned in [07](07-roadmap.md), what is u
 
 - ADR-0003 needs a dated revision for #60, which nobody has written: an offline play starts at the
   device's stamp, and a record whose identifier changed is known by its start and length.
-- What a sum of YouTube's video lengths may show under its policy (III.E.4.h) is the owner's to decide
-  before the totals are used; `repos/totals.py` adds them up today (digest of 2026-12-23).
 - `api/src/constellate/main.py` sets `root_path`, which FastAPI calls deprecated.
 - The collection's routes take more than the 4 KiB a request may have today (`MAX_BODY_BYTES`).
 - The first version of the collection needs an export and a backup: today's export writes plays only.

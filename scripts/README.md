@@ -8,7 +8,7 @@ Small checks on a bare Python, nothing to install. They report and change nothin
 | `check_docs.py` | Does every relative link and heading exist, every ADR a document names, and does the ADR index give each its status, and is no letter of an open question used twice? | Hooks and build |
 | `check_layering.py` | Do the API's imports follow [`docs/03`](../docs/03-architecture.md), does SQL stay in `repos/`? | Hooks and build |
 | `check_pr.py` | Does a pull request that is marked ready go into `main`, wait on nothing, and say which commit was reviewed, with no code changed after it? | The build |
-| `review_briefs.py` | Prints the brief for the `pr-review` agent, and says when the agents are out of date. | The session, once per pull request |
+| `review_briefs.py` | Prints the brief for the `pr-review` agent, and stops when the agents are out of date. | The session, once per pull request |
 | `remove_worktree.py` | Removes a finished worktree, unless something in it would be lost. `git worktree list` names them. | A session, by hand |
 
 The build is `.github/workflows/`; `tests/test_checks.py` fails when the hooks and the build differ.

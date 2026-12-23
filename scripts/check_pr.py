@@ -1,9 +1,9 @@
 """May a pull request that is marked ready be merged, going by its text? The build runs this.
 
 A draft passes. A ready one goes into `main`, waits on no open pull request ("merge after #N"), and
-has a heading "Review". Under it stands "Reviewed at `<commit>`", with "Folded at `<commit>`" where
-findings were fixed: code that changed after the last commit named there was seen by nobody. Or the
-section opens "Not run: <why>", which the product's code cannot claim.
+has a heading "Review". That section opens "Reviewed at `<commit>`", with "Folded at `<commit>`"
+further down where findings were fixed: code that changed after the last of them was seen by nobody.
+Or it opens "Not run: <why>", which the product's code cannot claim.
 """
 
 import json
@@ -14,10 +14,12 @@ import sys
 from pathlib import Path
 
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")
+FENCE = re.compile(r"^(```+|~~~+).*?^\1", re.M | re.S)
 NOT_RUN = re.compile(r"^\W*not run\b[\s*_`]*:[\s*_`]*(.*)", re.I)
-PLACEHOLDER = re.compile(r"(to be|tbd|todo|yet|pending|later|\W*$)", re.I)
-READ = re.compile(r"\b(?:reviewed|folded) at\W+([0-9a-f]{7,40})\b", re.I)
-AFTER = re.compile(r"\bmerge after #(\d+)", re.I)
+PLACEHOLDER = re.compile(r"((to be (done|filled|run)|tbd|todo|not|will|pending|later)\b|<|\W*$)", re.I)
+READ = re.compile(r"^\W*reviewed at\W+([0-9a-f]{7,40})\b", re.I)
+FOLDED = re.compile(r"(?<!not )\bfolded at\W+([0-9a-f]{7,40})\b", re.I)
+AFTER = re.compile(r"\bmerge after[\s*_`]+([\w.-]+/[\w.-]+)?#(\d+)", re.I)
 PRODUCT = ("api/", "web/")
 
 
@@ -29,7 +31,7 @@ def git(*args: str) -> subprocess.CompletedProcess[str]:
 def review(body: str) -> str | None:
     """What stands under the heading "Review", its own subheadings included."""
     level, found = 0, []
-    for line in body.splitlines():
+    for line in FENCE.sub("", body.replace("\r\n", "\n")).splitlines():
         heading = HEADING.match(line)
         if level and heading and len(heading[1]) <= level:
             break
@@ -48,31 +50,37 @@ def problem(body: str, base: str, head: str) -> str | None:
     section = review(body)
     if not section:
         return "its text has nothing under a heading 'Review'"
-    own = git("diff", "--name-only", f"{base}...{head}").stdout.splitlines()
-    own = [name for name in own if not name.endswith(".md")]
-    commits = READ.findall(section)
-    if not commits:
+    read = READ.match(section)
+    last = [read[1], *FOLDED.findall(section)][-1] if read else None
+    # What was there when it was read counts too: a file set back since then is a change.
+    own = [
+        name
+        for tip in filter(None, (head, last))
+        for name in git("diff", "--name-only", f"{base}...{tip}").stdout.splitlines()
+        if not name.endswith(".md")
+    ]
+    if not last:
         why = NOT_RUN.match(section)
         if not why or PLACEHOLDER.match(why[1]):
-            return "its review says neither 'Reviewed at `<commit>`' nor 'Not run: <why>'"
+            return "its review opens neither 'Reviewed at `<commit>`' nor 'Not run: <why>'"
         product = [name for name in own if name.startswith(PRODUCT)]
         return f"it changes the product, which needs a review: {product[0]}" if product else None
-    if git("merge-base", "--is-ancestor", commits[-1], head).returncode:
-        return f"{commits[-1]}, which its review names, is no commit of this branch"
-    since = git("diff", "--name-only", commits[-1], head).stdout.splitlines()
+    if git("merge-base", "--is-ancestor", last, head).returncode:
+        return f"{last}, which its review names, is no commit of this branch"
+    since = git("diff", "--name-only", last, head).stdout.splitlines()
     unseen = [name for name in since if name in own]
     if unseen:
-        return f"changed after {commits[-1]}, so not reviewed: {', '.join(unseen[:5])}"
+        return f"changed after {last}, so not reviewed: {', '.join(unseen[:5])}"
     return None
 
 
-def is_open(number: str) -> bool:
-    """Whether a pull request of this repository is still open."""
+def state(number: str) -> str:
+    """Whether a pull request of this repository is open or closed, or that there is none."""
     path = f"repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{number}"
     done = subprocess.run(
-        ["gh", "api", path, "--jq", ".state"], capture_output=True, text=True, check=True
+        ["gh", "api", path, "--jq", ".state"], capture_output=True, text=True, encoding="utf-8"
     )
-    return done.stdout.strip() == "open"
+    return "not to be read as a pull request" if done.returncode else done.stdout.strip()
 
 
 def refusal(pr: dict) -> str | None:
@@ -80,9 +88,11 @@ def refusal(pr: dict) -> str | None:
     body = pr["body"] or ""
     if pr["base"]["ref"] != "main":
         return f"it goes into {pr['base']['ref']} and not into main, so it stays a draft"
-    waits = [number for number in AFTER.findall(body) if is_open(number)]
-    if waits:
-        return f"it waits on #{waits[0]}, which is open"
+    for elsewhere, number in AFTER.findall(body):
+        if elsewhere:
+            return f"it waits on {elsewhere}#{number}; delete that line once it has merged"
+        if (now := state(number)) != "closed":
+            return f"it waits on #{number}, which is {now}"
     return problem(body, "origin/main", pr["head"]["sha"])
 
 
