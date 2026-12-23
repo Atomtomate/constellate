@@ -45,7 +45,8 @@ the owner of the source's row; `CONSTELLATE_PASSWORD_HASH`, the sign-in password
 owner id; `CONSTELLATE_SESSION_DAYS`, default 30; `CONSTELLATE_COOKIE_SECURE`, default true, false
 only for the development http origin; `CONSTELLATE_TIMEZONE`, an IANA zone name, default `UTC`,
 the one zone the log's local days are cut in (`docs/02-domain-model.md` §8) — a name `zoneinfo`
-cannot find, or one of no place such as `CET`, stops the process at startup; and `CONSTELLATE_YOUTUBE_API_KEY`, the Data API key
+cannot find, or one of no place such as `CET`, stops the process at startup; and
+`CONSTELLATE_YOUTUBE_API_KEY`, the Data API key
 `python -m constellate.enrich` asks with, unset by default, and then the command asks nothing and
 exits 0. A setting belongs to whoever adds it (`.claude/agents.local.md`, file ownership).
 
