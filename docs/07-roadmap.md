@@ -84,15 +84,18 @@ in use.
 
 **The product, and next.** What the owner chooses, with what they want to say about it.
 
-**Artists and channels first**, added with the phone's **Share button** (the owner, 2026-12-23).
-What they want to write down about one is being asked, and the bullets below change with the
-answer. Q-I and Q-J in [08](08-open-questions.md) come before the first table and the first form:
-whether the collection gets tables of its own, and whether the website stays a project of its own.
+**Artists and channels first**, added with the phone's **Share button**, beginning with those the
+owner already follows. Q-I and Q-J in [08](08-open-questions.md) come before the first table and
+the first form: whether the collection gets tables of its own, and whether the website stays a
+project of its own.
 
 - Add an artist or a channel: shared from the phone, or picked from a list made from the history
   files. Then videos, songs and websites. Where title and creator of an entry nobody played come
   from is Q-H.
-- Describe it: a rating, a note, themes.
+- Describe it, starting with a rating, a note and themes. The owner decided on 2026-12-23, on a
+  sketch: each kind of entry has details of its own, which they change on the website as they go;
+  a single entry can have extra ones; a detail taken away hides what was written in it, and
+  putting it back shows it again.
 - Browse and search by theme, creator, source, time and rating.
 
 **Done when:** the owner's existing favourites are in, and a new one goes in from a phone in
