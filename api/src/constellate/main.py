@@ -1,15 +1,15 @@
 """FastAPI application.
 
-Wires together the HTTP layer: the error envelope, the request-id middleware, the health
-router, sign-in and the read side of the log. Every client — the website, any app — reaches
-the data through this application's endpoints on equal terms; no client gets privileged access
-(see docs/03-architecture.md, "The contract is the only path to data").
+Wires together the HTTP layer: the error envelope, the body limit, the request-id middleware,
+the health router, sign-in and the read side of the log. Every client — the website, any app —
+reaches the data through this application's endpoints on equal terms; no client gets privileged
+access (see docs/03-architecture.md, "The contract is the only path to data").
 """
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from constellate.api import errors, request_id
-from constellate.api.deps import require_session
+from constellate.api import body_limit, errors, request_id
+from constellate.api.deps import no_store, require_session
 from constellate.api.routers import auth, events, health, sources, totals
 from constellate.logging_config import configure_logging
 
@@ -32,6 +32,7 @@ app = FastAPI(
 )
 
 errors.install(app)
+body_limit.install(app)
 request_id.install(app)
 
 # Public routes are mounted on the app; everything else joins `protected`, so a router added
@@ -39,7 +40,7 @@ request_id.install(app)
 app.include_router(health.router)
 app.include_router(auth.login_router)
 
-protected = APIRouter(dependencies=[Depends(require_session)])
+protected = APIRouter(dependencies=[Depends(require_session), Depends(no_store)])
 protected.include_router(auth.router)
 protected.include_router(events.router)
 protected.include_router(totals.router)

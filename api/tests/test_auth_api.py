@@ -1,12 +1,16 @@
+import asyncio
 import datetime as dt
 import hashlib
+import json
 import re
 import uuid
 
 import pytest
+from fastapi import HTTPException
 from pydantic import SecretStr
 from sqlalchemy import select
 
+from constellate.api.body_limit import MAX_BODY_BYTES, BodyLimitMiddleware
 from constellate.config import settings
 from constellate.models import AuthSession
 from constellate.services import auth
@@ -84,6 +88,72 @@ def test_wrong_password_is_the_plain_401(anon_client, configured):
 
 def test_overlong_password_is_rejected_before_hashing(anon_client, configured):
     assert login(anon_client, "x" * 257).status_code == 422
+
+
+def test_a_body_over_the_limit_is_a_413_in_the_envelope(anon_client, configured, monkeypatch):
+    monkeypatch.setattr(auth, "_matches", lambda *_: pytest.fail("checked"))
+    response = login(anon_client, "x" * MAX_BODY_BYTES)
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "invalid_request"
+    assert "x-request-id" in response.headers
+
+
+def test_the_body_limit_counts_every_part_of_a_body():
+    """Straight at the middleware: the test client sends any body as one part."""
+
+    async def receive():
+        return {"type": "http.request", "body": b"x" * 3000, "more_body": True}
+
+    async def reads_two_parts(scope, receive, send):
+        await receive()
+        await receive()
+
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(BodyLimitMiddleware(reads_two_parts)({"type": "http"}, receive, None))
+    assert refused.value.status_code == 413
+
+
+def test_the_longest_password_fits_the_body_limit(anon_client, configured, monkeypatch):
+    """Escaped as JSON allows, a character outside the BMP takes twelve bytes."""
+    password = "\U0001f600" * auth.PASSWORD_MAX
+    monkeypatch.setattr(settings, "password_hash", SecretStr(cheap_hash(password)))
+    assert "\\ud83d" in json.dumps({"password": password})
+    response = anon_client.post(
+        "/auth/login",
+        content=json.dumps({"password": password}),
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 204
+
+
+def test_a_third_password_at_one_time_is_a_409_and_is_not_checked(
+    anon_client, configured, monkeypatch
+):
+    held = 0
+    while auth._CHECKS.acquire(blocking=False):
+        held += 1
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(auth, "_matches", lambda *_: pytest.fail("checked"))
+            response = login(anon_client)
+    finally:
+        auth._CHECKS.release(held)
+    assert held == 2
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "conflict"
+    assert "Try again" in response.json()["error"]["message"]
+    assert login(anon_client).status_code == 204
+
+
+@pytest.mark.parametrize("stored_hash", [cheap_hash("another"), "scrypt:unreadable"])
+def test_a_failed_sign_in_leaves_room_for_the_next(
+    anon_client, configured, monkeypatch, stored_hash
+):
+    with monkeypatch.context() as patch:
+        patch.setattr(settings, "password_hash", SecretStr(stored_hash))
+        for _ in range(3):
+            assert login(anon_client).status_code in (401, 500)
+    assert login(anon_client).status_code == 204
 
 
 def test_no_cookie_is_the_plain_401(anon_client):
@@ -183,3 +253,21 @@ def test_every_operation_but_the_public_ones_answers_401_to_an_anonymous_caller(
             assert response.status_code == 401, (method, path)
             checked += 1
     assert checked >= 2
+
+
+def test_no_answer_behind_the_session_is_kept_by_the_browser(client):
+    """A route added later that needs a body or a stored row is given one here."""
+    from constellate.main import app
+
+    # Signing out ends the session the other calls need, so it goes last.
+    operations = sorted(
+        (path == "/auth/logout", method, path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+        if (method, path) not in PUBLIC
+    )
+    assert operations[-1][0]
+    for _, method, path in operations:
+        response = client.request(method, path)
+        assert response.status_code < 400, (method, path, response.text)
+        assert response.headers.get("cache-control") == "no-store", (method, path)

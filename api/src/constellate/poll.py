@@ -21,7 +21,7 @@ from constellate.db import SessionLocal
 from constellate.domain.draft import Batch
 from constellate.logging_config import configure_logging
 from constellate.services.ingest import ingest
-from constellate.services.sources import SourceAdapter, shown_error
+from constellate.services.sources import SourceAdapter
 
 # Named, not __name__: run as `python -m constellate.poll` this module is `__main__`, which is
 # no child of the "constellate" logger the handler is installed on, and the line would be lost.
@@ -32,11 +32,8 @@ logger = logging.getLogger("constellate.poll")
 SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {}
 
 
-class _Guarded:
-    """A source as ``ingest`` runs it, its failures worded by ``shown_error``.
-
-    The adapter is built inside ``fetch``, so one that cannot be built leaves a failed run too.
-    """
+class _Unbuilt:
+    """A source as ``ingest`` runs it, built in ``fetch``: one that cannot be is a failed run."""
 
     def __init__(self, source: type[SourceAdapter], needs: tuple[str, ...]) -> None:
         self.key = source.key
@@ -46,11 +43,8 @@ class _Guarded:
 
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
         """Build the adapter from its settings and yield its batches."""
-        try:
-            adapter = self._source(*[getattr(settings, name) for name in self._needs])
-            yield from adapter.fetch(cursor)
-        except Exception as error:
-            raise shown_error(error) from None
+        adapter = self._source(*[getattr(settings, name) for name in self._needs])
+        yield from adapter.fetch(cursor)
 
 
 def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
@@ -61,7 +55,7 @@ def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
         return True
     try:
         with SessionLocal() as session:
-            summary = ingest(session, _Guarded(source, needs))
+            summary = ingest(session, _Unbuilt(source, needs))
     except Exception:
         logger.exception("poll: %s: failed", source.key)
         return False

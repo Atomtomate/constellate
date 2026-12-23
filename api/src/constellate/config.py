@@ -31,7 +31,8 @@ class Settings(BaseSettings):
     # False only for the development http origin; a cookie without Secure travels in clear.
     cookie_secure: bool = True
     # The zone that cuts the log into local days (docs/02-domain-model.md, section 8): one for
-    # the whole log, so a heading and a bucket agree. A typo stops the process at start.
+    # the whole log, so a heading and a bucket agree. A typo stops the process at start,
+    # and so does a name of no place: Postgres reads CET as UTC+1 all year, Python does not.
     timezone: str = "UTC"
 
     # The owner's key for YouTube's Data API. Unset, `python -m constellate.enrich` asks nothing.
@@ -40,6 +41,9 @@ class Settings(BaseSettings):
     @field_validator("timezone")
     @classmethod
     def _known_zone(cls, name: str) -> str:
+        # Before the lookup: whether a machine knows CET at all depends on its zone files.
+        if name != "UTC" and "/" not in name:
+            raise ValueError(f"{name!r} names no place; use UTC or a form like Europe/Berlin")
         try:
             ZoneInfo(name)
         except (KeyError, ValueError, OSError):

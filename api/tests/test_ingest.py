@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import OperationalError, StatementError
 
 from constellate.config import settings
 from constellate.domain.draft import Batch, Catalogue, CreatorHint, DraftEvent, ItemHint, Ref
@@ -432,15 +431,25 @@ def test_a_failure_in_the_second_batch_keeps_the_first_and_its_cursor(session):
         Batch((export("a", 0),), cursor={"n": 1}),
         Batch((export("b", 1000),), cursor={"n": object()}),
     )
-    with pytest.raises((StatementError, TypeError), match="not JSON serializable"):
+    with pytest.raises(RuntimeError, match=r"\(text withheld\)"):
         ingest(session, FakeAdapter("spotify-export", *batches))
     assert [o.record_key for o in all_of(session, Observation)] == ["export:a"]
     assert session.scalar(select(Source.cursor)) == {"n": 1}
     (run,) = all_of(session, IngestRun)
     assert run.outcome is RunOutcome.FAILED
     assert run.counts["new"] == 1
-    assert "not JSON serializable" in run.error
-    assert len(run.error) <= 300
+    assert run.error.endswith("(text withheld)")
+
+
+def test_a_failed_runs_error_is_cut_to_what_the_row_keeps(session):
+    class Failing(FakeAdapter):
+        def fetch(self, cursor=None):
+            raise RuntimeError("x" * 301)
+
+    with pytest.raises(RuntimeError):
+        ingest(session, Failing("spotify-export"))
+    (run,) = all_of(session, IngestRun)
+    assert run.error == "x" * 300
 
 
 def test_a_rejected_record_makes_the_run_partial_and_the_same_file_is_read_again(session):
@@ -545,7 +554,7 @@ def test_the_service_lock_is_taken_before_a_batch_is_stored(engine, session_fact
         lock_service(holder, "spotify")
         session.execute(text("SET lock_timeout = '300ms'"))
         session.commit()
-        with pytest.raises(OperationalError):
+        with pytest.raises(RuntimeError, match="OperationalError"):
             ingest(session, adapter_of(export("a", 0)))
         holder.rollback()
     session.rollback()

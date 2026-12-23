@@ -50,12 +50,10 @@ def login(body: LoginRequest, session: SessionDep) -> Response:
 
 
 @router.post("/auth/logout", status_code=204)
-def logout(session: SessionDep, current: CurrentSession) -> Response:
+def logout(session: SessionDep, current: CurrentSession, response: Response) -> None:
     """End this session and clear its cookie."""
     service.revoke_session(session, current.id)
-    response = Response(status_code=204)
     response.delete_cookie(**_cookie_attrs())
-    return response
 
 
 @router.get("/me")

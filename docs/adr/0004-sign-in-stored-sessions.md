@@ -75,6 +75,11 @@ put to the owner.* They replace `docs/reviews/m1-plan/impl-backend-plan.md`'s La
 - `python -m constellate.sessions` lists and revokes sessions, as the M1 plan's re-cut settled.
 - Logout needs a live session, like every endpoint but health and login. FastAPI's `/docs` and
   `/openapi.json` stay open: they serve the contract, which is public, and no data.
+- *Added 2026-12-23 (PR #73), the coordinator's brief, not put to the owner.* At most two passwords
+  are checked at one time. A further sign-in is refused and not queued, because a check is slow on
+  purpose and one that waited would hold a worker thread too. It is a 409 `conflict` and not the 429
+  the M1 plan named: it collides with a check under way and counts no attempts, and the contract
+  advertises a 409 already.
 
 ## Alternatives considered
 

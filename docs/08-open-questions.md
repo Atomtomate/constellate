@@ -8,19 +8,20 @@
 
 ### Q-E — Where does it run?
 
-**Open again as a whole** *(2026-12-23)*. The owner offered a server they already rent, which would
-keep the site open while the PC is off, so the coordinator reopened the question. What it is and
-whether this fits on it is being looked at; the answer replaces the one below, the address with it.
-Until then nothing is set up on either machine.
+**The machine is open again, the store is not** *(2026-12-23)*. The owner decided that the
+collection lives in the database service, Postgres, and not in a single file. The owner offered a
+server they already rent, which would keep the site open while the PC is off, so the coordinator
+reopened the question. What it is and whether this fits on it is being looked at; the answer
+replaces the one below, the address with it. Until then nothing is set up on either machine.
 
 **The answer it replaces, for the store** *(2026-10-19)*. The owner, asked "Q-E's store half, due
 before the first migration ends the free switch to SQLite: where does Postgres run for the owner's
-own data? (The public URL and the rig's proxy can stay open.)", chose "The sibling PC, as a service
-(Recommended)": "The same machine the boardgame tracker's Postgres already runs on, Postgres
-installed as a Windows service rather than Docker so it survives reboots unattended; the scheduled
-poller runs there too." No ADR: ADR-0002 already requires "a service that starts with the machine,
-wherever Q-E puts it", so the store stays Postgres and its SQLite fallback falls away. Which store
-a hand-kept collection needs is being looked at again as part of this.
+own data? (The public URL and the rig's proxy can stay open.)", chose "The sibling PC, as a
+service (Recommended)": "The same machine the boardgame tracker's Postgres already runs on,
+Postgres installed as a Windows service rather than Docker so it survives reboots unattended; the
+scheduled poller runs there too." No ADR: ADR-0002 already requires "a service that starts with
+the machine, wherever Q-E puts it", so the store stays Postgres and its SQLite fallback falls
+away. That half stands; the machine in it does not.
 
 **What the chosen host must still show**, for what the decisions so far require of it:
 
@@ -36,7 +37,9 @@ A phone app; a browser extension; a desktop app. Since the owner wants nothing r
 *(2026-12-23)*, the coordinator reads each as a way to **add** what they are looking at. Each is a
 different cost, and none is designed until the website is in use (M5). Adding from the phone's Share
 button, which the owner chose, is M2's: a website installed on the phone can receive a share without
-an app of its own.
+an app of its own. The owner added the same day that dressing the collection up as an app is of
+little use, because only they use it. Whether M5 is still wanted is asked once the website is in
+use.
 
 **Deferred here, 2026-11-04: how a client that is not a browser presents a credential.** ADR-0004
 gives the browser an HttpOnly session cookie and leaves this undecided ("Not decided here"). PR

@@ -24,8 +24,8 @@ does, and a helper only an adapter imports is a leaf too, held to a leaf's rule.
 
 **A catalogue has its own `Protocol` there, `CatalogueAdapter`**: it answers for ref values and
 its facts reach the cache only, through `services/enrich.py`, never the log. Both kinds of adapter
-word a failure by `SourceAdapter.fetch`'s rule; `poll.py` and `services/enrich.py` pass it through
-`shown_error`, while `ingest` stores an importer's error with its text.
+word a failure by `SourceAdapter.fetch`'s rule; `services/ingest.py` and `services/enrich.py` pass it
+through `shown_error` before it is stored or raised.
 
 **`poll.py` is the poller** `docs/03` describes, `python -m constellate.poll [source ...]`. No
 source is registered in its `SOURCES`, and none is planned since nothing is recorded. How one is
