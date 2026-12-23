@@ -24,3 +24,7 @@ Fix: `_why` returns `f"{type(error).__name__} (text withheld)"`, and the expecta
 
 **Follow-ups**
 - `api/src/constellate/services/enrich.py:58` writes the run the same way: when that write fails too, the log does not name the first failure. The fix of finding 2 fits there as well.
+
+**After the pass** (the session's note, not the reviewer's): two commits earn no second pass.
+- `5da3862` folds the three findings, each with the fix the reviewer had tried on a copy and with a test that failed before it.
+- `762bf41` merges `main` and brings four Markdown files; nothing under `api/` differs from `5da3862`.
