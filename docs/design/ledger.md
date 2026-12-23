@@ -15,6 +15,8 @@ new groups, and the focus may shift. Nothing is built around a fixed set of sect
 | Interests | Events, linked to concerts and to games | not started; added 2026-12-23 |
 | Interests | Travel, with itinerary and photos | not started |
 | Interests | Computer and phone hardware, used or considered | not started |
+| Interests | Sports | not started; added 2026-12-23 |
+| Interests | Health: supplements, and studies about them that are kept up to date without work by the owner | not started; added 2026-12-23 |
 | Maybe | Knowledge, such as a link to a knowledge base for programming projects | a maybe |
 
 How "Games" sits beside "Video games" is not settled.
