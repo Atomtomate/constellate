@@ -44,3 +44,20 @@ The session read both. Its own reading, not the owner's words: both sit on a war
 with a gold accent, and in the tracker a selected game gives the whole page its own art, colours and
 display typeface. "Not plain" is therefore taken to mean atmosphere and the subject's own art, and
 the next front pages are drawn in that style. To be confirmed by the owner on the sketches.
+
+## 6. Four front pages in the owner's own style, 2026-12-23
+
+Each is a complete front page on a warm dark ground: the search, the seven sections, and the last
+seven days of one invented week. Every invented thing has a drawn picture standing in for its real
+cover or still. Dense on a computer, calm on a phone.
+
+1. Seven doors: each section is a door wearing the picture of what was most alive behind it; quiet
+   sections stay dim; above them the week as one thread per thing.
+2. Instrument bench: each section draws its own week in its own way (a record, a strip of frames, a
+   ferry route, a book spine); quiet sections are instruments at rest.
+3. Week orrery: the week as orbits around what came up most, with the sections as picture doors on
+   top and the exact numbers beside it.
+4. Night map: the week as a hiking map at night, every thing a hill, higher where it came up more.
+
+Four more were still being drawn (a wall of covers, a star atlas, a river, a network map). No answer
+yet.
