@@ -59,5 +59,12 @@ cover or still. Dense on a computer, calm on a phone.
    top and the exact numbers beside it.
 4. Night map: the week as a hiking map at night, every thing a hill, higher where it came up more.
 
-Four more were still being drawn (a wall of covers, a star atlas, a river, a network map). No answer
-yet.
+Four more were still being drawn (a wall of covers, a star atlas, a river, a network map).
+
+Their answer: they really like these designs, and take them as the starting point for the design of
+the whole suite. The steampunk character could be emphasised more. The instrument bench they like
+very much. The seven doors fix too much on the first seven topics, which were only the first to come
+to mind: there will be more, and the focus will shift. The orbits and the map are not set aside:
+topics differ, and for topics with recurring sessions, such as board game nights or a weekly round,
+they may fit. A section is missing: events, linked to concerts and to games such as pen-and-paper
+rounds, and the board games heading should widen to games.

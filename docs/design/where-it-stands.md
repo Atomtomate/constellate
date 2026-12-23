@@ -17,6 +17,14 @@ What the owner said, paraphrased.
 - The front page keeps search and the sections prominent. With them it shows the last few days of
   interest as a picture, drawn from everything logged: abstracted, with diagrams, and not as a list
   of the last edits.
+- The front page is an instrument bench: each section draws its own recent days in its own way
+  (round 6, liked very much).
+- The look of round 6, warm dark with instruments, is the starting point for the design of the
+  whole suite. Its steampunk character can be emphasised more.
+- No fixed set of sections. The first seven named are not the frame: more will come and the focus
+  will shift.
+- The other forms of round 6, the orbits and the map, stay available for topics they suit, such as
+  topics with recurring sessions.
 - No general framework for now. Shared code and data may well come later.
 - A section goes very deep, and a sub-topic can hold a huge amount of custom content. The measure
   is two of the owner's other projects: their board game tracker, and a site built for a single
@@ -31,8 +39,9 @@ What the owner said, paraphrased.
 
 ## Not clear yet
 
-- What the front page looks like, and what kind of picture it shows. Standard charts in a plain
-  frame were turned down as too plain.
+- How much steampunk.
+- How "Games" sits beside "Video games".
+- Whether each instrument may choose its own span of time (a proposal of the session).
 - What the picture is drawn from, and how fresh that can be.
 
 ## For the coordinator
