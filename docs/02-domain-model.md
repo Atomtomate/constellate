@@ -118,9 +118,9 @@ columns, the overlay's invariant) become Lane 1's precondition, done in the reco
 ### Observation
 
 One source's record of one event: the draft an adapter produced (§2), stored. Immutable once
-written, and deleted only with its ingest run or where its source's terms require it (§4). It is
-the ground truth the event's resolved columns come from, so changing a precedence or the way a
-start is derived is a recompute over stored observations.
+written, and deleted only with its ingest run, where its source's terms require it, or once an
+export covers a live one (§4). It is the ground truth the event's resolved columns come from, so
+changing a precedence or the way a start is derived is a recompute over stored observations.
 
 Fields: its event; its source and ingest run; `owner_id`, the one owner (§8), set at creation and
 never re-resolved; `record_key`, unique, the upstream record's identity (§2); the item ref the
@@ -405,7 +405,7 @@ The line has three sides:
 - **What a catalogue said about an item is the cache**: the YouTube Data API's `videos.list`,
   Spotify's `GET /tracks/{id}`, and the track objects inside Spotify's player responses.
 - **The owner's Spotify plays as a live source reported them** — Last.fm's scrobbles and the
-  Web API poller's observations — are in the log only until the export re-sources them (below).
+  Web API poller's observations — are in the log only until an export covers them (below).
 
 The cache has one row per item ref, because a catalogue answers per identifier and two refs
 merged into one item may differ in length. A row holds: its source, `fetched_at`, a status
@@ -488,12 +488,18 @@ What the model does with that:
   no Web API observation and no scrobble. When the export arrives, the ones already there are
   deleted; one that arrives after the export is not stored. The event's duration, start and item
   then rest on the owner's own record (Spotify §6). The cost is the poller's more exact start and
-  its playlist context. A live observation that an export covering its date does not match is
-  kept and counted in the ingest run, because a miss is likelier a matching error than a play
-  Spotify forgot. A refused play leaves no trace, so when a short track loops where the export
-  ends, plays that arrive in separate batches can all be refused against one export play; the
-  next export restores them *(2026-12-16, from Lane 2b's review)*. Until the next export arrives,
-  the weeks since the last one rest on live data.
+  its playlist context. A refused play leaves no trace, so when a short track loops where the
+  export ends, plays that arrive in separate batches can all be refused against one export play;
+  the next export restores them *(2026-12-16, from Lane 2b's review)*. Until the next export
+  arrives, the weeks since the last one rest on live data.
+- **A live play an export covers and does not hold is deleted**, with its item if nothing else
+  names that, because it is nearly always a second copy of an exported play, and its time would
+  count twice. The time covered runs from the start of the first to the start of the last play in
+  the audio files given; the video file can span years and says nothing of songs. Nothing is
+  deleted until every record of every file is in, because one that failed or was rejected may be
+  that very play. The run that stored the file still counts it, as `unmatched_live`. One that
+  reaches the log only after the import goes with the next one. *(2026-12-23, the coordinator's
+  decision, on "The export is the record" above; the owner was not asked.)*
 - **Deletable as a set.** Every row a Spotify Web API source supplied is deleted in one
   transaction: its cache rows, its observations, and the events and items left with nothing else.
   That statement is the disconnect mechanism the terms require, and the answer to termination.

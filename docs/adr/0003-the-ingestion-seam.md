@@ -5,6 +5,7 @@
 - **Accepted:** 2026-09-23, by the owner, over a last-writer-wins upsert
 - **Amended:** 2026-09-23, confirmed by the owner the same day (Consequences)
 - **Revised:** 2026-11-03, on the owner's answers of 2026-10-19 and 2026-11-03 (Consequences)
+- **Revised:** 2026-12-23, by the coordinator; the owner was not asked (Consequences)
 
 ## Context
 
@@ -82,8 +83,9 @@ In full:
   re-reads rather than skips, and the key makes re-reading harmless. The playback poller emits a
   play only when it closes, so an observation never changes after it is written.
 - **Observations are deleted only with the ingest run that brought them**, to undo a bad import,
-  **or where their source's terms require it** (`docs/02-domain-model.md` §4). Their events are
-  then re-resolved from what remains, and an event left with no observation is deleted.
+  **where their source's terms require it, or, for a live one, once an export covers its time**
+  (`docs/02-domain-model.md` §4). Their events are then re-resolved from what remains, and an
+  event left with no observation is deleted.
 
 The draft's fields, the matching table and the tables themselves are in `docs/02-domain-model.md`
 §2 and §7. They are the detail of this decision, not further decisions.
@@ -167,6 +169,15 @@ revision makes three changes.
 
 The first and third add to the decision's sentence without changing what it says of the four
 columns. The second narrows its "verbatim" by one field.
+
+*Revised 2026-12-23, by the coordinator, on the owner's "The export is the record" (2026-09-23);
+the owner was not asked about this change.* It adds the third reason to delete an observation: a
+live one that started in the time an export covers and that no exported play matched. It was kept
+until now, because a miss is likelier a matching error than a play Spotify forgot. That is still
+so, and it is why the play now goes: it is then a second copy, and its time counts twice. In four
+simulated runs of the sampler, 20 days each, 9 to 12 plays stayed unmatched, most of them because
+the PC slept or woke in the middle of a song. The cost is a play the export really leaves out: it is
+gone, and nothing brings it back.
 
 **What is expensive to reverse.**
 
