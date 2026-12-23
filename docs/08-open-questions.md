@@ -24,9 +24,8 @@ a hand-kept collection needs is being looked at again as part of this.
 
 **What the chosen host must still show**, for what the decisions so far require of it:
 
-- **Database backups kept at most five days**, with the plain-format export of the log as the
-  long-term copy, because a backup holds cache rows past what the services' terms allow
-  (`02-domain-model.md` §4).
+- **Database backups under the rule of `02-domain-model.md` §4**, which the owner's own entries
+  change.
 - **From M3, the calendar's feed reachable from the internet**, because Proton Calendar and
   Google Calendar fetch a subscribed calendar from their own servers (the calendar idea's
   "How it fits the model", inferred there).
@@ -64,6 +63,21 @@ from the services' files and never from a catalogue lookup, whose facts it delet
 shared link and confirmed by them, or it is looked up again whenever it is shown. The coordinator
 leans to the first: it is then the owner's record, and survives the service. It decides M2's first
 table.
+
+### Q-I — Does the collection get tables of its own?
+
+`02-domain-model.md` §5 has every atlas table reference the log's items and creators. That was
+settled for an atlas over a full log. Against it now: an entry needs no play, an import can delete
+a creator, the same files give every row a new id, and one entry may hold an artist and their
+channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
+preparing it.
+
+### Q-J — Does the website stay a project of its own?
+
+ADR-0002 and the standing constraints have a React website in TypeScript that generates its client
+from the contract, because further clients were expected. Those went with the recording. Pages
+served by the API itself are the alternative, tried in about 330 lines on the branch
+`claude/review-trials`. No leaning yet; the reviewer is preparing it.
 
 ### Smaller, for later
 

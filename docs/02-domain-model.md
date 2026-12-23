@@ -530,9 +530,12 @@ use of the Web API (Spotify §6), and the owner's first weeks can check that.
 
 A database backup holds whatever the log held when it was cut: cache rows past 30 days, and live
 plays the export has since replaced. So database backups are kept at most five days, which is
-inside both YouTube's 30 days and Spotify's five after a disconnect. What is kept longer is the
-plain-format export of the log (00's success criteria). It holds the owner's own records and the
-events they resolve, and it leaves out the cache and every live observation by construction.
+inside both YouTube's 30 days and Spotify's five after a disconnect. *Since 2026-12-23* the limit
+binds only a database that holds cache rows or live plays: one with neither, which is what is
+planned, may be kept as long as the owner likes. The owner's own entries need that, or an export
+of their own, because the export below does not hold them. What is kept longer is the plain-format
+export of the log (00's success criteria). It holds the owner's own records and the events they
+resolve, and it leaves out the cache and every live observation by construction.
 
 ### What the log never depends on
 
@@ -544,6 +547,9 @@ Last.fm, is the one exception: the plays since the last export go with the live 
 when the next export arrives.
 
 ## 5. Room for the atlas
+
+> Whether this first rule still stands is open: [08](08-open-questions.md), Q-I. No table is built
+> before it is answered.
 
 Every atlas table references the log, and no table of the log references the atlas. M2 adds
 tables and alters none. Where an atlas row can point at an item or a creator, it carries two
