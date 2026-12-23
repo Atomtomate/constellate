@@ -98,3 +98,8 @@ like a night sky, the wall more like a gallery hang, the map more cartographic, 
 like a real network map, the orrery in brass, the doors as a corridor for any number of sections).
 Twelve studies of single topics follow, each on a form that suits the topic: music three ways,
 games two ways, events two ways, and one each for YouTube, video games, books, travel and hardware.
+
+All nineteen were drawn at lower effort, in about six minutes each, and put into a gallery page
+together with four quick versions of the bench. The owner's verdict: the lower effort shows, they
+look much cheaper than the designs of round 6. They are good enough to carry the idea for now and
+will need another pass at high effort later. The gallery marks them as quick drafts.
