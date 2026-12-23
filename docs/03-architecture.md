@@ -27,14 +27,14 @@ leaves the public URL and the proxy open):
 
 - **The API process**: FastAPI, Python, package `constellate` in `api/`. It serves the contract
   and is the only way a client reaches the data.
-- **The poller**: `python -m constellate.poll`, a one-shot command that asks each pollable source
-  for what is new since the cursor it stored, ingests it, stores the new cursor and exits. The OS
-  scheduler fires it; it is the same code when the stack script, a test or the owner runs it. It
-  stores its last successful run per source, so a poller failing silently cannot pass for a
-  quiet day. Which sources are pollable, and how often, is the data-source documents' to say.
-  Spotify's playback sampler, which the owner kept as an optional source, makes each run a
-  bounded sampling run that exits after a few minutes (ADR-0002's Consequences, settled
-  2026-09-23).
+- **The poller**: `python -m constellate.poll`, a one-shot command that asks each pollable source,
+  or only the ones it is given, for what is new since the cursor it stored, ingests it, stores the
+  new cursor and exits. The OS scheduler fires it, one task per interval, each naming the sources
+  due then; it is the same code when the stack script, a test or the owner runs it. It stores its
+  last successful run per source, so a poller failing silently cannot pass for a quiet day. Which
+  sources are pollable, and how often, is the data-source documents' to say. Spotify's playback
+  sampler, which the owner kept as an optional source, makes each run a bounded sampling run that
+  exits after a few minutes (ADR-0002's Consequences, settled 2026-09-23).
 - **The store**: Postgres. At this scale, around half a million events over a decade, it needs
   indexes and nothing more: no partitioning, no time-series extension, no rollups. It has to be a
   service that starts with its machine, because the poller fires unattended.
