@@ -8,8 +8,8 @@ updated: 2026-12-23
 
 > **Parked on 2026-12-23, the day it was written.** Asked to agree on the core, the owner turned
 > the approach down: Constellate is to gather what they choose themselves, with their own reviews,
-> notes and details, and not to record what they do by itself. What becomes of the automatic log is
-> asked next. This file comes back only if recording does.
+> notes and details, and not to record what they do by itself. The services' history files stay, only
+> to choose from; nothing records what is played. This file comes back only if recording does.
 >
 > The plan was: one app on the owner's PC and phone that notices what is played and sends it to the
 > log, both versions on one common core.

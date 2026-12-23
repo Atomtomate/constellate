@@ -1,6 +1,6 @@
 # The companion app was planned, turned down and parked in one day
 **Summary:** `docs/ideas/companion-app.md` keeps the plan, why the owner turned it down, and what a review found wrong with it.
-**State:** Open — what becomes of the automatic log is the owner's next answer.
+**State:** Open — the scope, the roadmap and the open questions still put the log first.
 
 ## What was done
 
@@ -16,10 +16,10 @@ file's table says how far each holds. Nothing was tried on a device.
 
 ## What remains open
 
-- The owner's answer: drop the automatic log, keep the services' history files only to choose from,
-  or bring recording back after the collection. It is asked outside this repository.
-- After it: `docs/00-vision-and-scope.md`, `docs/07-roadmap.md` (M2 is the collection) and Q-D and
-  Q-E in `docs/08-open-questions.md`, which all still put the log first.
+- The owner answered the same day what becomes of the automatic log: the services' history files
+  stay, but only to choose from, and nothing records what is played. `docs/00-vision-and-scope.md`,
+  `docs/07-roadmap.md` and Q-D and Q-E in `docs/08-open-questions.md` follow in a pull request of
+  their own.
 - PR #60 waits, finished but for one fault at the border between two files; #59, #62 and #64 wait.
 
 ## What carried it
