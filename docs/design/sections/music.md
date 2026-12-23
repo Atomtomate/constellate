@@ -2,6 +2,9 @@
 
 **State:** preliminary approach. The owner liked it (2026-12-23); no single form is chosen.
 
+Every name in this file is made up for the sketch. None is a favourite of the owner, and any
+likeness to a real act or record is chance.
+
 One invented instrumental trio, "Halden Row", was shown four ways. All four carry the same things
 (a proposal): a sentence of the owner's, which record and side to begin with, what it is good for,
 when it was seen live, themes, what is near it and why, and dated notes.

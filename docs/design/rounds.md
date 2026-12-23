@@ -17,17 +17,19 @@ each other kind is to be imagined completely differently.
 
 ## 3. TV series, 2026-12-23, set aside
 
-A sketch was begun and never put on the page. The owner hardly watches TV series or films, YouTube
-takes that place, and the work was going much too fast.
+A sketch was begun and never put on the page. The owner has nothing against the design as such. TV
+series are not what they mostly watch, so this section is not among the first, and the work was
+going much too fast.
 
 ## 4. The front page, three ways, 2026-12-23
 
 The owner asked why the front page is not looked at before the details of any section. Three rough
 ones were shown, differing in what comes first: finding, the sections, or what was written last.
 
-Their answer: a mix of the sections and what came last. Not a log of the last edited items, but
-something that reflects the last few days of interest, combining all logged activity, abstracted
-and shown through diagrams. The sections and the search stay prominent.
+Their answer, in short: sections and recent activity together. The recent part should not read
+like a change log. It should convey what occupied them over the past days, drawn from all that gets
+logged and turned into something graphic, diagrams for example. Search and sections must remain
+easy to see.
 
 ## 5. The front page with a picture of the last seven days, 2026-12-23
 

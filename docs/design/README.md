@@ -10,9 +10,9 @@ can be looked up later (asked for on 2026-12-23).
 
 ## Rules
 
-- **One small step at a time.** The owner, 2026-12-23: the work is interactive, and a large batch of
-  decisions is impossible to go through. Show one thing, hear them, then go on. Nothing they have
-  not seen goes into these files as tied down or holding a place.
+- **One small step at a time.** The owner wants to work the design out together, and cannot follow
+  when many things arrive already settled (2026-12-23). Show one thing, hear them, then go on.
+  Nothing they have not seen goes into these files as tied down or holding a place.
 - **Tied down means the owner said it.** Anything else is marked as a proposal.
 - **This repository is public.** Their words are paraphrased, never quoted. No favourites, no
   private links, no personal data; examples are invented.
