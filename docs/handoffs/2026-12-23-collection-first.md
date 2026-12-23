@@ -4,10 +4,11 @@
 
 ## What was done
 
-The owner decided four things on 2026-12-23, listed at the head of `docs/00-vision-and-scope.md`:
-collect what they choose, record nothing, patterns later and second, artists and channels first by
-the phone's Share button. The scope, the model, the architecture, the roadmap, the open questions,
-both source documents, ADR-0002, ADR-0003 and the README follow. No code changed.
+The owner first decided four things on 2026-12-23, listed at the head of
+`docs/00-vision-and-scope.md`: collect what they choose, record nothing, patterns later and second,
+artists and channels first by the phone's Share button. A fifth, on the form, was added the same
+day. The scope, the model, the architecture, the roadmap, the open questions, both source documents,
+ADR-0002, ADR-0003 and the README follow. No code changed.
 
 The rest is the coordinator's reading, and marked so where it stands: every live source is set
 aside, and M2 starts now. M1 ended later that day, by the owner's decision, without the import of
@@ -19,6 +20,8 @@ the real files: the roadmap says why.
 
 ## What remains open
 
+- How deep an entry goes: long texts, links between entries, sources. The second sketch asks it, and
+  the storage proposal in #74 is checked against it.
 - The plan for M2, once Q-H, Q-I and Q-J are answered. What an entry holds and what comes first are
   decided and stand in the roadmap. Where the owner's other existing favourites come from is asked
   with it.
