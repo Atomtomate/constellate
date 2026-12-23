@@ -76,61 +76,64 @@ class _Play:
     playing: bool
 
 
-def _opened(
-    state: Mapping[str, Any], seen_at: int, now: int, left: tuple[str, int] | None
-) -> _Play | None:
+def _changed_at(state: Mapping[str, Any], seen_at: int, now: int) -> int | None:
+    """When the playback last changed, by Spotify's ``timestamp``; None if that is no help.
+
+    It is believed only between the two samples, and not in the last seconds: there it may be the
+    time of the answer, which Spotify once documented it to be.
+    """
+    stamp = state.get("timestamp") or 0
+    return stamp if seen_at <= stamp <= now - LAG_MS else None
+
+
+def _opened(state: Mapping[str, Any], seen_at: int, now: int, *, silent: bool) -> _Play | None:
     """The play a sample finds that was not there at ``seen_at``; None if no item is playing.
 
-    It began its position ago, if that fits since then. If not it was resumed in its middle, and
-    ``timestamp``, when the playback last changed, is believed only between the two samples.
-    ``left`` is the item last seen and its position: the same item further on went on from there,
-    unless ``timestamp`` says that it began again.
+    It began its position ago, if that fits since then; if not, it was resumed in its middle when
+    the playback last changed. After a ``silent`` sample, one at which nothing played, a change
+    later than its position says means that it was resumed as well.
     """
     if not state.get("is_playing") or not state.get("item"):
         return None
-    position = ran = state.get("progress_ms") or 0
-    changed_at = state.get("timestamp") or 0
-    further_on = left and left[0] == state["item"].get("uri") and left[1] <= position
-    if further_on and abs(now - position - changed_at) > LAG_MS:
-        ran = position - left[1]
-    began = now
-    if ran <= now - seen_at + LAG_MS:
-        began = max(seen_at, now - ran)
-    elif seen_at <= changed_at <= now:
-        began = changed_at
+    position = state.get("progress_ms") or 0
+    changed_at = _changed_at(state, seen_at, now)
+    began = changed_at or now
+    if position <= now - seen_at + LAG_MS:
+        began = max(seen_at, now - position, changed_at or 0 if silent else 0)
     return _Play(dict(state), began, now - began, position, True)
 
 
 def _step(
-    play: _Play | None,
-    state: Mapping[str, Any],
-    seen_at: int,
-    now: int,
-    left: tuple[str, int] | None,
+    play: _Play | None, state: Mapping[str, Any], seen_at: int, now: int
 ) -> tuple[tuple[_Play, int] | None, _Play | None]:
     """What one sample does: the play it closes with the instant it ended, and the open one."""
     elapsed = now - seen_at
     if not 0 <= elapsed <= GAP_MS:
-        return (play, seen_at) if play else None, _opened(state, now, now, None)
-    begun = _opened(state, seen_at, now, left)
+        return (play, seen_at) if play else None, _opened(state, now, now, silent=True)
+    begun = _opened(state, seen_at, now, silent=play is None or not play.playing)
     if play is None:
         return None, begun
     position = state.get("progress_ms") or 0
     moved = position - play.position_ms
-    to_end = max(0, (play.state["item"].get("duration_ms") or MAX_MS) - play.position_ms)
+    left = max(0, (play.state["item"].get("duration_ms") or MAX_MS) - play.position_ms)
     ran = elapsed if play.playing else 0
-    again = moved < 0 and position <= elapsed + LAG_MS and to_end <= ran + CROSSFADE_MS
+    again = moved < 0 and position <= elapsed + LAG_MS and left <= ran + CROSSFADE_MS
     if (state.get("item") or {}).get("uri") == play.state["item"].get("uri") and not again:
         playing = bool(state.get("is_playing"))
         if moved < 0:
             moved = ran
-        elif moved > elapsed + LAG_MS and not (play.playing or playing):
-            moved = 0  # A jump in a pause: played, it would fit the time.
+        elif not play.playing:
+            # It can have run only since the last change, or if it is paused again, until then.
+            room = elapsed
+            if changed_at := _changed_at(state, seen_at, now):
+                room = now - changed_at if playing else changed_at - seen_at
+            if moved > room + LAG_MS:
+                moved = room if playing else 0
         heard = play.heard_ms + min(moved, elapsed)
         return None, replace(play, heard_ms=heard, position_ms=position, playing=playing)
     ended_at = begun.started_at if begun else now
     if play.playing:
-        ended_at = min(ended_at, seen_at + to_end)
+        ended_at = min(ended_at, seen_at + left)
         play = replace(play, heard_ms=play.heard_ms + ended_at - seen_at)
     return (play, ended_at), begun
 
@@ -203,7 +206,7 @@ class SpotifyPoller:
         if started < held.get("not_before", 0):
             raise RuntimeError(f"Spotify wants a pause until {_shown(held['not_before'])}")
         play = _Play(**held["open"]) if held.get("open") else None
-        seen_at, left = held.get("seen_at"), held.get("left")
+        seen_at = held.get("seen_at")
         due = started if seen_at is None else min(seen_at, started) + _interval(play)
         missed: Exception | None = None
         while due <= started + RUN_MS:
@@ -228,11 +231,9 @@ class SpotifyPoller:
                 due = _now() + PLAYING_MS
                 continue
             now = _now()
-            closed, play = _step(play, state, now if seen_at is None else seen_at, now, left)
+            closed, play = _step(play, state, now if seen_at is None else seen_at, now)
             seen_at = now
-            if state.get("item"):
-                left = (state["item"].get("uri"), state.get("progress_ms") or 0)
-            held = {"seen_at": now, "open": asdict(play) if play else None, "left": left}
+            held = {"seen_at": now, "open": asdict(play) if play else None}
             yield _batch(closed, held)
             due = now + _interval(play)
         if missed:

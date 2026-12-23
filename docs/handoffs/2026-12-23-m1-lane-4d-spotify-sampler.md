@@ -12,9 +12,9 @@ it leaves at once and writes no run row.
 
 ## How it was verified
 
-By the API suite, on a simulated Spotify and clock: twenty listening patterns, held against what was
-played. 67 one-line breaks of the code each fail a test. On 1,500 random histories that change
-something every few minutes, 0.9 % of the time is counted too much and 3.4 % is missed. The lock is
+By the API suite, on a simulated Spotify and clock: 26 listening patterns, held against what was
+played. 73 one-line breaks of the code each fail a test. On 1,500 random histories that change
+something every few minutes, 0.5 % of the time is counted too much and 3.8 % is missed. The lock is
 tested on Postgres, in CI. **Not verified:** a real answer from Spotify, and a real sign-in.
 
 ## What remains open
@@ -27,6 +27,7 @@ tested on Postgres, in CI. **Not verified:** a real answer from Spotify, and a r
 - **The end of the sign-in is not announced beforehand**, which #13 asks for: the command prints the
   date, and a run fails and names the command once it has passed.
 - **Whether `timestamp` behaves as documented**: compare `raw.timestamp` with `started_at` on the
-  owner's first plays. It decides only the start of an item resumed in its middle.
+  owner's first plays. It decides when an item was resumed, and what counts of a jump in a pause;
+  if it is no help, a song resumed after silence can count up to three minutes too much.
 - **A play split by sleep** while the music went on elsewhere counts its first part twice once the
   export arrives; the import shows it as `unmatched_live`.

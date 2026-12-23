@@ -63,7 +63,7 @@ class Player:
         self.sleeps_at, self.wakes_at = None, None
         self.refusals = {}  # by the number of the request, from 1
         self.delays = {}  # the same: seconds an answer is on its way
-        self.has_timestamp = True
+        self.timestamp = "changed"  # or "asked", or None
 
     def time_ns(self):
         return round((START.timestamp() + self.second) * 1000) * 1_000_000
@@ -89,10 +89,11 @@ class Player:
             return io.BytesIO(b"")  # what a 204 carries
         playing = "paused" not in more
         position = float(more[0]) if more else 0
+        stamp = {"changed": float(at), "asked": now}.get(self.timestamp)
         state = {
             "is_playing": playing,
             "progress_ms": round((position + (now - float(at)) * playing) * 1000),
-            "timestamp": round((START.timestamp() + float(at)) * 1000) * self.has_timestamp,
+            "timestamp": stamp and round((START.timestamp() + stamp) * 1000),
             "context": {"uri": "spotify:playlist:P"},
             "item": ITEMS[name],
         }
@@ -163,7 +164,7 @@ def test_the_time_listened_is_counted(play, case):
     script, expected, off_by = CASES[case]
     player = play(f"0 X, {script}, 1000 -")
     player.second = 7  # so no sample falls on a change
-    player.has_timestamp = False  # none of this may need it
+    player.timestamp = None  # none of this may need it
     first, *plays, last = sampled(player, 1300)
     assert first == ("X", 7, 93, 100)
     assert [(title, started) for title, started, *_ in plays] == [("A", at) for at, _ in expected]
@@ -174,13 +175,13 @@ def test_the_time_listened_is_counted(play, case):
     assert 0 <= ended - 1000 <= 30
 
 
-@pytest.mark.parametrize(("has_timestamp", "off_by"), [(True, 0), (False, 180)])
+@pytest.mark.parametrize(("timestamp", "off_by"), [("changed", 0), (None, 180)])
 @pytest.mark.parametrize("phase", [0, 61, 122])
 def test_a_podcast_resumed_in_its_middle_is_not_counted_from_its_start(
-    play, has_timestamp, off_by, phase
+    play, timestamp, off_by, phase
 ):
     player = play("0 -, 1000 E 1800, 1600 A, 1813 -")
-    player.second, player.has_timestamp = phase, has_timestamp
+    player.second, player.timestamp = phase, timestamp
     title, started, heard, ended = sampled(player, 2000)[0]
     assert (title, heard, ended) == ("E", 1600 - started, 1600)
     assert 0 <= started - 1000 <= off_by
@@ -195,29 +196,44 @@ def test_a_play_open_when_the_pc_slept_ends_where_it_was_last_seen(play):
 
 
 PAUSED = "0 X, 100 A, 150 A 50 paused"
+# What the samples see only in part. Each case: the script, how the player differs, its plays.
+IN_PART = {
+    "resumed": (f"{PAUSED}, 400 -, 2000 A 50, 2163 -", {}, [("A", 100, 50), ("A", 2000, 163)]),
+    "restarted": (f"{PAUSED}, 400 -, 2000 A, 2213 -", {}, [("A", 100, 50), ("A", 2000, 213)]),
+    "resumed-after-sleep": (
+        f"{PAUSED}, 2000 A 50, 2163 -",
+        {"sleeps_at": 400, "wakes_at": 1950},
+        [("A", 100, 50), ("A", 2000, 163)],
+    ),
+    "another-resumed": (f"{PAUSED}, 400 B 20, 1200 -", {}, [("A", 100, 50), ("B", 400, 800)]),
+    "short-pauses": (
+        "0 X, 100 A, 110 A 10 paused, 115 A 10, 130 A 25 paused, 145 A 25, 333 -",
+        {},
+        [("A", 105, 213)],
+    ),
+    "played-in-a-pause": (f"{PAUSED}, 340 A 50, 440 A 150 paused, 1000 -", {}, [("A", 100, 150)]),
+    "moved-in-a-pause": (f"{PAUSED}, 200 A 140 paused, 1000 -", {}, [("A", 100, 50)]),
+    "moved-and-resumed": (f"{PAUSED}, 230 A 140 paused, 270 A 140, 343 -", {}, [("A", 100, 123)]),
+    "moved-far": ("0 X, 100 E, 160 E 60 paused, 600 E 1500 paused, 1000 -", {}, [("E", 100, 60)]),
+    # Asked before a change, and in after it.
+    "late": ("0 X, 91 A, 304 -", {"delays": {4: 2}}, [("A", 92, 212)]),
+    "late-in-a-pause": (
+        f"{PAUSED}, 331 A 50, 431 A 150 paused, 1000 -",
+        {"delays": {7: 4}},
+        [("A", 100, 150)],
+    ),
+    "timestamp-of-the-answer": ("0 -, 100 A, 313 -", {"timestamp": "asked"}, [("A", 100, 213)]),
+}
 
 
-@pytest.mark.parametrize(
-    ("script", "sleep", "expected"),
-    [
-        (f"{PAUSED}, 400 -, 2000 A 50, 2163 -", (None, None), [("A", 100, 50), ("A", 2000, 163)]),
-        (f"{PAUSED}, 400 -, 2000 A, 2213 -", (None, None), [("A", 100, 50), ("A", 2000, 213)]),
-        (f"{PAUSED}, 2000 A 50, 2163 -", (400, 1950), [("A", 100, 50), ("A", 2000, 163)]),
-        (f"{PAUSED}, 340 A 50, 440 A 150 paused, 1000 -", (None, None), [("A", 100, 150)]),
-        ("0 X, 100 E, 160 E 60 paused, 600 E 1500 paused, 1000 -", (None, None), [("E", 100, 60)]),
-    ],
-    ids=["resumed", "restarted", "resumed-after-sleep", "played-unseen", "moved"],
-)
-def test_a_pause_counts_only_what_was_played_even_out_of_sight(play, script, sleep, expected):
+@pytest.mark.parametrize("case", IN_PART)
+def test_what_the_samples_see_in_part_is_counted_as_it_was_played(play, case):
+    script, differs, expected = IN_PART[case]
     player = play(script)
-    player.sleeps_at, player.wakes_at = sleep
-    assert [listened[:3] for listened in sampled(player, 2600)[1:]] == expected
-
-
-def test_a_late_answer_costs_a_play_its_delay_and_no_more(play):
-    player = play("0 X, 91 A, 304 -")
-    player.delays = {4: 2}  # asked at 90, before the change, and in at 92
-    assert sampled(player, 600)[1] == ("A", 92, 212, 304)
+    for name, value in differs.items():
+        setattr(player, name, value)
+    plays = [listened[:3] for listened in sampled(player, 2600)]
+    assert [listened for listened in plays if listened[0] != "X"] == expected
 
 
 def test_a_clock_set_back_does_not_silence_the_sampler(play):

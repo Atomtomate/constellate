@@ -308,16 +308,16 @@ older plays of the same poll, and they would never be asked for again.
 
 File imports have no cursor, because a file is complete and step 1 absorbs the overlap. The
 extension pushes, so it has none either. The playback poller's cursor is its open play — item,
-start, milliseconds so far, last sample — and the item it last saw with its position, stored after
-every sample, so the next run goes on with it.
+start, milliseconds so far, last sample — stored after every sample, so the next run goes on with
+it.
 
 **How the poller's play opens and closes** *(2026-12-23, Lane 4d; the numbers are worked through in
 `docs/reviews/m1-lane-4d/impl-backend.md`)*. It opens at the first sample that finds its item
-playing, and began as long before as its position says, but never before the last sample. The item
-last seen, found again further on, went on from where it was, unless Spotify's `timestamp`, when the
-playback last changed, says it began again. An item further in than the time since the last sample
-(five seconds are allowed for a slow answer) was resumed in its middle: at `timestamp` if that lies
-between the two samples, else at this one, with nothing heard yet. Between two samples it grows by what its position moved, never
+playing, and began as long before as its position says, but never before the last sample. An
+item further in than the time since then, with five seconds allowed for a slow answer, was resumed
+in its middle: at Spotify's `timestamp`, when the playback last changed, if that lies between the
+two samples, else at this one, with nothing heard yet. After a sample at which nothing played, a
+`timestamp` later than the start its position gives means the same. Between two samples it grows by what its position moved, never
 by more than the clock did, so a pause adds nothing and a jump adds only the time that passed. A
 pause, however long, leaves it open. It closes when another item plays, when nothing does, or when
 the same item starts again near its end, and it is stored then, once. Two samples more than six

@@ -7,11 +7,13 @@ not, counted from the last run's sample too. Times below are seconds; song A is 
 ## How a play opens, grows and closes
 
 - **Opens** at the first sample that finds an item playing. It began `position` ago if that fits
-  since the last sample, with 5 s allowed for a slow answer; the item last seen, found further on,
-  counts from where it was left, unless `timestamp` says it began again. If it does not fit, it was resumed in its middle: it began at the answer's `timestamp`
-  where that lies between the two samples, else now. With no last sample, now.
+  since the last sample, with 5 s allowed for a slow answer. If not, it was resumed in its middle:
+  it began at the answer's `timestamp` where that lies between the two samples, else now. After a
+  sample at which nothing played, a later `timestamp` wins over the position. It is not believed in
+  the last 5 s, where it may be the time of the answer. With no last sample, now.
 - **Grows** by how far the position moved, never by more than the clock did. A position that went
-  back while playing grows it by the clock. A paused play stays open and grows by nothing.
+  back while playing grows it by the clock. A paused play stays open and grows by nothing;
+  if its position moved, by no more than the time `timestamp` leaves for playing it.
 - **Closes** when another item plays (it ended when that one began), when nothing does (it ended at
   this sample), or when the same item began again: the position went back, to no more than the time
   passed, and the play was within that time of its end, give or take 12 s, the longest crossfade.
@@ -32,10 +34,10 @@ not, counted from the last run's sample too. Times below are seconds; song A is 
 
 ## The cursor
 
-`{"seen_at", "open": {"state", "started_at", "heard_ms", "position_ms", "playing"}, "left",
-"not_before"}`, instants in Unix ms. `state` is the answer the play opened with, from which the
-draft is built; `left` is the item last seen and its position. `not_before` is a 429's `Retry-After`,
-or an hour on if it names none; until then every run fails without asking.
+`{"seen_at", "open": {"state", "started_at", "heard_ms", "position_ms", "playing"}, "not_before"}`,
+instants in Unix ms. `state` is the answer the play opened with, from which the draft is built.
+`not_before` is a 429's `Retry-After`, or an hour on if it names none; until then every run fails
+without asking.
 
 ## Files
 
