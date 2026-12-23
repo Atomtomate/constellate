@@ -20,7 +20,8 @@ the real files: the roadmap says why.
 ## What remains open
 
 - The plan for M2, once Q-H, Q-I and Q-J are answered. What an entry holds and what comes first are
-  decided and stand in the roadmap.
+  decided and stand in the roadmap. Where the owner's other existing favourites come from is asked
+  with it.
 - PRs #59, #62 and #64 stay drafts, untouched.
 - Whether the log goes for good. The first version of this note said that the patterns need it;
   two trials read them from the files directly, so that was wrong. The owner is asked once the

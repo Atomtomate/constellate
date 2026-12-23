@@ -24,12 +24,12 @@ does, and a helper only an adapter imports is a leaf too, held to a leaf's rule.
 
 **A catalogue has its own `Protocol` there, `CatalogueAdapter`**: it answers for ref values and
 its facts reach the cache only, through `services/enrich.py`, never the log. Both kinds of adapter
-word a failure by `SourceAdapter.fetch`'s rule, and whoever stores or logs one passes it through
-`shown_error`.
+word a failure by `SourceAdapter.fetch`'s rule; `poll.py` and `services/enrich.py` pass it through
+`shown_error`, while `ingest` stores an importer's error with its text.
 
 **`poll.py` is the poller** `docs/03` describes, `python -m constellate.poll [source ...]`. No
-source is registered in its `SOURCES`, and none is planned since nothing is recorded, so without a
-name it logs that and exits 0, and with one it exits 2.
+source is registered in its `SOURCES`, and none is planned since nothing is recorded. How one is
+added, named, skipped and allowed to fail is its docstring's.
 
 **The readiness probe's `select 1`** (`docs/03`, Health) is sanctioned in `check_layering.py` by
 file and statement together, so a second statement in `api/routers/health.py`, or that one

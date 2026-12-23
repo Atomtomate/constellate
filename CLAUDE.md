@@ -3,8 +3,8 @@
 A collection of the videos, music, creators and websites its owner chose, with their own reviews
 and notes, and of the thematic constellations between their creators, so that "what would you
 recommend?" and "who were those creators again?" are answered with a link rather than from memory.
-The history files of Spotify and YouTube are read only to choose from; nothing records what is
-played. The brief, and everything derived from it, is
+The history files of Spotify and YouTube are read to choose from, and later for patterns; nothing
+records what is played. The brief, and everything derived from it, is
 [`docs/00-vision-and-scope.md`](docs/00-vision-and-scope.md).
 
 Where the project stands is not restated here: [`docs/07-roadmap.md`](docs/07-roadmap.md)'s done

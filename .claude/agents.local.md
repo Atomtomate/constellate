@@ -167,7 +167,7 @@ here in the same PR.
   the event is created, and never changed. The event carries no source, and its item may be null
   (ADR-0003, its revision of 2026-11-03; `docs/02-domain-model.md` §1).
 - **Observations are immutable**, and deleted only with the ingest run that brought them or
-  where their source's terms require it (ADR-0003, its Consequences; `docs/02-domain-model.md`
+  where their source's terms require it (ADR-0003, its Decision; `docs/02-domain-model.md`
   §4).
 - **A record delivered again is dropped by its `record_key`**, the upstream record's identity,
   never the path's (ADR-0003). One whose key changed because an identifier came or went is dropped
