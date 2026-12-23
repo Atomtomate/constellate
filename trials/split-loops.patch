@@ -1,0 +1,105 @@
+--- a/api/src/constellate/sources/records.py
++++ b/api/src/constellate/sources/records.py
+@@ -7,6 +7,7 @@
+ import logging
+ from collections import Counter
+ from collections.abc import Callable, Iterator, Mapping
++from dataclasses import replace
+ from datetime import UTC, datetime
+ from typing import Any
+ 
+@@ -76,6 +77,12 @@
+     for cause, count in rejected.items():
+         logger.warning("%d rejected, the first at index %d: %s", count, first[cause], cause)
+     refused = rejected.total()
++    # A record that names its item without describing it takes what another says of the same one.
++    said = {draft.item_ref: draft.item_hint for draft in drafts if draft.item_hint}
++    drafts = [
++        draft if draft.item_hint else replace(draft, item_hint=said.get(draft.item_ref))
++        for draft in drafts
++    ]
+     drafts.sort(key=lambda draft: draft.started_at)
+     for start in range(0, max(len(drafts), 1), BATCH_SIZE):
+         yield Batch(tuple(drafts[start : start + BATCH_SIZE]), dropped=dropped, rejected=refused)
+--- a/api/src/constellate/sources/spotify_export.py
++++ b/api/src/constellate/sources/spotify_export.py
+@@ -9,7 +9,7 @@
+ import re
+ from collections import defaultdict
+ from collections.abc import Iterator, Mapping
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass, field, replace
+ from datetime import UTC, datetime, timedelta
+ from typing import Any, ClassVar
+ 
+@@ -153,9 +153,13 @@
+ 
+ @dataclass(frozen=True)
+ class SpotifyExportFile:
+-    """One export file's bytes, as a ``SourceAdapter``."""
++    """One export file's bytes, as a ``SourceAdapter``.
++
++    The files of one import share ``rows``: plays that share a key can lie on both sides of a cut.
++    """
+ 
+     data: bytes
++    rows: dict[str, list[Mapping[str, Any]]] = field(default_factory=lambda: defaultdict(list))
+     key: ClassVar[str] = KEY
+     service: ClassVar[str] = "spotify"
+ 
+@@ -165,11 +169,10 @@
+         Rows that share a key and differ anywhere are keyed with their place among them
+         (``docs/02-domain-model.md`` §2).
+         """
+-        rows: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+ 
+         def parse(record: object) -> DraftEvent:
+             draft = parse_record(record)
+-            alike = rows[draft.record_key]
++            alike = self.rows[draft.record_key]
+             if draft.raw not in alike:
+                 alike.append(draft.raw)
+             place = alike.index(draft.raw) + 1
+--- a/api/src/constellate/importers/spotify_export.py
++++ b/api/src/constellate/importers/spotify_export.py
+@@ -6,6 +6,7 @@
+ 
+ import argparse
+ import sys
++from collections import defaultdict
+ from collections.abc import Sequence
+ from pathlib import Path
+ 
+@@ -18,11 +19,6 @@
+ MEMBER_PATTERNS = ("Streaming_History_Audio_*.json", "Streaming_History_Video_*.json")
+ 
+ 
+-def _store(data: bytes, sha256: str) -> RunSummary:
+-    with SessionLocal() as session:
+-        return ingest(session, SpotifyExportFile(data), file_sha256=sha256)
+-
+-
+ def _reoffered(files: int) -> None:
+     with SessionLocal() as session:
+         record_reoffer(session, key=SpotifyExportFile.key, files=files)
+@@ -40,8 +36,19 @@
+     configure_logging()
+     parser = argparse.ArgumentParser(prog="python -m constellate.importers.spotify_export")
+     parser.add_argument("path", type=Path, help="the export's zip, its folder, or one .json file")
++    rows = defaultdict(list)
++
++    def store(data: bytes, sha256: str) -> RunSummary:
++        export = SpotifyExportFile(data, rows)
++        with SessionLocal() as session:
++            report = ingest(session, export, file_sha256=sha256)
++        if report.already_imported:
++            for _ in export.fetch():  # its rows count for the files after it
++                pass
++        return report
++
+     return import_files(
+-        parser.parse_args(argv).path, MEMBER_PATTERNS, _store, _reoffered, _unreadable
++        parser.parse_args(argv).path, MEMBER_PATTERNS, store, _reoffered, _unreadable
+     )
+ 
+ 
