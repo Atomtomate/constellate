@@ -1,6 +1,6 @@
 # M1: the Spotify export, made safe for the owner's real file
 **Summary:** Plays that ended in one second are all stored, an offline play starts when its device says, and a later export or Takeout stores nothing twice.
-**State:** Open — the PR waits for the coordinator's merge. The Last.fm adapter is this lane's next PR.
+**State:** Open — the PR waits for the coordinator's merge.
 
 ## What was done
 
@@ -8,7 +8,7 @@ The export's key, the start of an offline play, one rule for a record that gains
 
 ## How it was verified
 
-With invented rows, on SQLite here and on Postgres in CI. Each rule was broken once on purpose, 38 breaks: a test failed for 37, and the last changes a count and no stored play. Every pattern of an offline loop with 2 to 5 rows, each with and without its URI in either of two exports, is stored once. The offline rows S4 prints come out end to start. A 200-row file spread over 6,000 stored plays read 0 events instead of 5,971.
+With invented rows, on SQLite here and on Postgres in CI. Each rule was broken once on purpose, 38 breaks: a test failed for 37, and the last changes a count and no stored play. Every pattern of an offline loop with 2 to 5 rows, each with and without its URI in either of two exports, is stored once. Of the four offline rows S4 prints, three come out end to start. A 200-row file spread over 6,000 stored plays read 0 events instead of 5,971.
 
 ## The first real import
 
@@ -20,5 +20,6 @@ With invented rows, on SQLite here and on Postgres in CI. Each rule was broken o
 
 ## What remains open
 
+- Where one export's files meet, the second of two plays alike can be missed (`docs/02` §2), as one was in each of two invented histories of about 60,000 plays; it stays so, because the files only fill a list the owner chooses from.
 - A play whose identifier only a later export has keeps no item (`docs/02` §8).
 - One listen that an export holds under two `ts` is still two plays; the coordinator counts those on the real file first.
