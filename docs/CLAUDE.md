@@ -11,6 +11,7 @@ That only stays true if the record is maintained. Read the root `CLAUDE.md` firs
 | `adr/` | Decisions, with the reasoning that produced them | A decision is made |
 | `investigations/` | External constraints, researched then **parked** | Reality is discovered |
 | `ideas/` | Things we might want: one file per idea, captured fast and developed later or never; [`ideas/CLAUDE.md`](ideas/CLAUDE.md) says how | Someone has a thought |
+| `design/` | The form of the collection, worked out with the owner: a ledger of sections, where it stands, the rounds of sketches; [`design/README.md`](design/README.md) says how | A design round with the owner |
 | `handoffs/` | One record per finished task: done, verified, still open, what carried it — a `**Summary:**`/`**State:**` header under the title, indexed by `scripts/record_index.py` | A task closes |
 | `friction/` | One note per time the process failed an agent: a wrong definition, a tool that fought back, an exclusion that dropped something real — an `**Agent:**`/`**Summary:**`/`**Retro:**` header under the title, indexed by `scripts/record_index.py` | An agent finishes with one to leave |
 | `reviews/` | A branch's pass: `pr-review.md`, an earlier pass's kept beside it as `pr-review-first-pass.md`, and the implementation agents' plans, which `reviews.is_reviewer_report` tells apart | A review pass runs, or a lane is planned |

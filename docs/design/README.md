@@ -1,0 +1,20 @@
+# `docs/design/` — the form of the collection
+
+The form of Constellate is worked out with the owner, one small step at a time, and kept here so it
+can be looked up later (asked for on 2026-12-23).
+
+- [`ledger.md`](ledger.md): the kinds of media and interests
+- [`where-it-stands.md`](where-it-stands.md): what is tied down, what holds a place, what is open
+- [`rounds.md`](rounds.md): what was shown and what the owner said
+- `sections/`: one file per section, written once it has been worked on with the owner
+
+## Rules
+
+- **One small step at a time.** The owner, 2026-12-23: the work is interactive, and a large batch of
+  decisions is impossible to go through. Show one thing, hear them, then go on. Nothing they have
+  not seen goes into these files as tied down or holding a place.
+- **Tied down means the owner said it.** Anything else is marked as a proposal.
+- **This repository is public.** Their words are paraphrased, never quoted. No favourites, no
+  private links, no personal data; examples are invented.
+- The sketches are on a private page called "Collection design" in the owner's account. Its link is
+  not recorded here.
