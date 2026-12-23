@@ -7,8 +7,7 @@ be named because they are due at different times (``docs/08-open-questions.md``,
 every few minutes, a pull once a day.
 
 A source is added by one line in ``SOURCES``. While a setting it needs is missing or empty it is
-skipped with a log line and leaves no row. No source is registered yet: without a name the command
-logs that and exits 0, and any name exits 2.
+skipped with a log line and leaves no row.
 """
 
 import argparse
@@ -16,12 +15,16 @@ import logging
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from constellate.config import settings
 from constellate.db import SessionLocal
 from constellate.domain.draft import Batch
 from constellate.logging_config import configure_logging
 from constellate.services.ingest import ingest
+from constellate.services.retention import refuse_over_cap
 from constellate.services.sources import SourceAdapter, shown_error
+from constellate.sources.lastfm_scrobbles import LastfmScrobbles
 
 # Named, not __name__: run as `python -m constellate.poll` this module is `__main__`, which is
 # no child of the "constellate" logger the handler is installed on, and the line would be lost.
@@ -29,24 +32,31 @@ logger = logging.getLogger("constellate.poll")
 
 #: Each source's adapter class, in the order they run, with the names of the settings its
 #: constructor takes, in that order. The key and the service are read from the class.
-SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {}
+SOURCES: dict[type[SourceAdapter], tuple[str, ...]] = {
+    LastfmScrobbles: ("lastfm_user", "lastfm_api_key"),
+}
 
 
 class _Guarded:
     """A source as ``ingest`` runs it, its failures worded by ``shown_error``.
 
-    The adapter is built inside ``fetch``, so one that cannot be built leaves a failed run too.
+    The adapter is built inside ``fetch``, so one that cannot be built leaves a failed run too, and
+    so does one whose source already fills what the log may hold of it.
     """
 
-    def __init__(self, source: type[SourceAdapter], needs: tuple[str, ...]) -> None:
+    def __init__(
+        self, session: Session, source: type[SourceAdapter], needs: tuple[str, ...]
+    ) -> None:
         self.key = source.key
         self.service = source.service
+        self._session = session
         self._source = source
         self._needs = needs
 
     def fetch(self, cursor: Mapping[str, Any] | None = None) -> Iterator[Batch]:
         """Build the adapter from its settings and yield its batches."""
         try:
+            refuse_over_cap(self._session, self._source)
             adapter = self._source(*[getattr(settings, name) for name in self._needs])
             yield from adapter.fetch(cursor)
         except Exception as error:
@@ -61,7 +71,7 @@ def _poll(source: type[SourceAdapter], needs: tuple[str, ...]) -> bool:
         return True
     try:
         with SessionLocal() as session:
-            summary = ingest(session, _Guarded(source, needs))
+            summary = ingest(session, _Guarded(session, source, needs))
     except Exception:
         logger.exception("poll: %s: failed", source.key)
         return False
@@ -81,8 +91,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="the key of a source to run; every source runs when none is named",
     )
     named = parser.parse_args(argv).sources
-    if not SOURCES:
-        logger.info("poll: no sources configured, nothing to do")
     results = [
         _poll(source, needs)
         for source, needs in SOURCES.items()

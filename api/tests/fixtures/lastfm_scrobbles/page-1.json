@@ -1,0 +1,52 @@
+{
+  "recenttracks": {
+    "track": [
+      {
+        "artist": {"mbid": "", "#text": "Invented Band"},
+        "streamable": "0",
+        "image": [{"size": "small", "#text": "https://images.example/34s/0004.png"}],
+        "mbid": "",
+        "album": {"mbid": "", "#text": "Invented Album"},
+        "name": "Song D",
+        "@attr": {"nowplaying": "true"},
+        "url": "https://www.last.fm/music/Invented+Band/_/Song+D"
+      },
+      {
+        "artist": {"mbid": "", "#text": "Invented Band"},
+        "streamable": "0",
+        "image": [
+          {"size": "small", "#text": "https://images.example/34s/0001.png"},
+          {"size": "extralarge", "#text": "https://images.example/300x300/0001.png"}
+        ],
+        "mbid": "",
+        "album": {"mbid": "", "#text": "Invented Album"},
+        "name": "Song A",
+        "url": "https://www.last.fm/music/Invented+Band/_/Song+A",
+        "date": {"uts": "1797761600", "#text": "20 Dec 2026, 10:13"}
+      },
+      {
+        "artist": {"mbid": "00000000-0000-4000-8000-00000000000c", "#text": "Ïnvented Sïnger"},
+        "streamable": "0",
+        "image": [{"size": "small", "#text": ""}],
+        "mbid": "",
+        "album": {"mbid": "", "#text": ""},
+        "name": "Song C",
+        "url": "https://www.last.fm/music/%C3%8Fnvented+S%C3%AFnger/_/Song+C",
+        "date": {"uts": "1797761300", "#text": "20 Dec 2026, 10:08"}
+      },
+      {
+        "artist": {"mbid": "", "#text": "Invented Band"},
+        "streamable": "0",
+        "image": [{"size": "small", "#text": "https://images.example/34s/0002.png"}],
+        "mbid": "",
+        "album": {"mbid": "", "#text": "Invented Album"},
+        "name": "Song B",
+        "url": "https://www.last.fm/music/Invented+Band/_/Song+B",
+        "date": {"uts": "1797761000", "#text": "20 Dec 2026, 10:03"}
+      }
+    ],
+    "@attr": {
+      "user": "invented-listener", "totalPages": "2", "page": "1", "perPage": "3", "total": "5"
+    }
+  }
+}

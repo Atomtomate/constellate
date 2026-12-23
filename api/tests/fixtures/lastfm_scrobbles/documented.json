@@ -1,0 +1,29 @@
+{
+  "recenttracks": {
+    "user": "invented-listener",
+    "page": "1",
+    "perPage": "10",
+    "totalPages": "1",
+    "track": [
+      {
+        "nowplaying": "true",
+        "artist": {"mbid": "00000000-0000-4000-8000-00000000000a", "#text": "Invented Band"},
+        "name": "Song D",
+        "mbid": "",
+        "album": {"mbid": ""},
+        "url": "www.last.fm/music/Invented+Band/_/Song+D",
+        "date": {"uts": "1797761900", "#text": "20 Dec 2026, 10:18"},
+        "streamable": "1"
+      },
+      {
+        "artist": "Invented Band",
+        "name": "Song A",
+        "mbid": "",
+        "album": {"mbid": "", "#text": "Invented Album"},
+        "url": "www.last.fm/music/Invented+Band/_/Song+A",
+        "date": {"uts": "1797761600", "#text": "20 Dec 2026, 10:13"},
+        "streamable": "1"
+      }
+    ]
+  }
+}

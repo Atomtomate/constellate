@@ -6,6 +6,7 @@ child of the ``constellate`` logger and the promised line would be dropped.
 """
 
 import logging
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -25,18 +26,20 @@ from factories import OWNER
 
 @pytest.fixture(scope="module")
 def poll_run(tmp_path_factory) -> subprocess.CompletedProcess[str]:
-    """One run of the command, where no ``.env`` can hand it the key of a real service."""
+    """One run of the command, where nothing can hand it the key of a real service."""
     return subprocess.run(
         [sys.executable, "-m", "constellate.poll"],
         cwd=tmp_path_factory.mktemp("no_env"),
+        env={k: v for k, v in os.environ.items() if not k.upper().startswith("CONSTELLATE_")},
         capture_output=True,
         text=True,
         check=False,
     )
 
 
-def test_poll_emits_the_no_source_line(poll_run):
-    assert "poll: no sources configured" in poll_run.stdout
+def test_poll_says_which_settings_a_source_lacks(poll_run):
+    lacking = "CONSTELLATE_LASTFM_USER, CONSTELLATE_LASTFM_API_KEY"
+    assert f"poll: lastfm-scrobbles: skipped, not set: {lacking}" in poll_run.stdout
 
 
 def test_poll_exits_zero(poll_run):

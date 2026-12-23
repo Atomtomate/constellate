@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # The zone that cuts the log into local days (docs/02-domain-model.md, section 8): one for
     # the whole log, so a heading and a bucket agree. A typo stops the process at start.
     timezone: str = "UTC"
+    # Whose scrobbles to read from Last.fm, and the key to read them with. `python -m
+    # constellate.poll` skips the source while either is unset; its terms want a paid Pro account
+    # (docs/02-domain-model.md, section 4).
+    lastfm_user: str | None = None
+    lastfm_api_key: SecretStr | None = None
 
     # The owner's key for YouTube's Data API. Unset, `python -m constellate.enrich` asks nothing.
     youtube_api_key: SecretStr | None = None

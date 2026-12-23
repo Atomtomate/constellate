@@ -1,6 +1,6 @@
-"""What leaves the log again: the live plays an export covers and does not hold.
+"""What leaves the log again, and how much of a live source it may hold.
 
-``docs/02-domain-model.md`` §4 has the rule and its reason, ADR-0003 what an observation may be
+``docs/02-domain-model.md`` §4 has the rules and their reasons, ADR-0003 what an observation may be
 deleted for.
 """
 
@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from constellate.domain.streams import LIVE_STREAMS, sources_of, stream_of
 from constellate.repos import events, items, observations
+from constellate.repos import sources as source_repo
+from constellate.services.sources import SourceAdapter
 
 
 def delete_unexported(s: Session, *, service: str, first: dt.datetime, last: dt.datetime) -> int:
@@ -34,3 +36,14 @@ def delete_unexported(s: Session, *, service: str, first: dt.datetime, last: dt.
         items.prune_item(s, item_id)
     s.commit()
     return len(gone)
+
+
+def refuse_over_cap(s: Session, source: type[SourceAdapter]) -> None:
+    """Raise a ``RuntimeError`` once the log holds ``max_held_bytes`` of a source that sets one."""
+    cap = getattr(source, "max_held_bytes", None)
+    stored = source_repo.find_source(s, source.key) if cap is not None else None
+    if stored is not None and observations.source_bytes(s, stored.id) >= cap:
+        raise RuntimeError(
+            f"the log holds {cap // 2**20} MB of it, the most it may; "
+            "import a newer export, which replaces it"
+        )
