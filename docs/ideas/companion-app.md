@@ -98,19 +98,21 @@ Two rules belong to the core, because every capability needs them:
 | **Only here** | Hands over the monthly YouTube file from the downloads folder | "Share to Constellate" from any app, for favourites (M2) |
 | **Its screen** | Status, switches, "open Constellate" | The same |
 
-**How Spotify is read** is open, and the leaning changed on the day this was written. The first
-draft asked Spotify's own interface, as PR #59 does. The owner accepted the policy risk of that on
-2026-09-23, under terms that have since been replaced. The ones of 8 December 2026 bind whoever uses
-the interface, and forbid keeping "persistent copies" of what comes from it or feeding it to an AI
-model; the policy that takes effect on 7 January 2027 forbids analysing it "for any purpose" [H].
-The coordinating session on the owner's PC found this.
+**Spotify is read from the device, and Constellate registers no app with Spotify** *(the owner,
+2026-12-23)*. The first draft asked Spotify's own interface, as PR #59 does. The owner had accepted
+the policy risk of that on 2026-09-23, under terms that have since been replaced. The ones of 8
+December 2026 bind whoever uses the interface, and forbid keeping "persistent copies" of what comes
+from it or feeding it to an AI model; the policy that takes effect on 7 January 2027 forbids
+analysing it "for any purpose" [H].
 
-| | Read what the device says is playing (leaning) | Ask Spotify |
+| | Read what the device says is playing (chosen) | Ask Spotify |
 |---|---|---|
 | **Needs** | Nothing from Spotify: no app registration, no sign-in to renew | A registered app, and a sign-in every 180 days |
 | **Sees** | Only what plays on this PC and this phone | Every device of the account, a speaker or a TV included |
 | **Names a song by** | Spotify's own identifier on the phone; title and artist on the PC, matched to Spotify's file later | Spotify's own identifier |
 | **Terms** | Neither page mentions it | What a log and its totals do is what they forbid |
+
+What plays on a speaker or a TV by itself is therefore missing until the next file from Spotify.
 
 Neither app shows the timeline or the totals. That is the website's, and both apps open it.
 
@@ -121,10 +123,10 @@ limit [F]. The app is installed by cable from the PC: Google blocks an app with 
 that comes from a browser or a file manager "in select markets", and an install by cable is exempt
 from its registration of app makers [G].
 
-**How the phone reaches the PC.** Constellate has no public address today, and whether it gets one
-is open (Q-E). The app should not wait for that: the phone sends when it is on the home Wi-Fi, and
-the outbox holds everything until then. The connection is encrypted with a key exchanged at
-pairing. A public address later makes the log more prompt and changes nothing in the core.
+**How the phone reaches the server.** Where Constellate runs is being decided (Q-E). On a machine
+that is always on, the phone sends as things happen. On the owner's PC it sends when it is on the
+home Wi-Fi and the PC runs. The outbox holds everything until then, so the core is the same in both
+cases, and the connection is encrypted with a key exchanged at pairing.
 
 ## Order of work
 
@@ -133,20 +135,21 @@ pairing. A public address later makes the log more prompt and changes nothing in
 3. **See what the phone really gives.** A week with ActivityWatch, a free app that already writes
    down what other apps play and for how long [I]. Nothing of it enters the log. It cannot show
    ads, Shorts or casting, so an hour with the phone on the cable follows. On Windows, one
-   throwaway test: does Kotlin see what the browser plays. A failed test can still change step 2's
-   choice of language.
+   throwaway test: does Kotlin see what the browser plays. That app comes last, but a failed test
+   can still change step 2's choice of language.
 4. **Build the core** and the server's half, proven with a pretend capability that plays invented
    songs.
-5. **YouTube, on the device the owner watches on most.** YouTube before Spotify, because Spotify's
-   own file brings every song with its exact time, and only the app can see how long a video was
-   watched. One device before two, so that the first is in use while the second is built.
-6. **Spotify on that device, then the other device.**
+5. **YouTube on the phone** *(the device chosen by the owner, 2026-12-23)*. YouTube before Spotify,
+   because Spotify's own file brings every song with its exact time, and only the app can see how
+   long a video was watched. One device before two, so that the first is in use while the second is
+   built.
+6. **Spotify on the phone, then the Windows app.**
 
 ## What it changes in work already open
 
 - **PR #59, the Spotify recorder**: how it counts a play is kept and moves behind the new endpoint.
-  Running it every five minutes from Windows is replaced. With the leaning above, so are its
-  requests to Spotify and its sign-in.
+  Running it every five minutes from Windows is replaced, and so are its requests to Spotify and
+  its sign-in.
 - **PR #62, deleting live plays the file lacks**: not needed before the first import, because
   nothing is recorded before it. Wanted or not, it is decided when a second file is requested.
 - **Issue #14**, the scheduled task for that recorder: replaced by the app.
@@ -155,14 +158,10 @@ pairing. A public address later makes the log more prompt and changes nothing in
 
 1. **Is this the right core?** Above all "the app observes, the server decides", and Kotlin.
    Leaning: yes to both, with Kotlin confirmed by step 3.
-2. **Is home Wi-Fi enough for the phone, to begin with?** Leaning: yes. The log is then a few hours
-   late after a day out, and complete.
-3. **Does the app read Spotify from the device, or ask Spotify?** Leaning: from the device. What
-   plays on a speaker or a TV by itself is then missing until the next file from Spotify.
-4. **Where does the owner watch most: phone, PC or TV?** It decides which app is built first.
-   Neither app sees a TV.
-5. **A week with ActivityWatch first?** Leaning: yes.
-6. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
+2. **Is home Wi-Fi enough for the phone, to begin with?** Asked only if Constellate stays on the
+   PC. Leaning: yes. The log is then a few hours late after a day out, and complete.
+3. **A week with ActivityWatch first?** Leaning: yes.
+4. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
    more is a capability, and does not change the core.
 
 ## Depends on
@@ -195,7 +194,6 @@ Read 2026-12-23. "Verified" means that the page says so, not that it was tried.
 | E | [Android periodic work](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work) | "The minimum repeat interval that can be defined is 15 minutes" | verified |
 | F | [Android service limits](https://developer.android.com/develop/background-work/services/fgs/timeout) | 6 hours in 24 for `dataSync` and `mediaProcessing` only | verified |
 | G | [Play Protect](https://developers.google.com/android/play-protect/warning-dev-guidance), [developer verification](https://developer.android.com/developer-verification/guides/faq) | "will automatically block the installation"; "Apps installed using ADB won't require verification" | verified; whether Germany is among the markets is not |
-
 | H | [Spotify's developer terms](https://developer.spotify.com/terms) and [policy](https://developer.spotify.com/policy) | "Last Updated: December 8, 2026"; "Effective as of 7 January, 2027". "By using or otherwise accessing the Spotify Platform, you agree". The clauses are quoted above | verified; sections VIII to X and Appendix A of the terms were not read word for word |
 | I | [ActivityWatch's code](https://github.com/ActivityWatch/aw-android/blob/master/mobile/src/main/java/net/activitywatch/android/watcher/MediaWatcher.kt), [its releases](https://github.com/ActivityWatch/aw-android/releases) | Records app, title, artist, album and state since 0.14.0. With two players at once the times can be wrong up to 0.14.3. "All data stays on-device" | verified; Android's own backup is not ruled out |
 
@@ -210,8 +208,8 @@ a video, and casting. Nothing has been tried on the owner's phone or PC.
 
 [`07`](../07-roadmap.md) puts the apps last, as M5, "until M1 has proved the model".
 
-- **A. The core and Spotify on Windows become part of M1**, the rest M5 (leaning). M1 wants a week
-  of real listening "with nothing typed", and since the owner's words above that comes from this
-  app.
+- **A. The core and the phone's recording become part of M1**, the rest M5 (leaning). M1 wants a
+  week of real listening "with nothing typed", and since the owner's words above that comes from
+  this app.
 - **B. A milestone of its own, straight after M1.** M1 then needs another way to its week.
 - **C. M5 as it stands.** No live recording until the calendar and the recommendations are done.
