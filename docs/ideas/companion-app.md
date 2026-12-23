@@ -73,9 +73,9 @@ Two rules belong to the core, because every capability needs them:
 
 - **Recording for a service starts only after its history file has been imported.** The server holds
   that switch, so neither app can start early. This is the owner's rule of 2026-12-23.
-- **One device records a Spotify account at a time.** Spotify reports what the *account* plays, on
-  any device, so the PC and the phone would both report the same play. The server names the
-  recorder. YouTube is the opposite: each device sees only itself, and both record.
+- **No play is reported twice.** A device that reads its own playback sees only itself, so the PC
+  and the phone both record. Asking Spotify would be different: it reports what the *account* plays,
+  on any device, so the server would have to name one recorder.
 
 **One language for both: Kotlin.** The core is written once and both apps include it.
 
@@ -91,10 +91,23 @@ Two rules belong to the core, because every capability needs them:
 | | Windows | Android |
 |---|---|---|
 | **Runs as** | An icon by the clock, started with Windows | A background service with a small permanent notification |
-| **Spotify** | Asks Spotify what the account plays | The same, and it can go on while the PC is asleep |
-| **YouTube** | Reads what Windows says is playing. Windows offers this for other programs' playback [C]; what a browser fills in is to be tried | Reads what Android says is playing: title, creator, length and position, once the owner allows notification access [D]. Whether YouTube fills them in is to be tried |
+| **Spotify and YouTube** | Reads what Windows says is playing. Windows offers this for other programs' playback [C]; what a browser fills in is to be tried | Reads what Android says is playing: title, creator, length and position, once the owner allows notification access [D]. Whether Spotify and YouTube fill them in is to be tried |
 | **Only here** | Hands over the monthly YouTube file from the downloads folder | "Share to Constellate" from any app, for favourites (M2) |
 | **Its screen** | Status, switches, "open Constellate" | The same |
+
+**How Spotify is read** is open, and the leaning changed on the day this was written. The first
+draft asked Spotify's own interface, as PR #59 does. The owner accepted the policy risk of that on
+2026-09-23, under terms that have since been replaced. The ones of 8 December 2026 bind whoever uses
+the interface, and forbid keeping "persistent copies" of what comes from it or feeding it to an AI
+model; the policy that takes effect on 7 January 2027 forbids analysing it "for any purpose" [H].
+The coordinating session on the owner's PC found this.
+
+| | Read what the device says is playing (leaning) | Ask Spotify |
+|---|---|---|
+| **Needs** | Nothing from Spotify: no app registration, no sign-in to renew | A registered app, and a sign-in every 180 days |
+| **Sees** | Only what plays on this PC and this phone | Every device of the account, a speaker or a TV included |
+| **Names a song by** | Title and artist, matched to Spotify's file later | Spotify's own identifier |
+| **Terms** | Neither page mentions it | What a log and its totals do is what they forbid |
 
 Neither app shows the timeline or the totals. That is the website's, and both apps open it.
 
@@ -123,7 +136,8 @@ then. The connection is encrypted with a key exchanged at pairing.
 ## What it changes in work already open
 
 - **PR #59, the Spotify recorder**: how it counts a play is kept and moves behind the new endpoint.
-  Running it every five minutes from Windows, and the separate sign-in command, are replaced.
+  Running it every five minutes from Windows is replaced. With the leaning above, so are its
+  requests to Spotify and its sign-in.
 - **PR #62, deleting live plays the file lacks**: not needed before the first import, because
   nothing is recorded before it. Wanted or not, it is decided when a second file is requested.
 - **Issue #14**, the scheduled task for that recorder: replaced by the app.
@@ -134,8 +148,8 @@ then. The connection is encrypted with a key exchanged at pairing.
    Leaning: yes to both, with Kotlin confirmed by step 3.
 2. **Is home Wi-Fi enough for the phone?** Leaning: yes. The log is then a few hours late after a
    day out, and complete.
-3. **Which device records Spotify once both exist?** Leaning: the phone, because it is on when the
-   PC is not.
+3. **Does the app read Spotify from the device, or ask Spotify?** Leaning: from the device. What
+   plays on a speaker or a TV by itself is then missing until the next file from Spotify.
 4. **What else should the app do?** Only recording, the YouTube file and "share" are here. Anything
    more is a capability, and does not change the core.
 
@@ -147,11 +161,11 @@ that is no browser signs in ([`08`](../08-open-questions.md)); ADR-0002 and ADR-
 ## Fit with the domain model
 
 The log's tables do not change. New are a table of devices with their keys, and a cursor per device
-as well as per source, because two phones or a phone and a PC report side by side. YouTube seen on a
-device has a title and a channel but perhaps no video id; it would be matched to the history file by
-title and time, as a Last.fm scrobble is to Spotify's. That rule is new for YouTube and needs a
-revision of [`02`](../02-domain-model.md) §2. Everything still arrives by the one ingestion path
-([ADR-0003](../adr/0003-the-ingestion-seam.md)).
+as well as per source, because two phones or a phone and a PC report side by side. YouTube or
+Spotify seen on a device has a title and a creator but perhaps no identifier; it would be matched to
+the service's own file by title and time, as a Last.fm scrobble is to Spotify's. That rule is new
+for YouTube and needs a revision of [`02`](../02-domain-model.md) §2. Everything still arrives by
+the one ingestion path ([ADR-0003](../adr/0003-the-ingestion-seam.md)).
 
 [ADR-0002](../adr/0002-the-stack.md) says a poller lives in the API's package and names TypeScript
 for later clients. The core changes both, so it needs an ADR of its own.
@@ -170,8 +184,15 @@ Read 2026-12-23. "Verified" means that the page says so, not that it was tried.
 | F | [Android service limits](https://developer.android.com/develop/background-work/services/fgs/timeout) | 6 hours in 24 for `dataSync` and `mediaProcessing` only | verified |
 | G | [Android developer verification](https://developer.android.com/developer-verification) | The dates and the free account quoted above | verified; whether it binds a personal install is not |
 
-**Not verified:** how the phone's maker treats long-running services; whether YouTube's terms reach
-an app that reads Android's own playback information; Spotify's current limits for a personal app.
+| H | [Spotify's developer terms](https://developer.spotify.com/terms) and [policy](https://developer.spotify.com/policy) | "Last Updated: December 8, 2026"; "Effective as of 7 January, 2027". "By using or otherwise accessing the Spotify Platform, you agree". The clauses are quoted above | verified; sections VIII to X and Appendix A of the terms were not read word for word |
+
+[`01-data-sources-spotify.md`](../01-data-sources-spotify.md) §6 reads the terms this replaces,
+version 10, and has to be read again against the new ones. That includes its inference that
+Spotify's history file falls outside them: both versions define Spotify's content as what comes
+through its platform, its service "or by Spotify".
+
+**Not verified:** how the phone's maker treats long-running services; whether YouTube's or
+Spotify's terms reach an app that reads the device's own playback information.
 
 ## Where it would sit in the roadmap
 
