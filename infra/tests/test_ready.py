@@ -48,7 +48,7 @@ class InstallTest(unittest.TestCase):
 
     def test_the_api_environment_is_made_once(self):
         self.assertEqual(ready.api(self.root), "installed")
-        self.assertIn("3.13 -m venv", self.ran[0].replace("py -", "python"))
+        self.assertRegex(self.ran[0], r"3\.13( python)? -m venv")  # `uv` starts it by name
         self.assertEqual(len(self.ran), 2)  # the environment, then the install into it
         self.assertEqual(ready.api(self.root), "already installed")
         self.assertEqual(len(self.ran), 2)

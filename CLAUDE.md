@@ -118,7 +118,7 @@ run them in. The convention, and the `manager`'s and `retro`'s cadence, are in
 | `api/` | The API package, `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002) — the layers, the migrations, the tests, and `api/openapi.json`, the contract every client generates from. See `api/CLAUDE.md`. |
 | `web/` | The web client: React + Vite, TypeScript, a consumer of the client generated from the contract. See `web/README.md` and `web/CLAUDE.md`. |
 | `compose.yaml` | The development Postgres: one server on `127.0.0.1:5432` shared with the sibling project, this project's database and role on it. The API runs on the host. |
-| `infra/` | What runs the stack. Today the development database's bootstrap; the rig — the stack script, the Caddyfile, the scheduled task — is Q-E's and arrives with its answer. Edited from the session; no specialist owns it. See `infra/README.md`. |
+| `infra/` | What runs the stack, and what makes a machine ready to build on: `python infra/ready.py` for a new worktree or clone, which a cloud session runs by itself. The rig — the stack script, the Caddyfile, the scheduled task — is Q-E's and arrives with its answer. Edited from the session; no specialist owns it. See `infra/README.md`. |
 | `scripts/` | Repo-wide record checks: what the closing step and the `retro` run rather than re-derive. See `scripts/README.md`. |
 | `.claude/agents/` | The generic agent fleet, a git submodule (ADR-0001). Its `CLAUDE.md` is the fleet's process manual. |
 | `.claude/agents.local.md` | This project's answers to that fleet. |
@@ -193,9 +193,8 @@ that will eventually contradict itself.
 
 - **The hooks gate a commit and a push, and they are the same checks CI runs.**
   `.githooks/pre-commit` runs the fast half of what the staged change calls for,
-  `.githooks/pre-push` runs what the build would; both ask `scripts/gates.py`. Activate
-  them once per clone with `git config core.hooksPath .githooks`. Past one, once:
-  `--no-verify`.
+  `.githooks/pre-push` runs what the build would; both ask `scripts/gates.py`.
+  `python infra/ready.py` activates them. Past one, once: `--no-verify`.
 - **`gh` is on PATH** on the dev machine and authenticated as the owner. **A long argument
   does not survive the shell**: PowerShell 5.1 mangles double quotes inside `--body` or
   `--jq`, and a quoted heredoc past a kilobyte or two with backticks or apostrophes fails to

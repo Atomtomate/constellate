@@ -9,7 +9,7 @@
 # out commit predates the submodule's introduction (PR #91), where `.claude/agents` is not
 # in `.gitmodules` at all.
 #
-# Activate once per clone: `git config core.hooksPath .githooks`. Non-fatal: if the fleet
+# `python infra/ready.py hooks` switches it on in a worktree. Non-fatal: if the fleet
 # remote is unreachable the checkout still succeeds, and this prints one line below so the
 # worktree isn't left blind in silence. Why a hook, not `submodule.recurse`, and what was
 # tested: ADR-0019's Consequences.

@@ -5,8 +5,8 @@
 
 A part that already is what the repository asks for is left alone, so running it again after a
 pull costs seconds and installs only what changed. The two installs run side by side. It changes
-nothing outside this repository. A part that fails does not stop the others; the command then
-ends 1.
+nothing outside this repository, except that `uv` may fetch a Python. A part that fails does not
+stop the others; the command then ends 1.
 
 Stdlib only, on whatever `python` a machine has: the API needs a version of its own, which
 `_interpreter` looks up rather than assuming this one is it.
@@ -44,6 +44,7 @@ def _run(args: list[str], cwd: Path) -> str:
             cwd=cwd,
             # Nobody is there to answer: a command that would ask for a password fails instead.
             stdin=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -70,9 +71,16 @@ def _current(folder: Path, source: Path) -> bool:
 
 
 def _interpreter(source: Path) -> list[str]:
-    """The command that starts the Python version `api/pyproject.toml` asks for."""
-    asked = re.search(r'requires-python = ">=([\d.]+)"', source.read_text(encoding="utf-8"))
-    return ["py", f"-{asked[1]}"] if os.name == "nt" else [f"python{asked[1]}"]
+    """The command that starts the Python version `api/pyproject.toml` asks for.
+
+    `uv` fetches that version on a machine that has only the tool, as a cloud machine does.
+    """
+    asked = re.search(r'requires-python = ">=([\d.]+)"', source.read_text(encoding="utf-8"))[1]
+    if os.name == "nt":
+        return ["py", f"-{asked}"]
+    if shutil.which(f"python{asked}") or not shutil.which("uv"):
+        return [f"python{asked}"]
+    return ["uv", "run", "--no-project", "--python", asked, "python"]
 
 
 def hooks(root: Path) -> str:

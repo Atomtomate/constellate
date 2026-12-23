@@ -1,6 +1,6 @@
 # One command makes a checkout ready to work in
 **Summary:** `python infra/ready.py` switches the git hooks on, brings the agent fleet to the recorded commit, makes `api/.venv` and installs `web/node_modules`; a repeat run takes seconds.
-**State:** Open — its PR is ready and waits for the coordinator's merge.
+**State:** Folded 2026-12-23 — merged as #61; the texts it left open are in the PR of `2026-12-23-cloud-sessions.md`.
 
 ## What was done
 

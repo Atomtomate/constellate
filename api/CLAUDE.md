@@ -8,10 +8,9 @@ and the tests `tests/CLAUDE.md`'s.
 ## Running it
 
 The venv is `.venv/` here — its interpreter `.venv/Scripts/python.exe` on Windows,
-`.venv/bin/python` elsewhere — and a worktree needs its own: from `api/`, `python -m venv .venv`,
-then `pip install -e ".[dev]"` with that interpreter, which is also what CI installs. Run
-everything from `api/` with the venv's tools; the commands below assume its `Scripts/` (or
-`bin/`) is on PATH.
+`.venv/bin/python` elsewhere — and a worktree needs its own: `python infra/ready.py`, from the
+repository root, makes it with what CI installs. Run everything from `api/` with the venv's tools;
+the commands below assume its `Scripts/` (or `bin/`) is on PATH.
 
 ```bash
 pytest -q                               # SQLite in memory; no Docker needed

@@ -53,3 +53,25 @@ jobs:
         # The one run of it on Linux. The fleet is left out: it is a private repository, and
         # this job's token reads this one alone.
         run: python infra/ready.py hooks api web
+
+  cloud:
+    # How a session starts on a cloud machine of Claude Code, on the nearest thing to one: the same
+    # Ubuntu, without Python 3.13. `uv` is there on a cloud machine and not here.
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: pipx install uv
+
+      - name: The setup command's tests, where only `uv` has the Python the API needs
+        run: python -m unittest discover infra/tests
+
+      - name: A session that starts in the cloud finds the checkout ready
+        # Everything but the fleet, as above: that part says so and the start goes on.
+        run: |
+          test -z "$(python infra/cloud_start.py)"
+          CLAUDE_CODE_REMOTE=true python infra/cloud_start.py | tee start.txt
+          grep "^api: installed" start.txt
+          grep "^web: installed" start.txt
+          grep "uv/python/cpython-3.13" api/.venv/pyvenv.cfg

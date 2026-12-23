@@ -3,6 +3,7 @@
 What is here now:
 
 - `ready.py` — makes a checkout ready to work in, below.
+- `cloud_start.py` — what a cloud session runs first, below.
 - `postgres/init-constellate.sql` — creates the `constellate` database and the role that owns
   it on the Postgres that `compose.yaml` at the repository root describes. That file says how
   one server on port 5432 is shared with the sibling project; this one says how the database
@@ -11,7 +12,7 @@ What is here now:
 The serving rig follows Q-E (`docs/08-open-questions.md`), whose store half is answered: the stack
 script, the Caddyfile, the scheduled task's definition and its installer arrive with the PR that
 brings that host up, and ADR-0002's Consequences say they belong here when they do. Until then the
-`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and `ready.py`; the
+`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and the two commands; the
 Caddyfile-validate and stack-script checks the ADR's appendix names arrive with that same PR. No
 specialist owns this directory; it is edited from the session (`.claude/agents.local.md`).
 
@@ -23,9 +24,24 @@ python infra/ready.py api      # only the parts named: hooks, fleet, api, web
 ```
 
 Run it in a new worktree or a new clone, on Windows or Linux, with any recent `python`; the API's
-environment is made with Python 3.13, which has to be installed. Run it again after a pull: it moves
-the fleet to the commit the checkout records, and installs only what `api/pyproject.toml` or
-`web/package-lock.json` asks for anew.
+environment is made with Python 3.13, which has to be installed unless `uv` is there to fetch it.
+Run it again after a pull: it moves the fleet to the commit the checkout records, and installs only
+what `api/pyproject.toml` or `web/package-lock.json` asks for anew.
+
+## Build sessions in the cloud
+
+A build session can run on a cloud machine of Claude Code instead of the PC, and goes on while the
+PC is off. It runs in the environment `Constellate`, which needs no setup script and holds no key
+and no data: whenever a session starts, `cloud_start.py` runs `ready.py` and says what differs from
+the PC.
+
+- **One repository.** Start it with this repository alone, outside a claude.ai project. A session
+  that starts with a second one, even the fleet's, runs no hook of `.claude/settings.json`: nothing
+  is set up, and nothing asks for the review.
+- **The fleet** is private, and a cloud machine reads only the repositories attached to its session.
+  So the session attaches it after the start and runs `python infra/ready.py fleet`; its hooks go on
+  running. Whether they still do once it is taken up again on a new machine is not known. The
+  address is the one beside this repository's own (`.gitmodules`): a cloud machine has no SSH key.
 
 ## Creating the database
 
