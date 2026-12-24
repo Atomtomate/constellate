@@ -38,6 +38,8 @@ What the owner said, paraphrased.
 - Decided earlier, and in [`07`](../07-roadmap.md): artists and channels come first, added with the
   phone's Share button; what an entry asks for can be added to and taken away, and nothing written
   is lost.
+- The computer and the phone do not need to share one design (the review of the front pages,
+  `rounds.md`, round 9).
 
 ## Holding a place
 

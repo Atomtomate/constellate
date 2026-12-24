@@ -177,6 +177,19 @@ condition, since topics have no order; it belongs to the stars, where things tha
 simply lie close together. There the open point is that a thing should keep its place as the map
 grows.
 
-**The night corridor.** A weak design: it achieves no more than the river or the stars and looks
+**The night corridor.** The axes of its chart are weak. The doors are the highlight and make the
+design stand out; the doors for events and contacts may be the weaker ones.
+
+**The folded night map.** One of the owner's favourites. It has the same problem as the stars,
+topics against days, but not the river's: a map does not need a monotone axis. Events and contacts
+stand out, and their handling is worth emphasising. The phone version looks weaker. But the computer
+and the phone do not need to share one design.
+
+**The night line map.** A weak design: it achieves no more than the river or the stars and looks
 less convincing than they do. It is out of the running for the main page. A topic may turn up later
 that it happens to fit.
+
+A proposal of the session from the map, not drawn: since a map needs no axes, the front page could
+be an invented land in which each topic is a place of its own kind and size, people to contact are
+houses with a lit window, and dates ahead are flags along a road. That would answer the owner's
+point that the topics are too different to stand in one grid on an equal footing.
