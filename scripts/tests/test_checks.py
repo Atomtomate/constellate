@@ -131,24 +131,22 @@ class PullRequest(unittest.TestCase):
         self.assertIsNone(self.why(text, self.merged))
         self.assertIsNone(self.why(text, heading="## Review pass"))
         self.assertIn("mine.py", self.why(text, self.fixed))
-        for between in ("", "\n### 1. A finding\n", "\n#23 is this.\n", "\n```\n# a\n```\n"):
-            with self.subTest(between):
-                fold = f"{between}\nFolded at `{self.fixed}`."
-                self.assertIsNone(self.why(text + fold, self.fixed))
-        for said in (", folded at", " and folded at", ". All\nfolded at", ". Fixes: folded at"):
+        for said in (", folded at", " and folded at", ".\nFolded at", "**, folded at **"):
             with self.subTest(said):
                 self.assertIsNone(self.why(f"{text[:-1]}{said} `{self.fixed}`.", self.fixed))
 
     def test_the_fleets_pointer_may_move_after_the_review(self):
         self.assertIsNone(self.why(f"Reviewed at `{self.read}`.", "pointer"))
 
-    def test_words_against_it_and_a_file_set_back_are_seen(self):
-        text = f"Reviewed at `{self.read}`. The fixes are not {{}} at `{self.fixed}` yet."
-        self.assertIn("mine.py", self.why(text.format("reviewed"), self.fixed))
-        self.assertIn("mine.py", self.why(text.format("folded"), self.fixed))
-        for said in ("Not yet folded at", "They are not yet\nfolded at", "Will be folded at"):
+    def test_a_fold_counts_in_the_opening_alone_and_a_file_set_back_is_seen(self):
+        for said in (
+            ". Not yet folded at", ". None of the findings is folded at", ", not folded at",
+            ". One was not reproduced, four are folded at", ".\n\n### 1.\nFolded at",
+        ):
             with self.subTest(said):
-                self.assertIn("mine.py", self.why(f"{text}\n{said} `{self.fixed}`.", self.fixed))
+                why = self.why(f"Reviewed at `{self.read}`{said} `{self.fixed}`.", self.fixed)
+                self.assertIn("mine.py", why)
+                self.assertIn("folded at `<commit>`", why)
         self.assertIn("other.py", self.why(f"Reviewed at `{self.both}`.", "back"))
 
     def test_a_reason_for_no_review_counts_only_alone_and_when_it_is_one(self):
@@ -163,7 +161,7 @@ class PullRequest(unittest.TestCase):
         stale = f"Reviewed at `{self.read}`.\n- Not run: Postgres, for want of Docker"
         self.assertIn("mine.py", self.why(stale, self.fixed))
         self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
-        self.assertIn("scripts/check.py", self.why("Not run: small.", "gate"))
+        self.assertIsNone(self.why("Not run: small.", "gate"))
         self.assertIn("api/müller.json", self.why("Not run: a fixture.", "accent"))
         self.assertIn("still to come: 'not needed", self.why("Not run: not needed, a typo."))
 
@@ -256,13 +254,26 @@ class Gates(unittest.TestCase):
     def test_git_forgets_a_hooks_repository_and_keeps_what_the_machine_is_told(self):
         told = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "told.here"}
         with tempfile.TemporaryDirectory() as tmp:
-            here = Path(tmp).resolve()
-            hook = {"GIT_CONFIG_VALUE_0": "yes", "GIT_DIR": str(here / "elsewhere")}
+            here, elsewhere = Path(tmp, "here").resolve(), Path(tmp, "elsewhere").resolve()
+            here.mkdir()
+            elsewhere.mkdir()
+            hook = {"GIT_CONFIG_VALUE_0": "yes", "GIT_INDEX_FILE": str(elsewhere / "index")}
+            hook |= dict.fromkeys(("GIT_DIR", "GIT_WORK_TREE"), str(elsewhere))
             with mock.patch.dict(os.environ, {**told, **hook}):
                 git_cmd.out("init", "-q", cwd=here)
-                found = git_cmd.out("rev-parse", "--absolute-git-dir", cwd=here)
-                self.assertEqual(Path(found), here / ".git")
+                (here / "a").touch()
+                git_cmd.out("add", "a", cwd=here)
+                self.assertEqual(git_cmd.out("ls-files", cwd=here), "a")
+                self.assertEqual(list(elsewhere.iterdir()), [])
                 self.assertEqual(git_cmd.out("config", "told.here", cwd=here), "yes")
+                self.assertEqual(git_cmd.out("config", "core.fsmonitor", cwd=here), "false")
+
+    def test_a_tool_that_is_missing_is_the_builds_and_one_that_fails_is_not(self):
+        with mock.patch.dict(gates.AREAS, {"x": ([], ".", None, [])}):
+            self.assertTrue(gates.run("x", "no-such-tool-anywhere"))
+            self.assertFalse(gates.run("x", "python -c exit(1)"))
+            with mock.patch.object(gates.subprocess, "run", side_effect=PermissionError):
+                self.assertRaises(PermissionError, gates.run, "x", "python -c 0")
 
     def test_only_one_script_starts_git(self):
         for file in (ROOT / "scripts").glob("*.py"):

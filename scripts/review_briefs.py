@@ -40,8 +40,8 @@ can express it, saying which and why.
 
 Write your report to `.work/{report}` in this worktree (create the directory; git ignores it), in \
 the shape your definition's `## Report` gives, at most 80 lines, opening with `Reviewed at \
-{head}`. Friction and what carried you are sections of that report: write no file for them. Return \
-what that section asks for, in at most ten lines.
+{head}`. What carried you is a section of that report. Return what that section asks for, in at \
+most ten lines.
 """
 
 

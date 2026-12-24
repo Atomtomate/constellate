@@ -44,7 +44,7 @@ AREAS = {
 def changed(staged: bool) -> list[str]:
     """The paths of the commit being made, or of what the branch adds; all, without a main."""
     for what in [["--cached"]] if staged else [["origin/main...HEAD"], ["main...HEAD"]]:
-        done = git_cmd.run("diff", "--name-only", *what, cwd=ROOT)
+        done = git_cmd.run("diff", "--name-only", "--no-renames", *what, cwd=ROOT)
         if not done.returncode:
             return done.stdout.splitlines()
     return [trigger for triggers, *_ in AREAS.values() for trigger in triggers]
@@ -75,7 +75,7 @@ def run(area: str, command: str) -> bool:
     env = {**os.environ, "PYTHONUTF8": "1"}
     try:
         return not subprocess.run([tool, *rest], cwd=ROOT / folder, env=env).returncode
-    except OSError:
+    except FileNotFoundError:
         print(f"  {tool} is not installed here, so the build runs it")
         return True
 
