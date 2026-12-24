@@ -309,3 +309,10 @@ setting was new. Looking back over all designs, these were liked or promising an
 The session's proposal: go through it again by idea instead of by design, and follow each idea at
 once with a few small, rough and clearly different sketches, shown early, before any of them is
 worked out.
+
+The owner did not want to stay on the doors, which were only an example, nor three sketches at once:
+too broad. They asked for one enriched version, built directly on the earlier designs, and to leave
+the phone out for now. It is being drawn as E, at high effort and in short rounds, with a first look
+before any polish. The session's idea: the workshop with its door open to the land at night. Inside
+is now, outside is what is ahead; the road from the threshold is the calendar; the topics stand in
+the room as real things in their own colours; none of the main parts of C and D return.
