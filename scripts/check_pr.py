@@ -4,9 +4,10 @@ A draft passes. A ready one goes into `main`, waits on no open pull request ("me
 has a heading "Review". That section opens "Reviewed at `<commit>`", or "Reviewed at `<commit>`,
 folded at `<commit>`" where findings were fixed: code that changed after the last of the two was
 seen by nobody. Only that opening is read, since whether a sentence further down affirms or denies
-cannot be told from its words. Or the section opens "Not run: <why>", which the product cannot
-claim. Documents and the fleet's pointer never count as code: a definition is reviewed in the
-fleet's own repository.
+cannot be told from its words. Or the section opens "Not run: <why>", which holds only where
+nothing but documents and the fleet's pointer changed. Those two never count as code: a definition
+is reviewed in the fleet's own repository. No list says what needs a review, since a list lets
+through whatever it forgot.
 """
 
 import json
@@ -30,7 +31,6 @@ READ = re.compile(
 OPENING = "'Reviewed at `<commit>`' or 'Reviewed at `<commit>`, folded at `<commit>`'"
 AFTER = re.compile(r"\bmerge after((?:(?:[\s*_`,&]|and\b|PR\b)*(?:[\w.-]+/[\w.-]+)?#\d+)+)", re.I)
 NUMBER = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
-PRODUCT = ("api/", "web/")
 
 
 def review(body: str) -> str | None:
@@ -69,8 +69,7 @@ def problem(body: str, base: str, head: str) -> str | None:
             return f"its review opens neither {OPENING} nor 'Not run: <why>'"
         if PLACEHOLDER.match(why[1]):
             return f"its reason for no review reads like one still to come: '{why[1][:40]}'"
-        needs = [name for name in own if name.startswith(PRODUCT)]
-        return f"it changes the product, which always needs a review: {needs[0]}" if needs else None
+        return f"it changes more than documents, which needs a review: {own[0]}" if own else None
     last = read[2] or read[1]
     if git_cmd.run("merge-base", "--is-ancestor", last, head).returncode:
         return f"{last}, which its review names, is no commit of this branch"
