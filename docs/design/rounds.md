@@ -213,3 +213,8 @@ different sizes; no summary of the week; drawers for topics without an archway; 
 one road across the full width, as on the night map, with whoever is due lit up; pipes only where a
 theme joins topics; metal and colour only where something matters. Open: what music shows instead of
 the record.
+
+**A topic added during the review: software projects.** The owner's own projects, such as this one.
+Unlike the other topics, a sum-up makes sense here, and git and some automation would yield the data
+for something like a timeline. A design agent draws a first page in the background while the review
+goes on.

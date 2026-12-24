@@ -18,6 +18,7 @@ new groups, and the focus may shift. Nothing is built around a fixed set of sect
 | Interests | Sports | not started; added 2026-12-23 |
 | Interests | Health: supplements, and studies about them that are kept up to date without work by the owner | not started; added 2026-12-23 |
 | Interests | Contacts: how to reach people, and reminders to get in touch | not started; added 2026-12-24 |
+| Interests | Software projects: a sum-up and a timeline, fed by git and automation | a first design is being drawn; added 2026-12-24 |
 | Maybe | Knowledge, such as a link to a knowledge base for programming projects | a maybe |
 
 How "Games" sits beside "Video games" is not settled.
