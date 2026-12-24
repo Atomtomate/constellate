@@ -286,3 +286,26 @@ The session's view, no verdict of the owner yet: D is the best answer so far to 
 at once, and the upper half is one scene. The lower half is darker and plainer, and three objects in
 a row under one pipe is the part closest to a kit. The green line is easy to miss, and the pipe is
 the same everywhere, so it says less about what connects than the land does.
+
+The owner's verdict on D: not bad, but far too similar to C and without a personality of its own,
+and a bit disappointing for the work that went into it. They suspect that more iterations, none
+left alone for so long, would serve better. They also ask whether to go once more through what
+worked and what did not, since some ideas were hardly taken up; the doors are their example.
+
+The session's reading. D is close to C because its brief handed over most of C's main parts: the
+stars in a frame, the rule of days, the clipped cards, the sinking cards and the drawers. Only the
+setting was new. Looking back over all designs, these were liked or promising and then dropped:
+
+- **Doors.** The first doors wore a picture, the corridor's threw light on the floor, the arcade's
+  were all one size, and in the bench versions they shrank to an index. In A only one topic is a
+  real door. No design is built around what a door can do: stand ajar, let light out, differ in
+  kind, have something left on its step.
+- **Pictures of the things themselves.** The round the owner liked best was full of covers and
+  stills in their own colours. A to D have hardly any and are mostly brown and blue.
+- **The topics' own pages.** The contacts exchange, the book shelf, the almanac with moon and
+  daylight, the lamplit tables and the trip map reached the front page small or not at all.
+- **The river on another axis**, and the dial for what comes back, were never drawn.
+
+The session's proposal: go through it again by idea instead of by design, and follow each idea at
+once with a few small, rough and clearly different sketches, shown early, before any of them is
+worked out.

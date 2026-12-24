@@ -49,15 +49,16 @@ What the owner said, paraphrased.
   first earlier, is a weak approach for now, and the star atlas goes on being developed, but not as
   the main page.
 - The design work in this is done by design agents, not by the session that talks with the owner; at
-  high effort rather than the highest, so that it stays interactive.
+  high effort rather than the highest, so that it stays interactive. The owner leans towards
+  more and shorter iterations instead of long ones they do not see.
 - The front page is a frame with places in it, each a small, simplified version of its topic's page,
   so that single places can be replaced as ideas come. It must not become a page of widgets: the
   owner fears for the cohesion and for what makes a landing page stand out, and would hate anything
   that looks like a site from a kit with a bought template. Some topics may opt out, the page may be
   built around them, and things may reach deeper into a topic, as the pipes do. Four first
   designs are drawn (`rounds.md`, round 10). The owner finds the first three very good in how
-  seamlessly things connect, the land at night above all; the fourth, a steampunk workshop, tries
-  the same with parts that can be exchanged.
+  seamlessly things connect, the land at night above all; the fourth, a steampunk workshop, is too
+  close to the third and lacks a personality of its own.
 - Music: the star atlas of artists is the one the owner finds best, with the best ideas of the other
   forms added to it.
 
