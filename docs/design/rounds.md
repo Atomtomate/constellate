@@ -221,6 +221,11 @@ connects topics is an idea they like: keep it, and perhaps improve it later. The
 what has a date belongs on the road, while "not talked in a while" has none and suits the sinking
 cards.
 
+The owner's idea for the archways: each is a small, abstract simplification of the topic's own page.
+For music that is the star atlas of artists, which they find very good, improved with the best ideas
+of the other music pages; its archway could show the constellation and some information. If the
+doorways are formulated as widgets, one can come back to them again and again with new ideas.
+
 **A topic added during the review: software projects.** The owner's own projects, such as this one.
 Unlike the other topics, a sum-up makes sense here, and git and some automation would yield the data
 for something like a timeline. A design agent draws a first page in the background while the review

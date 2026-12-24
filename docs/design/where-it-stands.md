@@ -50,7 +50,12 @@ What the owner said, paraphrased.
   and gather what is good, weak and special about each (`rounds.md`, round 9). A first front page
   for now is settled after that. The design work in it is done by a design agent, not by the session
   that talks with the owner; at high effort rather than the highest, so that it stays interactive.
-- Music: the four forms stay until one is picked.
+- The places on the front page are widgets, each a small, simplified version of its topic's page, so
+  that they can be replaced one at a time as ideas come (the owner's idea, `rounds.md`, round 9).
+  The frame around them follows the session's draft: archways of different sizes, one road for dates
+  and people, drawers for the other topics. It is not drawn yet.
+- Music: the star atlas of artists is the one the owner finds best, with the best ideas of the other
+  forms added to it.
 
 ## Not clear yet
 
@@ -68,3 +73,7 @@ What the owner said, paraphrased.
 What the front page's picture may draw on (only what is done in the collection, the history files
 as well, or what is played right now) was put to the owner on 2026-12-23, once they had chosen the
 instrument bench. Until they answer, a sketch says where it would need more than the first.
+
+The front page as a frame of independent widgets, one or more per section, each of which can be
+replaced without touching the others. The session would keep what they share to a size and a link
+into the section, since the owner wants no general framework.
