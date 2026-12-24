@@ -45,7 +45,9 @@ What the owner said, paraphrased.
   covers and the star atlas, and expects that the project has to grow for some weeks before they
   know what belongs on it. What its picture may draw on waits with it.
 - Next for the front page: once the single designs and reworks are done, one more session with the
-  owner, step by step, to settle on a first front page for now (the owner, 2026-12-24).
+  owner, step by step, to settle on a first front page for now (the owner, 2026-12-24). The
+  design work in it is done by a design agent at the highest effort, not by the session that talks
+  with the owner.
 - Music: the four forms stay until one is picked.
 
 ## Not clear yet
