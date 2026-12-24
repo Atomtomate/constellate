@@ -129,4 +129,14 @@ It ends each one with the part worth keeping, or the topic the form would suit b
 
 The order: the wall of covers and the star atlas, each in its first and its redrawn version, then
 the river, the corridor of doors, the map, the line map, the orrery, and the seven versions of the
-instrument bench. No verdicts yet.
+instrument bench.
+
+**The wall of covers.** A good overview, and it does tell what the last days were about, but that is
+the only question it answers, and the owner knows that themselves: showing back what they put in
+seems a bit pointless. They do not see where the design could go and call it a weak approach at
+the moment. That little is going on might be an advantage in the long run; they are not sure. They
+could not find the phone version, so the gallery now switches between computer and phone.
+
+The session's reading: this is not about the wall alone, since nearly every front page so far draws
+the same last seven days. A sixth question joins the review: does it tell the owner something they
+did not already know?

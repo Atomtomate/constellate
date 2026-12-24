@@ -52,6 +52,8 @@ What the owner said, paraphrased.
 
 ## Not clear yet
 
+- What the front page should tell the owner that they do not already know. A picture of the last
+  days alone is not enough (the review of the wall of covers, `rounds.md`, round 9).
 - How much steampunk.
 - How "Games" sits beside "Video games".
 - Whether each instrument may choose its own span of time (a proposal of the session).
