@@ -32,12 +32,13 @@ The owner wants control over what happens.
   text is complete. Its Review section opens "Reviewed at `<commit>`", or "Reviewed at `<commit>`,
   folded at `<commit>`" where findings were fixed, which is all the build reads of it, and says what
   was found, what was done about it and what was dismissed, with reasons. A PR with no behaviour or
-  decision content — docs, tooling, bookkeeping — may say "Not run: <why>" there instead, which the
-  build does not accept for the product. The build refuses a ready PR whose Review section lacks
-  this, whose code changed after the commit it names, or that goes elsewhere or waits
-  (`scripts/check_pr.py`); whether the rest of the text is there, whoever merges looks. A draft
-  passes that check on the same commit, so merge only once the run that the ready flag starts is
-  green.
+  decision content may say "Not run: <why>" there instead. The build does not accept that for the
+  product, nor for what checks or sets up every other change: `scripts/`, the hooks, the workflows,
+  `infra/` and `.claude/settings.json` (the owner, 2026-12-24). The build refuses a ready PR whose
+  Review section lacks this, whose code changed after the commit it names, or that goes elsewhere or
+  waits (`scripts/check_pr.py`); whether the rest of the text is there, whoever merges looks. A
+  draft passes that check on the same commit, so merge only once the run that the ready flag starts
+  is green.
 - A PR that stacks on another is based on that branch, says "merge after #N", carries the
   `reviewable` label once its own gates are met, and stays a draft until its base has merged; GitHub
   then retargets it to `main`. One that waits on a PR in another repository says "merge after

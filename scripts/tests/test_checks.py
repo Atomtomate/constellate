@@ -161,7 +161,7 @@ class PullRequest(unittest.TestCase):
         stale = f"Reviewed at `{self.read}`.\n- Not run: Postgres, for want of Docker"
         self.assertIn("mine.py", self.why(stale, self.fixed))
         self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
-        self.assertIsNone(self.why("Not run: small.", "gate"))
+        self.assertIn("scripts/check.py", self.why("Not run: small.", "gate"))
         self.assertIn("api/müller.json", self.why("Not run: a fixture.", "accent"))
         self.assertIn("still to come: 'not needed", self.why("Not run: not needed, a typo."))
 
