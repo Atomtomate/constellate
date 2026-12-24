@@ -234,18 +234,30 @@ where each project was left (last done, half done, waiting on whom, the owner's 
 pick up). Branches that never merged are dead arms with their age. What git fills in and what the
 owner writes are set in different lettering. No verdict yet.
 
-## 10. First iteration of the front page, 2026-12-24, being drawn
+## 10. First iteration of the front page, 2026-12-24
 
 The owner asked to start iterating on the front page, with two designs, soon made three, under one
 constraint: cohesion (see `where-it-stands.md`). All keep to what the review found: no summary of
 the week, no grid of days and topics, no equal footing, dates and people on one road, connections
 drawn only where they are true, and a phone design of its own.
 
-- **The arcade at night.** One building on one street. Its openings differ as the topics do, music's
-  night sky goes on above the roof, and the street in front is the road with dates and people.
-- **One land at night.** The night map, the stars and the river as one landscape without axes. Each
-  topic is its own kind of place, and only the road has a scale.
-- **One great instrument.** A mix of the bench designs, added when the owner pointed out that such a
-  mix would be great and that neither of the other two starts from it: the drawers and the sinking
-  cards of the console, the sparing metal and the clipped cards of the engraved plate, the metalwork
-  of the observatory, the pipes and lit cards of the engine room.
+- **A, the house at night** (the arcade). One dark stone building seen from the street, lit only
+  from inside. Seven openings of different kinds: music is a tall arch open to a night sky whose
+  constellation goes on above the roof, software a workshop window with a pane per project, books a
+  door left ajar, travel a gate beside the house. The pavement is the calendar, a slab a day; people
+  are lanterns lit when due, and those not talked to in a while stand on its dark, unpaved end.
+  Brass pipes join a band, its concert and a friend. The other topics are letter boxes.
+- **B, one land at night.** The night map, the stars and the river as one landscape without a grid.
+  Music is the sky, software the river, travel the coast, and the road carries dates and people, the
+  only thing with a scale. A gold line falls from the lit star to the concert hall on its day. The
+  other topics are named on ground not yet surveyed.
+- **C, one great instrument.** A mix of the bench designs, added when the owner pointed out that
+  such a mix would be great and that neither of the other two starts from it. A star glass with the
+  music constellation, ringed by the year, stands on a rule of days; people are cards clipped to
+  their day, pale when due, and those without a day are cards that slowly sink. A pipe carries one
+  theme from a book to a video game and a game round. Drawers hold the other topics; three of them
+  show a slip.
+
+All three were drawn at high effort in about 35 minutes. The session's view, no verdict of the owner
+yet: A is the quickest to read, B has the most atmosphere and the best phone version, C is the best
+made and grows most easily, but some of its parts still stand side by side.
