@@ -119,6 +119,9 @@ class PullRequest(unittest.TestCase):
         git("switch", "-qc", "moved", "main")
         git("mv", "api/x.py", "x.py")
         git("commit", "-qm", "moved")
+        git("switch", "-qc", "paper", "pointer")
+        git("rm", "-q", "mine.py")
+        commit("notes.md")
 
     def why(self, text, head=None, heading="## Review"):
         after = f"## Next\nReviewed at `{self.fixed}`\n"
@@ -151,19 +154,20 @@ class PullRequest(unittest.TestCase):
 
     def test_a_reason_for_no_review_counts_only_alone_and_when_it_is_one(self):
         for text in ("**Not run:** one typo.", "Not run: to begin with, it moves one line."):
-            self.assertIsNone(self.why(text))
+            self.assertIsNone(self.why(text, "paper"))
         for text in (
             "", "Looks good.", "Not run yet.", "Not run:", "Not run: to be filled", "Not run: -",
             "Not run: not yet.", "Not run: will follow", "Not run: <why>",
         ):
             with self.subTest(text):
-                self.assertIsNotNone(self.why(text))
+                self.assertIsNotNone(self.why(text, "paper"))
         stale = f"Reviewed at `{self.read}`.\n- Not run: Postgres, for want of Docker"
         self.assertIn("mine.py", self.why(stale, self.fixed))
         self.assertIn("api/x.py", self.why("Not run: only moves a file.", "moved"))
         self.assertIn("scripts/check.py", self.why("Not run: small.", "gate"))
         self.assertIn("api/müller.json", self.why("Not run: a fixture.", "accent"))
-        self.assertIn("still to come: 'not needed", self.why("Not run: not needed, a typo."))
+        self.assertIn("mine.py", self.why("Not run: a file no list would name."))
+        self.assertIn("still to come: 'not needed", self.why("Not run: not needed, typo.", "paper"))
 
     def test_a_commit_of_another_branch_or_no_section_is_refused(self):
         other = git("rev-parse", "product")
