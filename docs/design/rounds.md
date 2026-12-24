@@ -107,3 +107,8 @@ will need another pass at high effort later. The gallery marks them as quick dra
 The session then started the high-effort pass, stopped it on a misreading of the owner's next
 message, and started it again at once when the owner objected. Running work is not to be stopped
 without their word.
+
+The high-effort pass ran into a usage limit without finishing a design. On 2026-12-24 the owner
+asked to go on with it, and added a topic to the designs: a contacts page, a database of addresses,
+phone numbers and profiles that also reminds them whom they still need to contact. It is drawn two
+ways, as a card cabinet and as a telephone exchange. The pass now runs three designs at a time.
