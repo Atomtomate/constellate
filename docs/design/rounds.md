@@ -261,3 +261,10 @@ drawn only where they are true, and a phone design of its own.
 All three were drawn at high effort in about 35 minutes. The session's view, no verdict of the owner
 yet: A is the quickest to read, B has the most atmosphere and the best phone version, C is the best
 made and grows most easily, but some of its parts still stand side by side.
+
+The owner finds all three very good in how seamlessly things are connected, the land at night above
+all, and calls that a very clear advantage. They asked for one more: a steampunk workshop, with the
+workbench as its theme, slightly more modular while keeping the best of the three, and free to draw
+on every design and verdict so far. It is being drawn as D, at a step below the highest effort. The
+session's idea for being modular and seamless at once: a backbone that belongs to the room, to which
+every topic is coupled in the same way, and through which the connections run.
