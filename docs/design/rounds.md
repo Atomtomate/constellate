@@ -193,3 +193,7 @@ A proposal of the session from the map, not drawn: since a map needs no axes, th
 be an invented land in which each topic is a place of its own kind and size, people to contact are
 houses with a lit window, and dates ahead are flags along a road. That would answer the owner's
 point that the topics are too different to stand in one grid on an equal footing.
+
+**The brass week orrery.** It looks a bit flat and cheap, and it is out as a front page. The owner
+agrees with most of the session's view: a circle suits what comes back, such as regular game rounds
+or a year, so the dial is worth keeping for that, but it needs improvements.
