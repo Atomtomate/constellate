@@ -67,7 +67,14 @@ shared link and confirmed by them, or it is looked up again whenever it is shown
 leans to the first: it is then the owner's record, and survives the service. It decides M2's first
 table.
 
-### Q-I — Does the collection get tables of its own?
+### Q-I — How is the collection's data structured?
+
+**The owner decided on 2026-12-23 that the collection is stored on its own, apart from the log.**
+They may put a band's Spotify page and its YouTube channel into one entry themselves; a program
+still never guesses that two things are the same. Still open is the inside: what matters most is
+data that is kept in fields and kept up, each type of media has fields of its own, and no core
+common to all types is seen yet. The reviewer reworks the proposal for artists and channels first.
+What led here:
 
 `02-domain-model.md` §5 has every atlas table reference the log's items and creators. That was
 settled for an atlas over a full log. Against it now: an entry needs no play, an import can delete
@@ -75,16 +82,22 @@ a creator, the same files give every row a new id, and one entry may hold an art
 channel, which the log never merges. The coordinator leans to tables of its own; the reviewer is
 preparing it.
 
-### Smaller, for later
+### Q-K — What may the totals add up of YouTube's video lengths?
 
-- **Should the generic record scripts move into the fleet repository?** `scripts/` is a
-  copy of the sibling project's with its product checks left out, and two copies drift.
-  The fleet's own rule is that project-measuring tooling stays with the project; these
-  measure the record rather than the product, which argues for the move.
+`repos/totals.py` sums lengths fetched from YouTube. The digest of 2026-12-23 names a clause of
+YouTube's policy (III.E.4.h) on figures derived from its data, which `01-data-sources-youtube.md`
+lacks and which has not been read again since. Nothing real is in the totals, so it waits until
+somebody wants to use them.
 
 ---
 
 ## Answered
+
+**Q-J — Does the website stay a project of its own?** → **Yes** *(2026-12-23)*. The owner wants
+other programs to be able to use the backend too, and no single program that grows with every
+addition. ADR-0002 and the standing constraint stand: every
+client consumes the contract on equal terms. The alternative, pages served by the API itself, was
+tried in about 330 lines on the branch `claude/review-trials` and is not taken up.
 
 **Q-A — Is the name Constellate?** → **Yes** *(2026-09-23)*. Confirmed by the owner the
 day the repository was created; the alternatives offered were Fundgrube, Mixtape,
@@ -132,7 +145,6 @@ ask and what it costs, and its §8 states which tables carry it, what it holds a
 does with it, settled by the director within the owner's words (2026-11-04). No ADR: none rules
 the column out, and `00-vision-and-scope.md` defers multiple users, not the column.
 
-**Q-J — Does the website stay a project of its own?** → **Yes, two programs** *(2026-12-23)*. The
-owner decided that the website and the backend stay separate and loosely coupled, so that other
-programs can use the backend as well. The reviewer had recommended pages served by the API itself.
-No ADR: ADR-0002 already decides it, and its revision of that day holds what was tried.
+**Should the generic record scripts move into the fleet repository?** → **Most are gone instead**
+*(2026-12-23)*. The owner decided on one text per change, and the scripts that compared the three
+went with the other two. The six that remain are this repository's own. ADR-0001 is revised to it.

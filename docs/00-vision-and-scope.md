@@ -25,12 +25,17 @@ And, the same day, the first priority:
 - The history files Spotify and YouTube hand out stay, to choose from.
 - Patterns in the full history are wanted too, and come second to the collection.
 - Artists and channels are collected first, and added with the phone's Share button.
-- It is a very deep knowledge base of their own interests. Only they use it, so dressing it up as an
-  app is of little use. Specific parts may be published to others when somebody asks for
-  recommendations.
+- It goes deep, and has one user, for whom it need not look like an app. Chosen parts of it can be
+  handed to somebody who asks for recommendations.
+- What matters most is data that is kept in fields and kept up. Free text has a place, and is not
+  how an entry is normally made.
+- Each type of media has fields, displays and small helper programs of its own. No core common to
+  all types is seen yet.
+- The website and the backend stay two programs that know little of each other, so that other
+  programs can use the backend too.
 
 Their words are kept outside this repository. Everything else in this document that is dated
-2026-12-23 is the coordinator's reading of these five.
+2026-12-23 is the coordinator's reading of these eight.
 
 ## Long-term vision (the thing we are steering toward)
 

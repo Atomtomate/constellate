@@ -31,12 +31,12 @@ Evidence, not sentiment. Four things, as headings or in prose, in this order:
 Name files in backticks rather than linking them. `scripts/check_docs.py` walks this
 directory too, and a relative link that does not resolve fails CI.
 
-Above that, three more lines the header contract fixes: the title (`# <title>`), then
-directly under it `**Agent:**` (who filed it), `**Summary:**` (what it cost, one sentence)
-and `**Retro:**` (its outcome, starting `Unprocessed`, `Applied`, `Declined`, `Resolved`
-or `Filed` — see below). All three are one line each, plain Markdown, file names in
-backticks, never a link, for the same reason as the body. `check_docs.py` fails if any of
-the three lines is missing, holds a link, or gives Retro a word outside that list.
+Above that, three more lines: the title (`# <title>`), then directly under it `**Agent:**`
+(who filed it), `**Summary:**` (what it cost, one sentence) and `**Retro:**` (its outcome,
+starting `Unprocessed`, `Applied`, `Declined`, `Resolved` or `Filed` — see below). All three
+are one line each, plain Markdown, file names in backticks, never a link, for the same
+reason as the body. Since 2026-12-23 no check holds a note to them; the retro finds its
+queue by the third.
 
 ## What is not a friction note
 
@@ -64,21 +64,21 @@ File it, and name the earlier one.
 `YYYY-MM-DD-short-slug.md`, one file per note, so two agents running at once never write
 the same file. A note whose `**Retro:**` line still starts `Unprocessed` is unprocessed,
 and that is the normal state of a new one — the queue is the directory, and
-`scripts/open_work.py` lists it, together with the notes git holds off `main` on a branch
-or in another worktree. A note written by a subagent lands in the calling session's
+`grep -l "Retro:\*\* Unprocessed" docs/friction/*.md` lists it. A note written by a subagent
+lands in the calling session's
 checkout as an untracked file; that session stages it by name and commits it with whatever
 PR it is working on, and the note reaches `main` when that PR merges.
 
 The `retro` reads every unprocessed note and does one of four things: applies it (an
 agent definition, a `CLAUDE.md`, a script), turns it into an issue (the note implied real
-work, which the closing step may also do sooner), files it as a research question (the
+work, which a session may also do sooner), files it as a research question (the
 note's *what would remove it* is "I do not know", and nobody here knows either — an issue
 labelled `research`), declines it, with the reason, or finds work since already removed it
 (`Resolved`). Whichever it was, the retro rewrites that one note's own `**Retro:**` line to
 say so — never a table, so two edits to different notes cannot collide. The file stays:
 marked rather than deleted. The rest of the note is never edited. It is the agent's
 testimony; the `**Retro:**` line is the retro's verdict — and a later retro may correct one
-that later work proved wrong, rewriting that line only and saying so in its handoff.
+that later work proved wrong, rewriting that line only and saying so in its PR's text.
 
 **The owner may direct that a note be acted on in the session that found it**, rather than
 left for the next retro. That session then does one of the same four things and rewrites the
@@ -86,13 +86,3 @@ same one line, saying in it that it was the session and at whose direction. This
 exception and not a second route an agent takes on its own judgement: the reason a note
 normally waits is that the retro sees recurrence across runs, where a single session sees
 one incident and will generalise from it too readily.
-
-## The index is derived, not stored
-
-The Agent/Summary/Retro row lives in the note itself, in the header above, for the reason
-`docs/handoffs/README.md` gives. To see the index, run it rather than read it:
-
-```
-python scripts/record_index.py friction          # every note, oldest first
-python scripts/record_index.py friction --open   # only the ones still Unprocessed
-```

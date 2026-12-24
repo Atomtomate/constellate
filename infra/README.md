@@ -11,10 +11,11 @@ What is here now:
 
 The serving rig follows Q-E (`docs/08-open-questions.md`), whose store half is answered: the stack
 script, the Caddyfile, the scheduled task's definition and its installer arrive with the PR that
-brings that host up, and ADR-0002's Consequences say they belong here when they do. Until then the
-`infra` gate area (`scripts/gates.py`, `infra.yml`) checks `compose.yaml` and the two commands; the
-Caddyfile-validate and stack-script checks the ADR's appendix names arrive with that same PR. No
-specialist owns this directory; it is edited from the session (`.claude/agents.local.md`).
+brings that host up, and ADR-0002's Consequences say they belong here when they do. Until then
+`infra.yml` checks `compose.yaml` and the two commands, and the hooks run the commands' tests
+(`scripts/gates.py`); the Caddyfile-validate and stack-script checks the ADR's appendix names
+arrive with that same PR. No specialist owns this directory; it is edited from the session
+(`.claude/agents.local.md`).
 
 ## Making a checkout ready
 
@@ -37,7 +38,7 @@ the PC.
 
 - **One repository.** Start it with this repository alone, outside a claude.ai project. A session
   that starts with a second one, even the fleet's, runs no hook of `.claude/settings.json`: nothing
-  is set up, and nothing asks for the review. Another session starts one with the tool
+  is set up, and it is not shown where things stand. Another session starts one with the tool
   `create_session`: `source_url` is this repository, and there is no `environment_id` when the
   caller runs in `Constellate` itself.
 - **The fleet** is private, and a cloud machine reads only the repositories attached to its session.

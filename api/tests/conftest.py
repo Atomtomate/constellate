@@ -91,8 +91,17 @@ def _pg_database() -> URL:
         yield _RUN_DATABASE_URL
     finally:
         with maint_eng.connect() as conn:
-            # WITH (FORCE) terminates stray connections so DROP cannot deadlock.
-            conn.execute(text(f"DROP DATABASE {db_name} WITH (FORCE)"))
+            # Stray connections of our own are ended here, not by WITH (FORCE): that fails when an
+            # autovacuum worker is in the database, which this role may not end and a plain DROP
+            # asks to leave.
+            conn.execute(
+                text(
+                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+                    " WHERE datname = :name AND usename = current_user"
+                ),
+                {"name": db_name},
+            )
+            conn.execute(text(f"DROP DATABASE {db_name}"))
 
 
 def _sqlite_timezone(name: str | None, value: str | None) -> str | None:
