@@ -113,10 +113,10 @@ asked to go on with it, and added a topic to the designs: a contacts page, a dat
 phone numbers and profiles that also reminds them whom they still need to contact. It is drawn two
 ways, as a card cabinet and as a telephone exchange. The pass now runs three designs at a time.
 
-Later that day the owner asked for more designs at once, at a step below the highest effort. All but
-one of the twenty-seven careful designs are finished: the redrawn forms of the front page, the two
-contacts pages, and redrawn studies of music, games, events, YouTube, video games, books and travel.
-The hardware study is still being drawn.
+Later that day the owner asked for more designs at once, at a step below the highest effort. All
+twenty-seven careful designs were finished that afternoon: the redrawn forms of the front page, the
+two contacts pages, and redrawn studies of music, games, events, YouTube, video games, books,
+travel and hardware.
 
 ## 9. Review of the front pages, 2026-12-24, under way
 

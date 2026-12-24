@@ -41,9 +41,9 @@ What the owner said, paraphrased.
 
 ## Holding a place
 
-- The front page is not settled. The owner named two forms of round 6 as best suited so far, the wall of
-  covers and the star atlas, and expects that the project has to grow for some weeks before they
-  know what belongs on it. What its picture may draw on waits with it.
+- The front page is not settled. The owner named two forms of round 6 as best suited so far, the
+  wall of covers and the star atlas, and expects that the project has to grow for some weeks before
+  they know what belongs on it. What its picture may draw on waits with it.
 - The front page session has begun: the owner and the session go through the front pages one by one
   and gather what is good, weak and special about each (`rounds.md`, round 9). A first front page
   for now is settled after that. The design work in it is done by a design agent, not by the session
