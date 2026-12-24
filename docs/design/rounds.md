@@ -203,3 +203,13 @@ is right yet, and that is an opportunity, since each can be changed on its own: 
 like the one for music. Some topics, such as the calendar, should be treated differently, as other
 designs do, perhaps by taking over their pieces. The phone version is not too bad and could be
 improved.
+
+**The seven versions of the instrument bench.** The owner finds them alike in their overall idea and
+asked for their real differences first: what each differing part is for, and whether it works. The
+session's draft, waiting for the owner: five topic instruments are the same in nearly all seven and
+only count the week. What differs is the frame, the summary of the week, the way to every topic, the
+dates ahead, the people to contact, what connects topics, and the look. The picks: archways of
+different sizes; no summary of the week; drawers for topics without an archway; dates and people on
+one road across the full width, as on the night map, with whoever is due lit up; pipes only where a
+theme joins topics; metal and colour only where something matters. Open: what music shows instead of
+the record.
