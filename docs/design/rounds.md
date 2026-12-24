@@ -228,8 +228,11 @@ doorways are formulated as widgets, one can come back to them again and again wi
 
 **A topic added during the review: software projects.** The owner's own projects, such as this one.
 Unlike the other topics, a sum-up makes sense here, and git and some automation would yield the data
-for something like a timeline. A design agent draws a first page in the background while the review
-goes on.
+for something like a timeline. A design agent drew a first page while the review went on: one river
+per project over eighteen months, as wide as its commits, running into a line for today; beside it,
+where each project was left (last done, half done, waiting on whom, the owner's note on where to
+pick up). Branches that never merged are dead arms with their age. What git fills in and what the
+owner writes are set in different lettering. No verdict yet.
 
 ## 10. First iteration of the front page, 2026-12-24, being drawn
 
