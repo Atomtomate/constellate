@@ -169,9 +169,14 @@ continuous variable on its axis, or at least a monotone one such as days before 
 not.
 
 Projections the session proposed for the river, none drawn. Two have ordered steps and so could
-still flow: from where something was found, through the thing, to what came of it (a record bought, a
-concert, a favourite); and from wanting to do something, through doing it, to finished or given up.
-Within one topic an ordered property also serves, such as the release year of records or the length
-of games. The third, a theme flowing through the topics it touches, fails the owner's condition,
-since topics have no order; it belongs to the stars, where things that share a theme can simply lie
-close together. There the open point is that a thing should keep its place as the map grows.
+still flow: from where something was found, through the thing, to what came of it (a record bought,
+a concert, a favourite); and from wanting to do something, through doing it, to finished or given
+up. Within one topic an ordered property also serves, such as the release year of records or the
+length of games. The third, a theme flowing through the topics it touches, fails the owner's
+condition, since topics have no order; it belongs to the stars, where things that share a theme can
+simply lie close together. There the open point is that a thing should keep its place as the map
+grows.
+
+**The night corridor.** A weak design: it achieves no more than the river or the stars and looks
+less convincing than they do. It is out of the running for the main page. A topic may turn up later
+that it happens to fit.
