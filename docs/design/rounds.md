@@ -365,3 +365,18 @@ E at high effort:
   brass plate and can be clicked as a whole; scenery stays dark. Tested by hiding all lettering;
 - room for new topics: a key for each, about eight things now, four spare places, and a stand-in for
   a topic without a drawing. Tested with five invented topics more.
+
+- **F, the workshop and the land, first look** (19 minutes). The wall of the workshop ends at a post
+  and the night begins; on an ultrawide screen the two pages run into each other without a seam, and
+  below each other a beam and posts make the night a framed opening. Eight things stand in the
+  workshop, each with a brass plate and clickable as a whole, next to a board of keys for all
+  topics. Outside, the road carries dates up to June, and three themes join things of different
+  topics as constellations. Without lettering, things and scenery can still be told apart in the
+  workshop, less well far out on the land. With five more topics it holds, apart from two dates that
+  overlap.
+
+The session's view, no verdict of the owner yet: the join works and the clicking is clear. Weak: the
+constellations zigzag and look like line charts; the months from February on are crowded while the
+ground in front is empty; the light is flatter than in E; side by side the picture leaves about a
+fifth of an ultrawide screen's height empty, and on a 1920 pixel screen the workshop is a little
+taller than the window.
