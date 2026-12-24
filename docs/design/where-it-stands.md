@@ -54,6 +54,8 @@ What the owner said, paraphrased.
 
 - What the front page should tell the owner that they do not already know. A picture of the last
   days alone is not enough (the review of the wall of covers, `rounds.md`, round 9).
+- Whether the front page has one picture of all topics at all. The review of the star atlas speaks
+  against it: the topics are too different to share one grid.
 - How much steampunk.
 - How "Games" sits beside "Video games".
 - Whether each instrument may choose its own span of time (a proposal of the session).

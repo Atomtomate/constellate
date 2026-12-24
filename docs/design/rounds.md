@@ -140,3 +140,16 @@ could not find the phone version, so the gallery now switches between computer a
 The session's reading: this is not about the wall alone, since nearly every front page so far draws
 the same last seven days. A sixth question joins the review: does it tell the owner something they
 did not already know?
+
+**The star atlas.** It looks good and works well on the phone. But it puts all topics on an equal
+footing in a structure like a matrix, while music reviews, contacts and travel will be handled
+nothing alike. The owner does not see how it is meant to be built, finds it more confusing the
+longer they look, and asks whether it is only an activity map. They see no reasonable way to
+project the different topics onto it other than "something was edited here". Over a longer span than
+a week it could get crowded and break.
+
+The session's reading: it is an activity map, and time is the only scale all topics share, so any
+single picture of all of them comes down to one. The river, the corridor's threads, the map, the
+line map and the orrery are built the same way. The other family, the instrument bench and its
+variants, gives each topic a form of its own; there the counts of the week could give way to
+whatever each topic has to say.
