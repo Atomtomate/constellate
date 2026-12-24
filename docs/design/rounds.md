@@ -331,3 +331,14 @@ being drawn the owner added a wish for lighting and some depth, secondary to mod
 
 The session's view, no verdict of the owner yet: the first of the five with a personality that could
 not be mistaken for another, and the first where the calendar is part of the picture.
+
+The owner's answer to E: only music is shown in the large door, and they ask whether the other
+topics are planned there too. They are not sure about a design in which one thing takes up the whole
+screen. The central flaw, in their view: it is designed around one computer screen on which
+everything has to fit at once.
+
+The session's reading: that holds for all five, because its own briefs asked for it (one scene, the
+best of it on the first screen). It explains the crowding, the small places and the doubts about
+room for more topics. The session proposes a page that is a place to move through: a first screen
+for what matters now, then a stretch for each topic, as tall as it needs, on one continuous ground.
+Not decided.
