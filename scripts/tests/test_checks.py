@@ -253,6 +253,17 @@ class Gates(unittest.TestCase):
         for part in ("edited, ready_for_review]", "fetch-depth: 0", "python scripts/check_pr.py"):
             self.assertIn(part, text)
 
+    def test_git_forgets_a_hooks_repository_and_keeps_what_the_machine_is_told(self):
+        told = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "told.here"}
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp).resolve()
+            hook = {"GIT_CONFIG_VALUE_0": "yes", "GIT_DIR": str(here / "elsewhere")}
+            with mock.patch.dict(os.environ, {**told, **hook}):
+                git_cmd.out("init", "-q", cwd=here)
+                found = git_cmd.out("rev-parse", "--absolute-git-dir", cwd=here)
+                self.assertEqual(Path(found), here / ".git")
+                self.assertEqual(git_cmd.out("config", "told.here", cwd=here), "yes")
+
     def test_only_one_script_starts_git(self):
         for file in (ROOT / "scripts").glob("*.py"):
             if file.name != "git_cmd.py":
