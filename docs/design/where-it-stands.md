@@ -43,19 +43,19 @@ What the owner said, paraphrased.
 
 ## Holding a place
 
-- The front page is not settled. The owner named two forms of round 6 as best suited so far, the
-  wall of covers and the star atlas, and expects that the project has to grow for some weeks before
-  they know what belongs on it. What its picture may draw on waits with it.
-- The front page session has begun: the owner and the session go through the front pages one by one
-  and gather what is good, weak and special about each (`rounds.md`, round 9). A first front page
-  for now is settled after that. The design work in it is done by a design agent, not by the session
-  that talks with the owner; at high effort rather than the highest, so that it stays interactive.
+- The front page is not settled. After going through sixteen front pages one by one (`rounds.md`,
+  round 9), the owner is drawn to three things: the folded night map, above all for its dates and
+  people; the arcade and the doors; and a mix of the last bench designs. The wall of covers, named
+  first earlier, is a weak approach for now, and the star atlas goes on being developed, but not as
+  the main page.
+- The design work in this is done by design agents, not by the session that talks with the owner; at
+  high effort rather than the highest, so that it stays interactive.
 - The front page is a frame with places in it, each a small, simplified version of its topic's page,
   so that single places can be replaced as ideas come. It must not become a page of widgets: the
   owner fears for the cohesion and for what makes a landing page stand out, and would hate anything
   that looks like a site from a kit with a bought template. Some topics may opt out, the page may be
-  built around them, and things may reach deeper into a topic, as the pipes do. Two first designs
-  are being drawn (`rounds.md`, round 10).
+  built around them, and things may reach deeper into a topic, as the pipes do. Three first
+  designs are being drawn (`rounds.md`, round 10).
 - Music: the star atlas of artists is the one the owner finds best, with the best ideas of the other
   forms added to it.
 
