@@ -32,13 +32,13 @@ The owner wants control over what happens.
   text is complete. Its Review section opens "Reviewed at `<commit>`", or "Reviewed at `<commit>`,
   folded at `<commit>`" where findings were fixed, which is all the build reads of it, and says what
   was found, what was done about it and what was dismissed, with reasons. A PR with no behaviour or
-  decision content may say "Not run: <why>" there instead. The build does not accept that for the
-  product, nor for what checks or sets up every other change: `scripts/`, the hooks, the workflows,
-  `infra/` and `.claude/settings.json` (the owner, 2026-12-24). The build refuses a ready PR whose
-  Review section lacks this, whose code changed after the commit it names, or that goes elsewhere or
-  waits (`scripts/check_pr.py`); whether the rest of the text is there, whoever merges looks. A
-  draft passes that check on the same commit, so merge only once the run that the ready flag starts
-  is green.
+  decision content may say "Not run: <why>" there instead. The build accepts that only where nothing
+  but documents and the fleet's pointer changed, since the owner decided on 2026-12-24 that a change
+  to the project's own checks always gets a review, as the product does. The build refuses a ready
+  PR whose Review section lacks this, whose code changed after the commit it names, or that goes
+  elsewhere or waits (`scripts/check_pr.py`); whether the rest of the text is there, whoever merges
+  looks. A draft passes that check on the same commit, so merge only once the run that the ready
+  flag starts is green.
 - A PR that stacks on another is based on that branch, says "merge after #N", carries the
   `reviewable` label once its own gates are met, and stays a draft until its base has merged; GitHub
   then retargets it to `main`. One that waits on a PR in another repository says "merge after
@@ -212,11 +212,9 @@ that will eventually contradict itself.
   by hand and start a *fresh* session. A session the app starts in a worktree it has just
   created can scan the roster before the hook has cloned the fleet: the sign is a first
   system reminder listing only the built-in agents while `.claude/agents/` is populated;
-  the fleet manual's fallback says what to do meanwhile. What the agents need changed — a
-  definition, the desk, how one is briefed — may be handed to the agents' coordinator, the
-  session that answers for the fleet (the owner, 2026-12-24); it is edited in the fleet
-  repository, by a PR there. Once that has merged, the next PR here moves the submodule
-  pointer with it, before or after its review (ADR-0001, revised 2026-12-23).
+  the fleet manual's fallback says what to do meanwhile. To *edit* a definition, work in
+  the fleet repository and open a PR there; once it has merged, the next PR here moves the
+  submodule pointer with it, before or after its review (ADR-0001, revised 2026-12-23).
 - **This clone has `extensions.worktreeConfig` on.** A config value — `core.hooksPath` included —
   can be set per worktree, so what one checkout reports is not necessarily true in another.
 - **A throwaway worktree needs a short, unshared root.** `%TEMP%\claude\` is shared by

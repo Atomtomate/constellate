@@ -121,7 +121,12 @@ private, and the coordinator takes it there. Only an approval a session has to b
 chat is asked in that chat.
 
 **Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
-direction in ADR-0001 and on the agents board below, as `pr-review` reads it.
+direction in ADR-0001 and on the agents board below, as `pr-review` reads it. What the agents
+themselves need changed, a definition or the desk's template, may be handed to the fleet's
+coordinator (the owner, 2026-12-24), the session "Coordinator Agents" in the owner's account: with
+`send_message`, or as an issue here labelled `agents` where a session cannot send one, which the
+coordinator takes there. That is edited in the fleet's repository. What is edited here, this overlay
+and `scripts/review_briefs.py` among it, stays a PR here, which that session may be asked to draft.
 
 **One text per change** (ADR-0001, revised 2026-12-23). A friction note stays what the definitions
 say, a file in `docs/friction/`, whose README says what one holds. Where a definition of the fleet
