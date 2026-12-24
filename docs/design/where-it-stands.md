@@ -72,7 +72,8 @@ What the owner said, paraphrased.
   fitting everything onto one computer screen (`rounds.md`, round 10). They are not convinced by a
   long page to move through either, since every topic has its own page. Their direction: use the
   room today's large screens have, with more detail, and add one further page, shown beside the
-  first on an ultrawide screen (their main one) and below it on an ordinary one.
+  first on an ultrawide screen (their main one) and below it on an ordinary one. A first try
+  at that (F) was turned down and set aside; a single steampunk desk is tried next (round 11).
 - How much steampunk.
 - How "Games" sits beside "Video games".
 - Whether each instrument may choose its own span of time (a proposal of the session).

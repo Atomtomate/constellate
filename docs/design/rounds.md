@@ -380,3 +380,17 @@ constellations zigzag and look like line charts; the months from February on are
 ground in front is empty; the light is flatter than in E; side by side the picture leaves about a
 fifth of an ultrawide screen's height empty, and on a 1920 pixel screen the workshop is a little
 taller than the window.
+
+The owner's verdict on F: bad, and set aside for now, perhaps to be picked up later. The attempts
+have been getting significantly worse. They want to take several steps back: simply a steampunk
+desk, inspired by the bench designs, 10 to 16 of the review.
+
+The session's reading of why it got worse: the bench designs are precise instruments seen straight
+on, each in its own colour and material. A to F drifted into illustrated scenes, and each brief
+added more rules and ideas than the last. The rough first looks of E and F did not help either.
+
+## 11. A steampunk desk, 2026-12-24, being drawn
+
+One finished design with a short brief, by a new designer who starts from the seven bench designs
+and has not seen A to F; at the effort the bench designs were redrawn with, a step below the
+highest. No room, no landscape, no second page.
