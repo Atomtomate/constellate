@@ -154,3 +154,16 @@ single picture of all of them comes down to one. The river, the corridor's threa
 line map and the orrery are built the same way. The other family, the instrument bench and its
 variants, gives each topic a form of its own; there the counts of the week could give way to
 whatever each topic has to say.
+
+The session offered to skip the river, the map, the line map and the orrery on that ground. The
+owner wants to go through all of them.
+
+**The river of days.** Visually great, and that is what is unique about it. It works quite well on
+the phone. A lot is going on, and again time is the only thing on its axis; that may be easier to
+change here than for the stars, and other projections should be thought about. Again all topics are
+treated alike, and there will be more than nine things.
+
+Projections the session proposed for the river, none drawn: from where something was found, through
+the thing, to what came of it (a record bought, a concert, a favourite); from wanting to do
+something, through doing it, to finished or given up, where what is stuck gathers as a lake; a theme
+flowing through the topics it touches, so that only related topics share the picture.
