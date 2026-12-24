@@ -265,6 +265,24 @@ made and grows most easily, but some of its parts still stand side by side.
 The owner finds all three very good in how seamlessly things are connected, the land at night above
 all, and calls that a very clear advantage. They asked for one more: a steampunk workshop, with the
 workbench as its theme, slightly more modular while keeping the best of the three, and free to draw
-on every design and verdict so far. It is being drawn as D, at a step below the highest effort. The
-session's idea for being modular and seamless at once: a backbone that belongs to the room, to which
-every topic is coupled in the same way, and through which the connections run.
+on every design and verdict so far. It was drawn as D, a step below the highest effort, in about an
+hour.
+
+- **D, the workshop at night.** One room by lamplight: a wall, an open window and a workbench. A
+  copper pipe belongs to the room and runs along the wall, down behind the bench and back under it.
+  Every topic hangs from it by the same joint, and what hangs there differs: software is a paper
+  roll with the place the owner left off, a video game a sight glass filled up to where it got
+  stuck, a book is seen edge-on with a caliper at the page. Music is the sky in the window, not a
+  module. The front edge of the bench is the rule of days, with people as cards clipped to it, and
+  those not talked to in a while are cards sinking in a tank. A thread with a plumb bob falls from
+  the lit star to the concert's day, and a thin green line runs along the pipe between topics that
+  share a theme. All other topics are drawers.
+
+What hangs on the pipe comes from one list. It was tried with two topics fewer, two more, two with
+swapped sizes, and seven mostly large ones: each time the page arranged itself, capped joints stayed
+where nothing hung, and a topic taken off became a drawer with its news on a slip.
+
+The session's view, no verdict of the owner yet: D is the best answer so far to modular and seamless
+at once, and the upper half is one scene. The lower half is darker and plainer, and three objects in
+a row under one pipe is the part closest to a kit. The green line is easy to miss, and the pipe is
+the same everywhere, so it says less about what connects than the land does.

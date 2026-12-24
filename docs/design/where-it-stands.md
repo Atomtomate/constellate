@@ -54,8 +54,10 @@ What the owner said, paraphrased.
   so that single places can be replaced as ideas come. It must not become a page of widgets: the
   owner fears for the cohesion and for what makes a landing page stand out, and would hate anything
   that looks like a site from a kit with a bought template. Some topics may opt out, the page may be
-  built around them, and things may reach deeper into a topic, as the pipes do. Three first
-  designs are drawn (`rounds.md`, round 10).
+  built around them, and things may reach deeper into a topic, as the pipes do. Four first
+  designs are drawn (`rounds.md`, round 10). The owner finds the first three very good in how
+  seamlessly things connect, the land at night above all; the fourth, a steampunk workshop, tries
+  the same with parts that can be exchanged.
 - Music: the star atlas of artists is the one the owner finds best, with the best ideas of the other
   forms added to it.
 
