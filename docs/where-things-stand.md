@@ -30,6 +30,10 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 - A push from the owner's PC is timed once, for #36.
 - `scripts/hook_stop.py` does nothing. A session that started before 2026-12-25 may still call it
   at the end of every turn, and it goes once none of them is left.
+- GitHub still takes the commits' messages for a squash commit, since a cloud session may not write
+  the repository's settings. Until the owner sets "Pull request title and description" as the
+  default there, whoever merges passes the pull request's title and text with the merge
+  (`-f commit_title=... -F commit_message=@FILE`), as was done for #84.
 - `git commit -a` and `git commit <path>` run no check before the commit, because the hook then
   reads the old index (`.githooks/pre-commit`). The push hook and the build still run them all.
 
