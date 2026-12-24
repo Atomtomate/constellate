@@ -34,6 +34,10 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
   the repository's settings. Until the owner sets "Pull request title and description" as the
   default there, whoever merges passes the pull request's title and text with the merge
   (`-f commit_title=... -F commit_message=@FILE`), as was done for #84.
+- A PR's text changed in the same moment as it is marked ready can leave it green with nothing read:
+  the run for the edit still sees a draft, and it cancels the run for the ready mark, as happened
+  on #86. Whoever merges reads the last `record` run's line "pull request: ready", and re-runs the
+  cancelled one where it says "a draft". A fix lets the check ask GitHub for the PR as it is now.
 - `git commit -a` and `git commit <path>` run no check before the commit, because the hook then
   reads the old index (`.githooks/pre-commit`). The push hook and the build still run them all.
 
