@@ -78,8 +78,8 @@ decisions, a record that a cold agent can read, and the checks that keep both ho
   two broken links, one wrong status, a few ADR numbers that do not exist and two pull requests
   without a report. The owner decided on one text instead of three. It is the pull request's;
   `docs/where-things-stand.md` holds what is no change, and six small scripts remain
-  (`scripts/README.md`). Three routines would go with the scripts that ran them, and wait for the
-  owner's answer: the hook that kept a session from ending its turn before its change was reviewed,
+  (`scripts/README.md`). Three routines go with the scripts that ran them, which the owner decided
+  on 2026-12-24: the hook that kept a session from ending its turn before its change was reviewed,
   the nightly removal of old worktrees on the PC, and the comparison of the two boards with the
   issues. The coordinator kept as files what is no change's own text, the `manager`'s digests and a
   plan that several sessions build from, and let friction notes become a section of the pull
