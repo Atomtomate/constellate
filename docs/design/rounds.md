@@ -407,3 +407,9 @@ The session's view, no verdict of the owner yet: clearly better than E and F, an
 instruments. Weak: it grows larger on a wide screen instead of showing more; only some artists are
 named; the drawers are plain; what connects topics is missing. The arm on the last artist played
 would need listening data, which nothing records.
+
+The owner's verdict: the general idea is great, and they like the design. On a wider or deeper
+monitor, topics that are now drawers could become instruments on the desk; the drawers stay for new
+ideas without an instrument, for what is less important, and for what does not fit on the screen.
+The materials look flat and unrealistic, the wood above all, and other elements as well. A second
+version is being drawn by the same designer, with better materials and a desk that fills the screen.
