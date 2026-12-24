@@ -389,8 +389,21 @@ The session's reading of why it got worse: the bench designs are precise instrum
 on, each in its own colour and material. A to F drifted into illustrated scenes, and each brief
 added more rules and ideas than the last. The rough first looks of E and F did not help either.
 
-## 11. A steampunk desk, 2026-12-24, being drawn
+## 11. A steampunk desk, 2026-12-24
 
 One finished design with a short brief, by a new designer who starts from the seven bench designs
 and has not seen A to F; at the effort the bench designs were redrawn with, a step below the
 highest. No room, no landscape, no second page.
+
+- **G, the steampunk desk** (44 minutes). A walnut desk as its sitter sees it. In the raised back:
+  the name on a brass plate, the search, people as cards in pigeonholes that stand higher once due,
+  and calendar leaves for the dates ahead. Set into the leather: a large star glass for music (year
+  found round the rim, hushed to heavy outwards), lantern slides for YouTube, route charts on
+  rollers for video games, a book with its ribbon, the game table, software projects under glass
+  with what waits, and a trip map with its ticket. Every instrument is one link with the same brass
+  plate. The other topics are drawers, and more drawers can be added.
+
+The session's view, no verdict of the owner yet: clearly better than E and F, and back to exact
+instruments. Weak: it grows larger on a wide screen instead of showing more; only some artists are
+named; the drawers are plain; what connects topics is missing. The arm on the last artist played
+would need listening data, which nothing records.
