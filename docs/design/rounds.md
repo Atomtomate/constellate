@@ -413,3 +413,15 @@ monitor, topics that are now drawers could become instruments on the desk; the d
 ideas without an instrument, for what is less important, and for what does not fit on the screen.
 The materials look flat and unrealistic, the wood above all, and other elements as well. A second
 version is being drawn by the same designer, with better materials and a desk that fills the screen.
+
+- **G2, the desk, second version** (34 minutes). Walnut, brass, leather and paper are computed
+  textures, lit from one side, with recesses and cast shadows. One ordered list of topics decides
+  what comes onto the desk: seven instruments beside people and dates at 1600 pixels of width, nine
+  at 1920 (hardware and websites added), eleven on an ultrawide (television series and knowledge
+  added), or a further row on a deep window. The rest are drawers, some of them empty for new
+  topics. It fits the window without scrolling at the sizes tested. The star glass names ten artists,
+  and its arm rests on the artist last written about.
+
+The session's view, no verdict of the owner yet: the materials are far better, and the desk holds on
+every size. Weak: all brass plates reflect alike, the pictures inside the instruments are still flat
+drawings, an ultrawide desk is dense, and what connects topics is still missing.

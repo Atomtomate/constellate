@@ -73,7 +73,9 @@ What the owner said, paraphrased.
   long page to move through either, since every topic has its own page. Their direction: use the
   room today's large screens have, with more detail, and add one further page, shown beside the
   first on an ultrawide screen (their main one) and below it on an ordinary one. A first try
-  at that (F) was turned down and set aside; a single steampunk desk is tried next (round 11).
+  at that (F) was turned down and set aside; a single steampunk desk is tried
+  instead (round 11). The owner calls its general idea great: larger screens hold more instruments,
+  and drawers keep every topic without one.
 - How much steampunk.
 - How "Games" sits beside "Video games".
 - Whether each instrument may choose its own span of time (a proposal of the session).
