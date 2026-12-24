@@ -212,9 +212,11 @@ that will eventually contradict itself.
   by hand and start a *fresh* session. A session the app starts in a worktree it has just
   created can scan the roster before the hook has cloned the fleet: the sign is a first
   system reminder listing only the built-in agents while `.claude/agents/` is populated;
-  the fleet manual's fallback says what to do meanwhile. To *edit* a definition, work in
-  the fleet repository and open a PR there; once it has merged, the next PR here moves the
-  submodule pointer with it, before or after its review (ADR-0001, revised 2026-12-23).
+  the fleet manual's fallback says what to do meanwhile. What the agents need changed — a
+  definition, the desk, how one is briefed — may be handed to the agents' coordinator, the
+  session that answers for the fleet (the owner, 2026-12-24); it is edited in the fleet
+  repository, by a PR there. Once that has merged, the next PR here moves the submodule
+  pointer with it, before or after its review (ADR-0001, revised 2026-12-23).
 - **This clone has `extensions.worktreeConfig` on.** A config value — `core.hooksPath` included —
   can be set per worktree, so what one checkout reports is not necessarily true in another.
 - **A throwaway worktree needs a short, unshared root.** `%TEMP%\claude\` is shared by
