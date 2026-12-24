@@ -68,8 +68,11 @@ What the owner said, paraphrased.
   days alone is not enough (the review of the wall of covers, `rounds.md`, round 9).
 - Whether the front page has one picture of all topics at all. The review of the star atlas speaks
   against it: the topics are too different to share one grid.
-- Whether the front page is one screen or a place to move through. The owner sees the central flaw of
-  the first five designs in fitting everything onto one computer screen (`rounds.md`, round 10).
+- How large the front page is. The owner sees the central flaw of the first five designs in
+  fitting everything onto one computer screen (`rounds.md`, round 10). They are not convinced by a
+  long page to move through either, since every topic has its own page. Their direction: use the
+  room today's large screens have, with more detail, and add one further page, shown beside the
+  first on an ultrawide screen (their main one) and below it on an ordinary one.
 - How much steampunk.
 - How "Games" sits beside "Video games".
 - Whether each instrument may choose its own span of time (a proposal of the session).

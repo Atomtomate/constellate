@@ -341,4 +341,10 @@ The session's reading: that holds for all five, because its own briefs asked for
 best of it on the first screen). It explains the crowding, the small places and the doubts about
 room for more topics. The session proposes a page that is a place to move through: a first screen
 for what matters now, then a stretch for each topic, as tall as it needs, on one continuous ground.
-Not decided.
+The owner is not sure about that either: the topics have landing pages of their own, and today's
+screens are large, their main one an ultrawide. They would fit in more detail and add one extra
+page, beside the first on an ultrawide screen and below it on an ordinary one.
+
+The session's reading: every design so far was drawn for a window 1200 pixels wide, far less than
+these screens have. Its proposal for the two pages: the room for what is now and for the topics, the
+land at night for what is ahead and what connects; side by side they are one panorama. Not decided.
