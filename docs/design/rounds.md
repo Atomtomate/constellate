@@ -348,3 +348,9 @@ page, beside the first on an ultrawide screen and below it on an ordinary one.
 The session's reading: every design so far was drawn for a window 1200 pixels wide, far less than
 these screens have. Its proposal for the two pages: the room for what is now and for the topics, the
 land at night for what is ahead and what connects; side by side they are one panorama. Not decided.
+
+Two concerns of the owner before anything is drawn. Is there room for future topics? The session
+proposes three steps: a key for every topic at once, spare places in the room that look finished
+while empty, and a land that takes new dates and things as they come; to be tested with five more
+topics. And in the designs so far it does not stand out what can be clicked, or even what is a thing
+of its own and what is scenery.
