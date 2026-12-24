@@ -197,3 +197,9 @@ point that the topics are too different to stand in one grid on an equal footing
 **The brass week orrery.** It looks a bit flat and cheap, and it is out as a front page. The owner
 agrees with most of the session's view: a circle suits what comes back, such as regular game rounds
 or a year, so the dial is worth keeping for that, but it needs improvements.
+
+**The brass arcade.** A strong design that treats each topic a bit too similarly. Not every doorway
+is right yet, and that is an opportunity, since each can be changed on its own: the owner does not
+like the one for music. Some topics, such as the calendar, should be treated differently, as other
+designs do, perhaps by taking over their pieces. The phone version is not too bad and could be
+improved.
