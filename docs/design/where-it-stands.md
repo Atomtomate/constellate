@@ -50,10 +50,12 @@ What the owner said, paraphrased.
   and gather what is good, weak and special about each (`rounds.md`, round 9). A first front page
   for now is settled after that. The design work in it is done by a design agent, not by the session
   that talks with the owner; at high effort rather than the highest, so that it stays interactive.
-- The places on the front page are widgets, each a small, simplified version of its topic's page, so
-  that they can be replaced one at a time as ideas come (the owner's idea, `rounds.md`, round 9).
-  The frame around them follows the session's draft: archways of different sizes, one road for dates
-  and people, drawers for the other topics. It is not drawn yet.
+- The front page is a frame with places in it, each a small, simplified version of its topic's page,
+  so that single places can be replaced as ideas come. It must not become a page of widgets: the
+  owner fears for the cohesion and for what makes a landing page stand out, and would hate anything
+  that looks like a site from a kit with a bought template. Some topics may opt out, the page may be
+  built around them, and things may reach deeper into a topic, as the pipes do. Two first designs
+  are being drawn (`rounds.md`, round 10).
 - Music: the star atlas of artists is the one the owner finds best, with the best ideas of the other
   forms added to it.
 
@@ -77,3 +79,5 @@ instrument bench. Until they answer, a sketch says where it would need more than
 The front page as a frame of independent widgets, one or more per section, each of which can be
 replaced without touching the others. The session would keep what they share to a size and a link
 into the section, since the owner wants no general framework.
+The owner has since set the limit to that: cohesion comes first, some topics are part of the page's
+own structure, and places may reach into each other, so not everything on it is a replaceable part.

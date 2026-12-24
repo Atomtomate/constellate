@@ -230,3 +230,15 @@ doorways are formulated as widgets, one can come back to them again and again wi
 Unlike the other topics, a sum-up makes sense here, and git and some automation would yield the data
 for something like a timeline. A design agent draws a first page in the background while the review
 goes on.
+
+## 10. First iteration of the front page, 2026-12-24, being drawn
+
+The owner asked to start iterating on the front page, with two designs, under one constraint:
+cohesion (see `where-it-stands.md`). Both designs keep to what the review found: no summary of the
+week, no grid of days and topics, no equal footing, dates and people on one road, connections drawn
+only where they are true, and a phone design of its own.
+
+- **The arcade at night.** One building on one street. Its openings differ as the topics do, music's
+  night sky goes on above the roof, and the street in front is the road with dates and people.
+- **One land at night.** The night map, the stars and the river as one landscape without axes. Each
+  topic is its own kind of place, and only the road has a scale.
