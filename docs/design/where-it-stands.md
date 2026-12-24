@@ -46,8 +46,8 @@ What the owner said, paraphrased.
   know what belongs on it. What its picture may draw on waits with it.
 - Next for the front page: once the single designs and reworks are done, one more session with the
   owner, step by step, to settle on a first front page for now (the owner, 2026-12-24). The
-  design work in it is done by a design agent at the highest effort, not by the session that talks
-  with the owner.
+  design work in it is done by a design agent, not by the session that talks with the owner; at high
+  effort rather than the highest, so that the session stays interactive.
 - Music: the four forms stay until one is picked.
 
 ## Not clear yet
