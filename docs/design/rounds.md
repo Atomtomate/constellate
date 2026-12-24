@@ -214,6 +214,13 @@ one road across the full width, as on the night map, with whoever is due lit up;
 theme joins topics; metal and colour only where something matters. Open: what music shows instead of
 the record.
 
+The owner's first corrections. For contacts, the sinking cards of the console and the clipped cards
+of the engraved plate are great as well. And contacts is not only about whom to get in touch with:
+also birthdays, and a reminder that they have not talked to someone in a while. Showing what
+connects topics is an idea they like: keep it, and perhaps improve it later. The session's reading:
+what has a date belongs on the road, while "not talked in a while" has none and suits the sinking
+cards.
+
 **A topic added during the review: software projects.** The owner's own projects, such as this one.
 Unlike the other topics, a sum-up makes sense here, and git and some automation would yield the data
 for something like a timeline. A design agent draws a first page in the background while the review
