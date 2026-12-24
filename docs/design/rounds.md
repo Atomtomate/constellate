@@ -146,7 +146,8 @@ footing in a structure like a matrix, while music reviews, contacts and travel w
 nothing alike. The owner does not see how it is meant to be built, finds it more confusing the
 longer they look, and asks whether it is only an activity map. They see no reasonable way to
 project the different topics onto it other than "something was edited here". Over a longer span than
-a week it could get crowded and break.
+a week it could get crowded and break. That it is the project's name made into a picture speaks for
+it: it may be developed further, but the owner does not see it as the main page yet.
 
 The session's reading: it is an activity map, and time is the only scale all topics share, so any
 single picture of all of them comes down to one. The river, the corridor's threads, the map, the
