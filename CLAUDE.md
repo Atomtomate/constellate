@@ -23,22 +23,26 @@ The owner wants control over what happens.
   the project's aim or what a session may do goes to the owner first (their decision, 2026-12-23).
 - **Feature branch per task, PR at the end of it.** Never commit to `main`.
 - **A PR opens as a draft and stays one until it is ready to merge**, and ready is the one signal
-  that it may be. **Its text is the only text of the change**, and becomes the message of the commit
-  on `main`: what was done and why, how it was checked, a **Review** section, a **Measured** section
-  with the lines added and each touched suite's wall time beside the plan's budgets, what fought
-  back on the way, the review's **Ledger** lines, and what is left open.
+  that it may be. **Its text is the only text of the change**, and becomes the message of the squash
+  commit on `main`, which is the one way a PR is merged: what was done and why, how it was checked,
+  a **Review** section, a **Measured** section with the lines added and each touched suite's wall
+  time beside the plan's budgets, what fought back on the way, the review's **Ledger** lines, and
+  what is left open.
 - **Ready means** that CI is green, that the PR goes into `main` and waits on no other, and that its
-  text is complete. Its Review section opens "Reviewed at `<commit>`", with "folded at `<commit>`"
-  where findings were fixed, and says what was found, what was done about it and what was dismissed,
-  with reasons. A PR with no behaviour or decision content may say "Not run: <why>" there instead,
-  which the build does not accept for the product, `infra/`, the checks, the hooks or the workflows.
-  The build refuses a ready PR whose Review section lacks this, whose code changed after the commit
-  it names, or that goes elsewhere or waits (`scripts/check_pr.py`); whether the rest of the text is
-  there, whoever merges looks. A draft passes that check on the same commit, so merge only once the
-  run that the ready flag starts is green.
-- A PR that waits on another says "merge after #N", or "merge after `owner/repo#N`", and stays a
-  draft until then. One that is finished and still cannot go ready says `Blocked: <reason>`, on a
-  line of its own.
+  text is complete. Its Review section opens "Reviewed at `<commit>`", or "Reviewed at `<commit>`,
+  folded at `<commit>`" where findings were fixed, which is all the build reads of it, and says what
+  was found, what was done about it and what was dismissed, with reasons. A PR with no behaviour or
+  decision content — docs, tooling, bookkeeping — may say "Not run: <why>" there instead, which the
+  build does not accept for the product. The build refuses a ready PR whose Review section lacks
+  this, whose code changed after the commit it names, or that goes elsewhere or waits
+  (`scripts/check_pr.py`); whether the rest of the text is there, whoever merges looks. A draft
+  passes that check on the same commit, so merge only once the run that the ready flag starts is
+  green.
+- A PR that stacks on another is based on that branch, says "merge after #N", carries the
+  `reviewable` label once its own gates are met, and stays a draft until its base has merged; GitHub
+  then retargets it to `main`. One that waits on a PR in another repository says "merge after
+  `owner/repo#N`" and stays a draft the same way. One that is finished and still cannot go ready
+  says `Blocked: <reason>`, on a line of its own.
 - **`main` is protected** since 2026-11-03 (the owner chose "Protect as leaned (Recommended)";
   `docs/handoffs/2026-11-03-m1-record-step.md` quotes the ask): the `record` check is required of
   every merge, administrators included (the owner, 2026-11-04: "Yes, bind administrators"), with no
@@ -100,7 +104,7 @@ A task ends with its PR's text. What it leaves behind that is no change goes on
 [`docs/where-things-stand.md`](docs/where-things-stand.md), one page that is overwritten, or
 becomes an issue on one of the two GitHub boards — product work, and the agent setup. When the
 `manager` and the `retro` run is in [`.claude/agents/CLAUDE.md`](.claude/agents/CLAUDE.md); where
-that manual names handoffs and friction notes, the overlay says what takes their place.
+that manual names handoffs, the overlay says what takes their place.
 
 ## Where things are
 
@@ -113,7 +117,8 @@ that manual names handoffs and friction notes, the overlay says what takes their
 | `docs/where-things-stand.md` | What is true now and is no change: what waits, what is known and left. One page, overwritten. |
 | `docs/digests/` | One file per `manager` run. |
 | `docs/reviews/` | The plans that more than one session builds from. The review reports in it are old. |
-| `docs/handoffs/`, `docs/friction/` | Closed on 2026-12-23. Kept to be read, never added to. |
+| `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the `retro`. |
+| `docs/handoffs/` | Closed on 2026-12-23. Kept to be read, never added to. |
 | `api/` | The API package, `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002) — the layers, the migrations, the tests, and `api/openapi.json`, the contract every client generates from. See `api/CLAUDE.md`. |
 | `web/` | The web client: React + Vite, TypeScript, a consumer of the client generated from the contract. See `web/README.md` and `web/CLAUDE.md`. |
 | `compose.yaml` | The development Postgres: one server on `127.0.0.1:5432` shared with the sibling project, this project's database and role on it. The API runs on the host. |

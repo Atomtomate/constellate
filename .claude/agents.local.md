@@ -123,17 +123,17 @@ chat is asked in that chat.
 **Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
 direction in ADR-0001 and on the agents board below, as `pr-review` reads it.
 
-**One text per change** (ADR-0001, revised 2026-12-23). Where a definition of the fleet names
-another file or script, it means here:
+**One text per change** (ADR-0001, revised 2026-12-23). A friction note stays what the definitions
+say, a file in `docs/friction/`, whose README says what one holds. Where a definition of the fleet
+names another file or script, it means here:
 
 | A definition says | Here |
 |---|---|
 | a handoff, its "What remains open", "Traps", "What carried it" | sections of the PR's text; what outlives the PR goes on `docs/where-things-stand.md` or becomes an issue |
-| a friction note in `docs/friction/` | a section "What fought back" in the agent's report, which the session copies into the PR's text: the step, what happened, what it cost, what would remove it |
 | a review report in `docs/reviews/` | `.work/review.md`, which git ignores; what it found goes into the PR's text |
 | a plan in `docs/reviews/` | that place and name, committed, when more than one session builds from it; else a file in `.work/` |
-| the retro's handoff, with its "Predictions" | the text of the retro's own PR, under the same headings; the next retro finds it with `git log --grep='^#* *Predictions' origin/main` |
-| `failure_ledger.py`, `open_work.py`, `record_index.py`, `check_prs.py` | `git log origin/main`, whose messages are the PRs' texts, and `gh api` for the open ones |
+| the retro's handoff, with its "Predictions" | the text of the retro's own PR, under the same headings; the next retro finds it with `git log --grep='^#* *Predictions' origin/main`. The retro of 2026-11-04 has its own in `docs/handoffs/2026-11-04-retro.md` |
+| `failure_ledger.py`, `open_work.py`, `record_index.py`, `check_prs.py` | `git log origin/main`, whose messages are the PRs' texts from 2026-12-24 on, and `gh api` for the open ones |
 | `worktree_status.py`, `close_report.py`, `check_board.py`, `check_memory.py` | nothing; `git status` before the turn ends, and `scripts/remove_worktree.py` for a finished worktree |
 | "nothing the PR, the handoff or a report already says", of a PR's text | that holds for what the owner is told; the PR's text is the record, and says it once |
 

@@ -28,7 +28,10 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 - If the owner's PC has the nightly task `constellate-worktree-sweep`, it is deleted there, since
   the script it runs is gone: `schtasks /delete /tn constellate-worktree-sweep`.
 - A push from the owner's PC is timed once, for #36.
-- `scripts/hook_stop.py` does nothing, and goes once no session is left that started before that.
+- `scripts/hook_stop.py` does nothing. A session that started before 2026-12-25 may still call it
+  at the end of every turn, and it goes once none of them is left.
+- `git commit -a` and `git commit <path>` run no check before the commit, because the hook then
+  reads the old index (`.githooks/pre-commit`). The push hook and the build still run them all.
 
 ## Known and left
 
