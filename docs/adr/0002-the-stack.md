@@ -5,7 +5,8 @@
 - **Accepted:** 2026-09-23, by the owner, over B, C and A-with-SQLite
 - **Revised:** 2026-11-04, on a catalogue-only source, from the M1 plan round, and on sign-in,
   decided since by ADR-0004 (Consequences)
-- **Revised:** 2026-12-23, no poller and no extension, from the owner's answer (Consequences)
+- **Revised:** 2026-12-23, no poller and no extension, and the website confirmed as a program of its
+  own, from the owner's answers (Consequences)
 
 ## Context
 
@@ -221,6 +222,13 @@ The reasons, strongest first:
   the two history files. This was safe to change because no polled source was ever registered. That
   Postgres must start with its machine now follows from the website alone. The owner kept Postgres the same day, over a
   single file; Q-E is open again for the machine only.
+- **The website stays a program of its own.** *Revised 2026-12-23: the owner's decision, against a
+  proposal to serve the pages from the API (`docs/08-open-questions.md`, Q-J).* Other programs are to
+  use the backend as well, so reason 2 above, a contract from the start, stands on that and no longer on
+  an extension. The proposal's evidence, from the same screens built both ways on one backend: the
+  pages took 431 hand-written lines, React 622 and 184 for the endpoints it calls, and pages needed no
+  Node and no generated client. A React form also kept a text on screen when saving failed, which pages
+  did only with a script. The trial is on the branch `claude/review-trials`.
 - **What leaves the source's tail while the machine sleeps is not polled.** No trigger changes
   that. The design makes it a gap the export closes rather than a loss: a poll takes everything
   since its cursor, ingestion is idempotent, and the backfill importer reconciles against what

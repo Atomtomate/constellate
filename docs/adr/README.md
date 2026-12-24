@@ -17,7 +17,9 @@ Decisions actually made.
 
 Leanings to argue with; they are not settled.
 
-*(none yet)*
+| # | Decision |
+|---|----------|
+| [0005](0005-the-collection-has-its-own-tables.md) | The collection has its own tables, and what a kind asks for is data |
 
 ## Superseded
 
