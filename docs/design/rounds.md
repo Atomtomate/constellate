@@ -112,3 +112,21 @@ The high-effort pass ran into a usage limit without finishing a design. On 2026-
 asked to go on with it, and added a topic to the designs: a contacts page, a database of addresses,
 phone numbers and profiles that also reminds them whom they still need to contact. It is drawn two
 ways, as a card cabinet and as a telephone exchange. The pass now runs three designs at a time.
+
+Later that day the owner asked for more designs at once, at a step below the highest effort. All but
+one of the twenty-seven careful designs are finished: the redrawn forms of the front page, the two
+contacts pages, and redrawn studies of music, games, events, YouTube, video games, books and travel.
+The hardware study is still being drawn.
+
+## 9. Review of the front pages, 2026-12-24, under way
+
+The owner's way into the front page session: go through the designs one by one and gather what is
+good, what is bad and what is special about each, with more criteria if the session finds any. The
+session adds five questions of its own to each: what is seen first; whether it tells within a few
+seconds what the last days were about; whether it holds with many more sections, a quiet week and
+real covers; whether it works on a phone; and whether it would still please on the hundredth visit.
+It ends each one with the part worth keeping, or the topic the form would suit better.
+
+The order: the wall of covers and the star atlas, each in its first and its redrawn version, then
+the river, the corridor of doors, the map, the line map, the orrery, and the seven versions of the
+instrument bench. No verdicts yet.
