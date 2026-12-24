@@ -354,3 +354,14 @@ proposes three steps: a key for every topic at once, spare places in the room th
 while empty, and a land that takes new dates and things as they come; to be tested with five more
 topics. And in the designs so far it does not stand out what can be clicked, or even what is a thing
 of its own and what is scenery.
+
+The owner agreed to a first look of two pages for large screens, now being drawn by the designer of
+E at high effort:
+
+- the workshop, for what is now and for the topics, complete on its own; the land at night, for what
+  is ahead, over months, and for what connects, as a constellation across all topics;
+- side by side as one picture on an ultrawide screen, the land below the workshop on others;
+- one rule for the whole picture: whatever leads somewhere is lit, in colour, carries the same small
+  brass plate and can be clicked as a whole; scenery stays dark. Tested by hiding all lettering;
+- room for new topics: a key for each, about eight things now, four spare places, and a stand-in for
+  a topic without a drawing. Tested with five invented topics more.
