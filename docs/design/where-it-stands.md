@@ -44,6 +44,8 @@ What the owner said, paraphrased.
 - The front page is parked. The owner named two forms of round 6 as best suited so far, the wall of
   covers and the star atlas, and expects that the project has to grow for some weeks before they
   know what belongs on it. What its picture may draw on waits with it.
+- Next for the front page: once the single designs and reworks are done, one more session with the
+  owner, step by step, to settle on a first front page for now (the owner, 2026-12-24).
 - Music: the four forms stay until one is picked.
 
 ## Not clear yet
