@@ -425,3 +425,8 @@ version is being drawn by the same designer, with better materials and a desk th
 The session's view, no verdict of the owner yet: the materials are far better, and the desk holds on
 every size. Weak: all brass plates reflect alike, the pictures inside the instruments are still flat
 drawings, an ultrawide desk is dense, and what connects topics is still missing.
+
+The owner's verdict on G2: no improvement. The materials are still bad, the borders bland, and the
+only difference they see is more instruments to the left and right. They also missed a phone
+version, however small. The session's reading: drawings with textures laid on top stay flat. It is
+now trying a real 3D renderer on one corner of the desk, before anything larger is made.
