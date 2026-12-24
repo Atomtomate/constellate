@@ -315,4 +315,19 @@ too broad. They asked for one enriched version, built directly on the earlier de
 the phone out for now. It is being drawn as E, at high effort and in short rounds, with a first look
 before any polish. The session's idea: the workshop with its door open to the land at night. Inside
 is now, outside is what is ahead; the road from the threshold is the calendar; the topics stand in
-the room as real things in their own colours; none of the main parts of C and D return.
+the room as real things in their own colours; none of the main parts of C and D return. While it was
+being drawn the owner added a wish for lighting and some depth, secondary to modularity.
+
+- **E, the open workshop, first look** (17 minutes). A tall arched double door stands open in the
+  middle of a lamplit room. Outside are the moon, water, hills and the constellation; the road
+  carries the dates, near is soon, and a gold thread falls from the lit star to the concert hall.
+  Whoever is due is a lantern with a card, set down inside the door. In the room: coloured book
+  spines, the paper roll, a film strip, record sleeves in a crate, the lamplit game table, a travel
+  bag with its ticket, a switchboard whose lamps dim for people not spoken to in a while, and a
+  board of tagged keys for any number of other topics. The light belongs to the room, so an
+  exchanged thing is lit and shaded by where it stands; things do not yet cast shadows on each
+  other. Rough: lettering cut off on the right wall, crowded labels on the road, four flat things
+  side by side on that wall, a dark corner at the bottom left.
+
+The session's view, no verdict of the owner yet: the first of the five with a personality that could
+not be mistaken for another, and the first where the calendar is part of the picture.
