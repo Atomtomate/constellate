@@ -104,19 +104,16 @@ built*. Do not migrate content out of here.
 
 ## The distinction that matters
 
-[`docs/CLAUDE.md`](../CLAUDE.md) draws the line between an investigation, an ADR, a handoff
-and the roadmap. An idea sits before all of them: *something we might want*, whose origin is
+[`docs/CLAUDE.md`](../CLAUDE.md) draws the line between an investigation, an ADR and
+the roadmap. An idea sits before all of them: *something we might want*, whose origin is
 that someone had a thought. If a new file is "what does Ticketmaster's API allow", it is an
 investigation, not an idea; "we should have a concert calendar" is an idea, and the API
 question is one line under its Open questions until someone goes to find out.
 
 ## The index
 
-[`README.md`](README.md) holds a table, one row per idea. The handoff and friction indexes are
-derived from headers instead, because every closing branch edited their tables at once
-(`docs/handoffs/README.md`). Ideas arrive a few a month, one conversation at a time, so this
-table is kept by hand; if it ever conflicts the way those did, the header-and-script pattern
-is the fix, not a rule against having an index.
+[`README.md`](README.md) holds a table, one row per idea, kept by hand: ideas arrive a few
+a month, one conversation at a time.
 
 ## Do not
 

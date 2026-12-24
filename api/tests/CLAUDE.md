@@ -8,8 +8,7 @@ SQLite in memory by default, so `pytest -q` from `api/` needs no Docker. **CI al
 whole suite against Postgres** (`.github/workflows/api.yml`), because ADR-0002 chose Postgres
 for what SQLite does not have — `timestamptz`, local-day bucketing in the database — and the
 two disagree about types often enough to matter, so the SQLite pass alone cannot answer for the
-backend production uses. The hooks run the SQLite pass only; `scripts/gates.py` names the gap
-on its result line.
+backend production uses. The hooks run the SQLite pass only.
 
 Set `CONSTELLATE_TEST_DATABASE_URL` to run locally against Postgres:
 `postgresql+psycopg://constellate:constellate@127.0.0.1:5432/constellate_test`. It must name a

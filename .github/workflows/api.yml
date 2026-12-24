@@ -1,7 +1,7 @@
 name: API
 
 # Triggered only by changes under api/. The path list lives once in scripts/gates.py's
-# AREAS, and scripts/tests/test_gates.py fails when this file and that list disagree; the
+# AREAS, and scripts/tests/test_checks.py fails when this file and that list disagree; the
 # same test holds every local check's command to a run line here.
 #
 # The Postgres steps are CI's alone; api/alembic/CLAUDE.md and api/tests/CLAUDE.md say why.

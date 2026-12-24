@@ -28,7 +28,6 @@ import ast
 import sys
 from pathlib import Path
 
-import report
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "api" / "src" / "constellate"
 
@@ -575,25 +574,17 @@ def main() -> int:
     args = parser.parse_args()
     root = args.package_root.resolve()
     if not root.is_dir():
-        return report.abort("layering", f"no package at {root}")
+        print(f"layering: no package at {root}")
+        return 1
     findings, exceptions, modules = check(root)
     # The sanctioned exceptions first, so the violations sit next to the count that ends the
     # run rather than above a list the reader has already accepted.
     for allowed in exceptions:
         print(f"layering: allowed: {allowed}")
-    return report.verdict(
-        "layering",
-        findings,
-        failed=(
-            f"{len(findings)} violation(s) and {len(exceptions)} sanctioned exception(s) "
-            f"across {modules} module(s)"
-        ),
-        consistent=(
-            f"{modules} module(s); imports point down, no layer skip, sources/ reached only "
-            f"through services/sources.py, SQL stays in repos/, logging configured in "
-            f"{LOG_CONFIG_OWNER} ({len(exceptions)} sanctioned exception(s))"
-        ),
-    )
+    for finding in findings:
+        print(f"layering: {finding}")
+    print(f"layering: {len(findings)} violation(s) across {modules} module(s)")
+    return bool(findings)
 
 
 if __name__ == "__main__":

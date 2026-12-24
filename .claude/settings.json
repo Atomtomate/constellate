@@ -15,19 +15,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)\" && python scripts/hook_session_start.py",
-            "timeout": 180
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)\" && python scripts/hook_stop.py",
-            "timeout": 60
+            "command": "cat \"$CLAUDE_PROJECT_DIR/docs/where-things-stand.md\"",
+            "timeout": 10
           }
         ]
       }

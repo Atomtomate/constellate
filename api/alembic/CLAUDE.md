@@ -49,8 +49,7 @@ base`, `upgrade head` — every revision's downgrade exercised, not only its upg
 cannot be reverted fails here and not on the day it has to be — and then `alembic revision
 --autogenerate` has to produce an **empty** diff against the models. A non-empty one means
 someone changed a model without writing the migration, and the two drift further with every
-commit until a deploy fails. Both need a live Postgres, which is why no hook runs them
-(`scripts/gates.py` names them on its result line).
+commit until a deploy fails. Both need a live Postgres, which is why no hook runs them.
 
 ## Not covered here
 

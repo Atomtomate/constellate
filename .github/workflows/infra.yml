@@ -2,7 +2,7 @@ name: Infra
 
 # Triggered by changes under infra/, by compose.yaml, and by the workflow files themselves
 # -- a change to a workflow should be answered for by a run of one. The path list lives
-# once in scripts/gates.py's AREAS, and scripts/tests/test_gates.py fails when this file
+# once in scripts/gates.py's AREAS, and scripts/tests/test_checks.py fails when this file
 # and that list disagree.
 #
 # ADR-0002's appendix gives this area the stack script's tests and a Caddyfile that validates

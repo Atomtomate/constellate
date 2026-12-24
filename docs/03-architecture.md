@@ -117,7 +117,7 @@ sources/    one adapter per source: HTTP or a file in, draft events or catalogue
 `sources/`, which the sibling's check had no place for: a port that changed only its constants
 would pass both an adapter importing `repos/` and a service importing an adapter, so the port
 carries a test for each under `scripts/tests/`. It runs in CI (`record.yml`) and from the
-pre-commit hook on any change under `api/`. The per-layer rules in detail are
+pre-commit hook. The per-layer rules in detail are
 `api/src/constellate/CLAUDE.md`'s, and this page stays the summary it expands; the website's
 own layer rule is `web/CLAUDE.md`'s, enforced by `web/src/layering.test.ts`.
 
