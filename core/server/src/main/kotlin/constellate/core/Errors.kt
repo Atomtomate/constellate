@@ -58,7 +58,7 @@ fun Application.installErrorEnvelope() {
 
 /**
  * Sends the envelope as JSON whatever the request's `Accept` names: an error has no other form,
- * and content negotiation would answer a browser's request with an empty 406 instead.
+ * and content negotiation would answer a caller that accepts no JSON with an empty 406 instead.
  */
 private suspend fun ApplicationCall.respondError(
     status: HttpStatusCode,

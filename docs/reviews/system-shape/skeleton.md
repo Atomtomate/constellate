@@ -57,10 +57,11 @@ first topic), sign-in, a broker, anything on the server.
 **Dependencies.** Ktor's server, Netty, content negotiation with kotlinx.serialization, status
 pages, call id and call logging; logback; for tests Ktor's test host, kotlin-test and the validator.
 
-**Size.** `shape.md` gave the skeleton about 150 + 100 lines. That figure counted the program and
-its tests, which are 133 lines of Kotlin and 106 of tests after review. It did not count the
-contract (69 lines) nor the 232 lines of build, container, stack, workflow, check and gate files,
-which the done-when needs: a container, a front door, and a check from outside, in CI.
+**Size.** `shape.md` gave the skeleton's row, core, front door, containers and health, about
+150 + 100 lines. The program and its tests came to 133 lines of Kotlin and 106 of tests after
+review. The estimate left out what the row needed besides them: the contract (69 lines) and 232
+lines of build, container, stack, workflow, check and gate files, about 300 lines it missed. The
+next piece's estimate counts them.
 
 **Time, a deviation from `shape.md`.** `shape.md` said under 10 s, build included. The six tests
 take under 2 s, and a warm `./gradlew test` about 6 s. A cold one, which CI always runs, took
