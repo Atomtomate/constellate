@@ -33,6 +33,9 @@ AREAS = {
         (False, "pytest -q"),
         (False, "python scripts/export_openapi.py --check"),
     ]),
+    "core": (["core/**"], "core", None, [
+        (False, "./gradlew test"),
+    ]),
     "web": (["web/**", "api/openapi.json"], "web", "web/node_modules", [
         (False, "npm run check:api-types"),
         (False, "npm test"),
