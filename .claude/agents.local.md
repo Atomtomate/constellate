@@ -60,9 +60,13 @@ from `models/` objects. `impl-database` fixes the construction — in a fixture 
 body, in whichever file it lives, the other agent's included — and nothing else in that file;
 the assertions around it, and what the test is about, stay with the file's owner.
 
-No specialist owns `infra/` — the stack script, the Caddyfile, the scheduled task's definition
-and its installer — which is edited from the session, nor the record: `docs/`, `scripts/`, the
-`CLAUDE.md` files, this overlay.
+**`core/` is `impl-backend`'s**, the Kotlin core of ADR-0006, its contract `core/openapi.yaml`
+included, until the core has a database: its migrations are then `impl-database`'s, and this map
+gains a row per service.
+
+No specialist owns `infra/` — the stack in `infra/stack/`, its front door's Caddyfile, the
+scheduled task's definition and its installer — which is edited from the session, nor the record:
+`docs/`, `scripts/`, the `CLAUDE.md` files, this overlay.
 
 ## The contract, and the order
 

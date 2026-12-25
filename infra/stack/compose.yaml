@@ -1,0 +1,22 @@
+# The stack that runs on the server (ADR-0006): the front door, and one container per service.
+#
+# `docker compose -f infra/stack/compose.yaml up -d --build`, from the repository root, starts it
+# here as there; the front door then answers on 127.0.0.1:8080, for example
+# http://127.0.0.1:8080/core/health. The public name and port arrive with Q-E's answer
+# (docs/08-open-questions.md). The development Postgres is the root compose.yaml's, apart from
+# this; a service that needs a database brings its entry here when it does.
+
+services:
+  frontdoor:
+    image: caddy:2.10-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - core
+
+  core:
+    build: ../../core
+    environment:
+      CONSTELLATE_LOG_LEVEL: INFO

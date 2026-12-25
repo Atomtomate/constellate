@@ -42,6 +42,11 @@ jobs:
         # here.
         run: docker compose config --quiet
 
+      - name: The server's stack parses, and its front door's Caddyfile validates
+        run: |
+          docker compose -f infra/stack/compose.yaml config --quiet
+          docker run --rm -v "$PWD/infra/stack/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"

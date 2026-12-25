@@ -4,14 +4,36 @@
 > [ADR-0002](adr/0002-the-stack.md); where a detail waits on another question it names that
 > question rather than guessing.
 
-*Last updated: 2026-12-23*
+*Last updated: 2026-12-25*
 
-> **Superseded in part since 2026-12-25** ([ADR-0006](adr/0006-a-core-with-topic-services.md),
-> accepted by the owner). Constellate is a core with topic services and a language per part; the
-> main client is its point 13. This page now describes one of those services,
-> the history files in `api/`, and its conventions and layering, which stay as the pattern inside
-> every service. It is rewritten around the core with the skeleton; until then the shape is
-> [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md).
+## The system
+
+Since 2026-12-25 ([ADR-0006](adr/0006-a-core-with-topic-services.md), accepted by the owner),
+Constellate is a core program with a service per topic and a language per part; the main client is
+its point 13. The plan the sessions build from is
+[`reviews/system-shape/shape.md`](reviews/system-shape/shape.md).
+
+```
+  clients --HTTP--> front door (infra/stack/) --/core/health--> core (core/, Kotlin, Ktor)
+                                              --later: /<service>/...--> a service per topic
+```
+
+What is built: the front door (Caddy, `infra/stack/Caddyfile`), which until sign-in passes only the
+core's health and refuses every other route, and the core's skeleton, which answers
+`GET /core/health`; `infra/stack/compose.yaml` starts both. What holds for every part:
+
+- **Each part answers HTTP with JSON against an OpenAPI file it commits**, which CI checks against
+  it and from which clients are generated: `core/openapi.yaml` for the core, `api/openapi.json`
+  for the history-files service.
+- **Each part has a base path of its own** (`/core`, and `/api` for the history-files service),
+  which its contract names and the front door passes through unstripped.
+- **The conventions below** (the error envelope, `X-Request-ID`, times in UTC, cursor pagination)
+  hold for every part, as they are written for the history-files service.
+- **No part reads another's database**; a broadcast, once a topic has one to make, goes through
+  one broker (ADR-0006, point 14).
+
+The rest of this page is the history-files service in `api/`: ADR-0002's stack, kept by ADR-0006
+as one service. Its layering is the pattern inside every service.
 
 > **Set aside since 2026-12-23** (ADR-0002's revision of that day): the poller, its scheduled task
 > and the extension, wherever this page draws or names them. What is built and planned is the API,

@@ -1,0 +1,17 @@
+# The front door (ADR-0006): one address, and each request routed to the part that answers it.
+# A prefix is passed through unstripped (`handle`, never `handle_path`): every service knows its
+# own base path, and its contract names it (docs/03-architecture.md, Conventions).
+#
+# It listens on plain HTTP inside the stack. The public name, and with it TLS, arrives with
+# Q-E's answer (docs/08-open-questions.md); so does the history-files service's route.
+
+:80 {
+	handle /core/* {
+		reverse_proxy core:8080
+	}
+
+	handle {
+		header Content-Type application/json
+		respond `{"error":{"code":"not_found","message":"Nothing is at this path."}}` 404
+	}
+}
