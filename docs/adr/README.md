@@ -17,7 +17,9 @@ Decisions actually made.
 
 Leanings to argue with; they are not settled.
 
-*(none yet)*
+| # | Decision |
+|---|----------|
+| [0006](0006-a-core-with-topic-services.md) | A core with topic services, and a language per part |
 
 ## Superseded
 
