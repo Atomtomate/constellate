@@ -1,8 +1,9 @@
 # ADR-0006 — A core with topic services, and a language per part
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
-- **Would supersede:** [ADR-0002](0002-the-stack.md), on acceptance (Consequences)
+- **Accepted:** 2026-12-25, by the owner, as proposed in #90
+- **Supersedes:** [ADR-0002](0002-the-stack.md) (Consequences)
 
 ## Context
 
@@ -84,7 +85,7 @@ nothing crosses it but a contract.
 
 ## Consequences
 
-- **ADR-0002 is superseded on acceptance.** Its Python package, the importers of the history files
+- **ADR-0002 is superseded.** Its Python package, the importers of the history files
   and the timeline built on them, becomes one service among the others, as it is. Its website and
   its file-ownership map, drawn along SQL inside one Python package, no longer describe the system:
   `.claude/agents.local.md` needs a map per service, which the first slice draws.
@@ -92,7 +93,7 @@ nothing crosses it but a contract.
   "`api/openapi.json` is committed and CI-checked" becomes every service's contract. "One ingestion
   path", "the log holds no catalogue data" and "no item is merged across services" stay, as rules of
   the history-files service. "One language per deployable" stays as it is. The root `CLAUDE.md`
-  changes them when this is accepted; until then they stand.
+  states them so.
 - **Q-J's answer** (the website stays a project of its own, so other programs can use the backend)
   keeps its reason and loses its subject: every service has a contract, and the hub program is the
   main client. `docs/08` records that, and Q-F (what "a system of apps" is) is answered in part.

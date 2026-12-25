@@ -39,7 +39,9 @@ different cost, and none is designed until the website is in use (M5). Adding fr
 button, which the owner chose, is M2's: a website installed on the phone can receive a share without
 an app of its own. The owner added the same day that dressing the collection up as an app is of
 little use, because only they use it. Whether M5 is still wanted is asked once the website is in
-use.
+use. *Answered in part on 2026-12-25 by ADR-0006:* the main client is a hub program on the PC and
+on Android, which receives the phone's Share button directly; the hand-over page is the website
+that stays.
 
 **Deferred here, 2026-11-04: how a client that is not a browser presents a credential.** ADR-0004
 gives the browser an HttpOnly session cookie and leaves this undecided ("Not decided here"). PR
@@ -98,6 +100,8 @@ other programs to be able to use the backend too, and no single program that gro
 addition. ADR-0002 and the standing constraint stand: every
 client consumes the contract on equal terms. The alternative, pages served by the API itself, was
 tried in about 330 lines on the branch `claude/review-trials` and is not taken up.
+*Revised 2026-12-25 by ADR-0006, which the owner accepted:* the reason stands for every service,
+each with its own contract; the website stops being the main client, which is a hub program.
 
 **Q-A — Is the name Constellate?** → **Yes** *(2026-09-23)*. Confirmed by the owner the
 day the repository was created; the alternatives offered were Fundgrube, Mixtape,
@@ -109,6 +113,8 @@ React + Vite + TypeScript client; the poller a one-shot command fired by the OS 
 Chosen by the owner over a Python-only stack with pages rendered on the server, TypeScript end
 to end, and the same stack on SQLite, chiefly because the fleet's file-ownership map for it is
 already proven. The map is in `.claude/agents.local.md`; where the store runs is Q-E's.
+*Superseded 2026-12-25 by ADR-0006*, accepted by the owner: a core with topic services, a language
+per part; this stack stays as the history-files service.
 
 **Q-C — What is the domain model?** → **One event per play, resolved from kept observations;
 one item per source identity** *(2026-09-23)* → ADR-0003. The model is

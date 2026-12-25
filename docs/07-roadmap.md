@@ -79,6 +79,21 @@ in use.
 
 ---
 
+## The first slice of the system — **next** *(added 2026-12-25)*
+
+The owner accepted [ADR-0006](adr/0006-a-core-with-topic-services.md) on 2026-12-25 and asked for
+the skeleton first. The slice is [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md)'s,
+one pull request per piece:
+
+- The skeleton: the Kotlin core, the front door, a container per service, health.
+- Addresses and links in the core.
+- The broker and its envelope, with one worker in another language.
+- The calendar feed.
+
+**Done when:** a calendar app shows an event typed into the core, through the front door.
+
+---
+
 ## M2 — The collection
 
 **The product, and next.** What the owner chooses, with what they want to say about it.
