@@ -114,7 +114,7 @@ Each rule goes into the plan of the piece that first needs it, with its test.
 |---|---|---|
 | The server (Q-E) | Which machine, and whether the stack fits: measured so far, 90 MiB for the core and 13 MiB for the front door | Before anything moves off the development machine |
 | The way in | How the owner's devices reach the private parts until sign-in exists; the owner leans to a private network (2026-12-25) | With Q-E |
-| The first topic | Which topic comes first, where its first screen is built, and whether addresses, links and a worker in another language come with it; the coordinator leans to all three coming with it | After the skeleton |
+| The first topic | Which topic comes first, Music the leaning; where its first screen is built, and whether addresses, links and a worker in another language come with it; the coordinator leans to all three coming with it | After the skeleton |
 | The broker | Which product | With the first topic that announces something |
 | The calendar feed | Its first dates | With Events |
 | A dated entry (Q-G) | What an occasion is | Before any calendar piece |
