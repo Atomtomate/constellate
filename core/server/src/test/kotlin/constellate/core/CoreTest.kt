@@ -4,6 +4,7 @@ import com.atlassian.oai.validator.OpenApiInteractionValidator
 import com.atlassian.oai.validator.model.Request
 import com.atlassian.oai.validator.model.SimpleRequest
 import com.atlassian.oai.validator.model.SimpleResponse
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -12,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import io.swagger.v3.parser.OpenAPIV3Parser
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,19 +23,25 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class CoreTest {
-    private val contract = OpenApiInteractionValidator
-        .createForSpecificationUrl(System.getProperty("constellate.contract"))
-        .build()
+    private val contractFile = System.getProperty("constellate.contract")
+    private val contract =
+        OpenApiInteractionValidator.createForSpecificationUrl(contractFile).build()
 
-    private suspend fun answersTheContract(path: String, response: HttpResponse) {
-        val request = SimpleRequest.Builder(Request.Method.GET, path).build()
+    // Checks an answer as one to `GET /health`, the contract's one operation: a 200 against
+    // `Health`, any other status against its default answer, the envelope. The answer's own
+    // headers go with it, its content type among them.
+    private suspend fun assertKeepsTheContract(response: HttpResponse) {
+        val request = SimpleRequest.Builder(Request.Method.GET, "$BASE_PATH/health").build()
         val answer = SimpleResponse.Builder.status(response.status.value)
-            .withContentType("application/json")
-            .withHeader(HttpHeaders.XRequestId, response.headers[HttpHeaders.XRequestId] ?: "")
             .withBody(response.bodyAsText())
-            .build()
-        val report = contract.validate(request, answer)
+        response.headers.forEach { name, values -> answer.withHeader(name, values) }
+        val report = contract.validate(request, answer.build())
         assertTrue(!report.hasErrors(), report.messages.joinToString("\n"))
+    }
+
+    private suspend fun errorCode(response: HttpResponse): String {
+        val error = Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"]!!.jsonObject
+        return error["code"]!!.jsonPrimitive.content
     }
 
     @Test
@@ -41,16 +49,16 @@ class CoreTest {
         application { core() }
         val response = client.get("$BASE_PATH/health")
         assertEquals(HttpStatusCode.OK, response.status)
-        answersTheContract("$BASE_PATH/health", response)
+        assertKeepsTheContract(response)
     }
 
     @Test
-    fun `an unknown path answers the envelope with not_found`() = testApplication {
+    fun `an unknown path answers the contract's envelope with not_found`() = testApplication {
         application { core() }
         val response = client.get("$BASE_PATH/nothing-here")
         assertEquals(HttpStatusCode.NotFound, response.status)
-        val error = Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"]!!.jsonObject
-        assertEquals("not_found", error["code"]!!.jsonPrimitive.content)
+        assertKeepsTheContract(response)
+        assertEquals("not_found", errorCode(response))
     }
 
     @Test
@@ -58,8 +66,31 @@ class CoreTest {
         application { core() }
         val response = client.post("$BASE_PATH/health")
         assertEquals(HttpStatusCode.MethodNotAllowed, response.status)
-        val error = Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"]!!.jsonObject
-        assertEquals("invalid_request", error["code"]!!.jsonPrimitive.content)
+        assertKeepsTheContract(response)
+        assertEquals("invalid_request", errorCode(response))
+    }
+
+    @Test
+    fun `a caller that accepts only HTML gets the envelope in JSON`() = testApplication {
+        application { core() }
+        val html: HttpRequestBuilder.() -> Unit = { header(HttpHeaders.Accept, "text/html") }
+        val missing = client.get("$BASE_PATH/nothing-here", html)
+        assertEquals(HttpStatusCode.NotFound, missing.status)
+        assertKeepsTheContract(missing)
+        val health = client.get("$BASE_PATH/health", html)
+        assertEquals(HttpStatusCode.NotAcceptable, health.status)
+        assertKeepsTheContract(health)
+        assertEquals("invalid_request", errorCode(health))
+    }
+
+    @Test
+    fun `the error codes are the contract's`() {
+        val envelope = OpenAPIV3Parser().read(contractFile).components.schemas.getValue("ErrorBody")
+        val contractCodes = envelope.properties.getValue("error").properties.getValue("code").enum
+        val serverCodes = ErrorCode.serializer().descriptor.let { codes ->
+            (0 until codes.elementsCount).map(codes::getElementName)
+        }
+        assertEquals(contractCodes.map(Any::toString), serverCodes)
     }
 
     @Test

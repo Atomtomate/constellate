@@ -1,13 +1,16 @@
 package constellate.core
 
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.application.log
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /**
  * The closed set of error codes, an enum in the contract so a generated client can switch on it.
@@ -29,23 +32,39 @@ data class ErrorDetail(val code: ErrorCode, val message: String)
 data class ErrorBody(val error: ErrorDetail)
 
 /**
- * Turns every failure into the envelope. A status the code set does not name, such as a wrong
- * method, travels as `invalid_request` with that status; an unexpected exception is a 500 with a
- * fixed message, so no stack detail reaches a client.
+ * Turns every failure into the envelope. A status the code set does not name, a wrong method or
+ * a caller that accepts no JSON, travels as `invalid_request` with that status; an unexpected
+ * exception is a 500 with a fixed message, so no stack detail reaches a client.
  */
 fun Application.installErrorEnvelope() {
     install(StatusPages) {
         status(HttpStatusCode.NotFound) { call, status ->
-            call.respond(status, ErrorBody(ErrorDetail(ErrorCode.NOT_FOUND, "Nothing is at this path.")))
+            call.respondError(status, ErrorCode.NOT_FOUND, "Nothing is at this path.")
         }
         status(HttpStatusCode.MethodNotAllowed) { call, status ->
-            val detail = ErrorDetail(ErrorCode.INVALID_REQUEST, "This path does not take that method.")
-            call.respond(status, ErrorBody(detail))
+            val message = "This path does not take that method."
+            call.respondError(status, ErrorCode.INVALID_REQUEST, message)
+        }
+        status(HttpStatusCode.NotAcceptable) { call, status ->
+            call.respondError(status, ErrorCode.INVALID_REQUEST, "This path answers only in JSON.")
         }
         exception<Throwable> { call, cause ->
             call.application.log.error("Unhandled error", cause)
-            val detail = ErrorDetail(ErrorCode.INTERNAL_ERROR, "Something went wrong on the server.")
-            call.respond(HttpStatusCode.InternalServerError, ErrorBody(detail))
+            val message = "Something went wrong on the server."
+            call.respondError(HttpStatusCode.InternalServerError, ErrorCode.INTERNAL_ERROR, message)
         }
     }
+}
+
+/**
+ * Sends the envelope as JSON whatever the request's `Accept` names: an error has no other form,
+ * and content negotiation would answer a browser's request with an empty 406 instead.
+ */
+private suspend fun ApplicationCall.respondError(
+    status: HttpStatusCode,
+    code: ErrorCode,
+    message: String,
+) {
+    val body = Json.encodeToString(ErrorBody.serializer(), ErrorBody(ErrorDetail(code, message)))
+    respondText(body, ContentType.Application.Json, status)
 }

@@ -5,7 +5,7 @@ info:
   description: >-
     The core program's contract (ADR-0006). Written first and checked against the server in CI
     (core/server/src/test); every client is generated from this file. Paths are relative to the
-    core's base, /core, which the front door passes through unstripped.
+    core's base, /core.
 servers:
   - url: /core
 paths:
@@ -24,7 +24,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  responses:
+    Error:
+      description: Any failure, in the one envelope.
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
   headers:
     X-Request-ID:
       description: An opaque id minted for each request and written on every log line it causes.
