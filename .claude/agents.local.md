@@ -10,8 +10,8 @@ goes where its subject is.
 
 Where a fact already has a home in this repo, this file **points at it** rather than
 copying it; a rule stated twice is a rule that will eventually contradict itself. What is
-stated here in full is what has no other home — the file-ownership map and the board
-numbers.
+stated here in full is what has no other home — the file-ownership map, the sessions and the
+board numbers.
 
 Where the project stands is [`docs/07-roadmap.md`](../docs/07-roadmap.md)'s and
 [`docs/08-open-questions.md`](../docs/08-open-questions.md)'s to say (the owner, 2026-11-03). A
@@ -30,7 +30,8 @@ waits for the owner is the root `CLAUDE.md`'s working agreement.
 | large | everything else | `impl-director`'s, then each specialist's, with both budgets; `pr-review` reads the settled plan before code | the specialists, in the director's order |
 
 A briefed lane answers to the coordinator, so it sends an owner-only question to the desk (below,
-"Project docs and record"). One session carries one PR from its brief to ready, and ends.
+"Project docs and record"). One session carries one PR from its brief to ready, and ends;
+its size limit is `autoCompactWindow` in `.claude/settings.json`.
 
 ## File ownership (the implementation specialists)
 
@@ -105,7 +106,7 @@ and `pr-review`:
 - Vision and scope, with the out-of-scope table:
   [`docs/00-vision-and-scope.md`](../docs/00-vision-and-scope.md).
 - Roadmap and milestones — what each contains and what is deferred:
-  [`docs/07-roadmap.md`](../docs/07-roadmap.md).
+  [`docs/07-roadmap.md`](../docs/07-roadmap.md), which the desk's plan shows.
 - Open questions not yet decided: [`docs/08-open-questions.md`](../docs/08-open-questions.md).
 - Decisions: [`docs/adr/`](../docs/adr/), each with a Status (Accepted / Proposed /
   Superseded / Parked).
@@ -115,20 +116,20 @@ and `pr-review`:
 - What is in flight: the open PRs, whose texts say it, and
   [`docs/where-things-stand.md`](../docs/where-things-stand.md), which every session sees at start.
 
-**The desk** is the session "Julians Desk" in the owner's account; its page is private, so no link
-stands here (the owner, 2026-12-23). A question for the owner goes to it with `send_message`: what
+**The desk** is the session named under "Sessions" below; its page is private, so no link stands
+here (the owner, 2026-12-23). A question for the owner goes to it with `send_message`: what
 it is about, what waits for the answer, what each choice brings and costs, and a recommendation. A
 session that cannot send one files the question as an issue with a leaning, without anything
 private, and the coordinator takes it there. Only an approval a session has to be given in its own
 chat is asked in that chat.
 
-**Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its
-direction in ADR-0001 and on the agents board below, as `pr-review` reads it. What the agents
-themselves need changed, a definition or the desk's template, may be handed to the fleet's
-coordinator (the owner, 2026-12-24), the session "Coordinator Agents" in the owner's account: with
-`send_message`, or as an issue here labelled `agents` where a session cannot send one, which the
-coordinator takes there. That is edited in the fleet's repository. What is edited here, this overlay
-and `scripts/review_briefs.py` among it, stays a PR here, which that session may be asked to draft.
+**Work on the agent setup itself** — this overlay, a `CLAUDE.md`, `scripts/` — has its direction in
+ADR-0001 and on the agents board below, as `pr-review` reads it. What the agents themselves need
+changed, a definition or the desk's template, is asked of the agents' coordinator ("Sessions" below;
+the owner, 2026-12-24 and 2026-12-25), never made here: with `send_message`, or as an issue here
+labelled `agents` where a session cannot send one, which the coordinator takes there. That is edited
+in the fleet's repository. What is edited here, this overlay and `scripts/review_briefs.py` among
+it, stays a PR here, which that session may be asked to draft.
 
 **One text per change** (ADR-0001, revised 2026-12-23). A friction note stays what the definitions
 say, a file in `docs/friction/`, whose README says what one holds. Where a definition of the fleet
@@ -136,21 +137,34 @@ names another file or script, it means here:
 
 | A definition says | Here |
 |---|---|
-| a handoff, its "What remains open", "Traps", "What carried it" | sections of the PR's text; what outlives the PR goes on `docs/where-things-stand.md` or becomes an issue |
+| a handoff, its "What remains open" | sections of the PR's text; what outlives the PR goes on `docs/where-things-stand.md` or becomes an issue |
 | a review report in `docs/reviews/` | `.work/review.md`, which git ignores; what it found goes into the PR's text |
 | a plan in `docs/reviews/` | that place and name, committed, when more than one session builds from it; else a file in `.work/` |
-| the retro's handoff, with its "Predictions" | the text of the retro's own PR, under the same headings; the next retro finds it with `git log --grep='^#* *Predictions' origin/main`. The retro of 2026-11-04 has its own in `docs/handoffs/2026-11-04-retro.md` |
-| `failure_ledger.py`, `open_work.py`, `record_index.py`, `check_prs.py` | `git log origin/main`, whose messages are the PRs' texts from 2026-12-24 on, and `gh api` for the open ones |
-| `worktree_status.py`, `close_report.py`, `check_board.py`, `check_memory.py` | nothing; `git status` before the turn ends, and `scripts/remove_worktree.py` for a finished worktree |
+| `open_work.py` | `git log origin/main`, whose messages are the PRs' texts from 2026-12-24 on, and `gh api` for the open ones |
+| `worktree_status.py`, `close_report.py`, `check_board.py` | nothing; `git status` before the turn ends, and `scripts/remove_worktree.py` for a finished worktree |
 | "nothing the PR, the handoff or a report already says", of a PR's text | that holds for what the owner is told; the PR's text is the record, and says it once |
+
+## Sessions
+
+Names only: ids, links and anything private stay out of this public repository.
+
+- Coordinator: "Constellate coordinator", a cloud session. The agents' coordinator, for changes to
+  the agents: "Coordinator Agents" (2026-12-25)
+- Desk: "Julians Desk"; its page: "Julian's Desk" (2026-12-25)
+- Standing reviewer: none (2026-12-25)
+- Boards: "Constellate" and "Constellate agents", as "The boards" below says (2026-12-25)
+- Scheduled tasks: none (2026-12-25)
+- Pre-approved kinds of change: none (2026-12-25)
+- Busy mode: off (2026-12-25)
+- Facts and permissions the owner gave: the dated decisions in the root `CLAUDE.md` (2026-12-25)
 
 ## Review reports
 
 `pr-review` is briefed by `python scripts/review_briefs.py`'s output, never freehand; the caller
 puts the plan's size estimate and test-time budget in `--known`. It writes to `.work/review.md`. The
-caller puts the commit, the verdict, each finding in a line and what was done about it under
-**Review** in the PR's text (root `CLAUDE.md`, "Working agreement"). The script briefs a diff only:
-for a plan, the prompt names the plan's file.
+caller puts the commit, the `Reviewer:` line, the verdict, each finding in a line and what was done
+about it under **Review** in the PR's text (root `CLAUDE.md`, "Working agreement"). The script
+briefs a diff only: for a plan, the prompt names the plan's file.
 
 ## Domain invariants the reviewer enforces
 
@@ -185,7 +199,11 @@ here in the same PR.
 
 ## Anti-patterns of this project
 
-None yet; `pr-review` proposes and the `retro` folds, in the fleet ledger's shape.
+Kept by this project's own sessions from their reviews' **Ledger** lines, in the shape of
+`.claude/agents/review/anti-patterns.md`.
+
+None yet: an entry comes in once it is seen in more than one pull request. Two wait on a second
+sighting, both named in #90's text: "Open question cited as settled" and "Changed after the yes".
 
 ## The boards
 
