@@ -1,11 +1,12 @@
 # ADR-0002 — The stack: the sibling project's, with the poller as a scheduled command
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0006](0006-a-core-with-topic-services.md), 2026-12-25
 - **Date:** 2026-09-23
 - **Accepted:** 2026-09-23, by the owner, over B, C and A-with-SQLite
 - **Revised:** 2026-11-04, on a catalogue-only source, from the M1 plan round, and on sign-in,
   decided since by ADR-0004 (Consequences)
 - **Revised:** 2026-12-23, no poller and no extension, from the owner's answer (Consequences)
+- **Superseded:** 2026-12-25, by ADR-0006, accepted by the owner (Consequences)
 
 ## Context
 
@@ -214,6 +215,13 @@ The reasons, strongest first:
 
 ## Consequences
 
+- **Superseded by ADR-0006.** *Revised 2026-12-25.* Constellate is a core with topic services and
+  a language per part. What this ADR built stays, as one service: the Python package in `api/`,
+  its importers, its contract and its layering, which ADR-0006 keeps as the pattern inside each
+  service. Its website is no longer the main client (ADR-0006, point 13), and its file-ownership
+  map covers that service only. It was safe to supersede because nothing of the
+  core is built yet: no code moves, and every rule of this ADR that the history files rely on is
+  kept by ADR-0006.
 - **No poller and no extension.** *Revised 2026-12-23: the owner wants nothing recorded
   (`docs/08-open-questions.md`, Q-D).* Of the decision, the poller, its scheduled task and the
   extension are set aside, and with them the Consequences below that speak of polling. The rest

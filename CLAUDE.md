@@ -120,8 +120,8 @@ that manual names handoffs, the overlay says what takes their place.
 | `docs/reviews/` | The plans that more than one session builds from. The review reports in it are old. |
 | `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the `retro`. |
 | `docs/handoffs/` | Closed on 2026-12-23. Kept to be read, never added to. |
-| `api/` | The API package, `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002) — the layers, the migrations, the tests, and `api/openapi.json`, the contract every client generates from. See `api/CLAUDE.md`. |
-| `web/` | The web client: React + Vite, TypeScript, a consumer of the client generated from the contract. See `web/README.md` and `web/CLAUDE.md`. |
+| `api/` | The history-files service, package `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002, kept as one service by ADR-0006) — the layers, the migrations, the tests, and `api/openapi.json`, its contract. See `api/CLAUDE.md`. |
+| `web/` | Today's web client: React + Vite, TypeScript, a consumer of the client generated from the contract. It grows no further (ADR-0006, point 13). See `web/README.md` and `web/CLAUDE.md`. |
 | `compose.yaml` | The development Postgres: one server on `127.0.0.1:5432` shared with the sibling project, this project's database and role on it. The API runs on the host. |
 | `infra/` | What runs the stack, and what makes a machine ready to build on: `python infra/ready.py` for a new worktree or clone, which a cloud session runs by itself. The rig — the stack script, the Caddyfile, the scheduled task — is Q-E's and arrives with its answer. Edited from the session; no specialist owns it. See `infra/README.md`. |
 | `scripts/` | Small checks, for the hooks and the build. See `scripts/README.md`. |
@@ -141,15 +141,20 @@ These are decided. Changing one needs an ADR, not a commit.
   fleet anything (ADR-0001).
 - **A decision is written down before it is built on.** A stack, a schema, an import seam:
   an ADR or an answered question in `docs/08` first, code second.
-- **The API is the only path to data.** Every client — the website, any app — consumes the
-  contract on equal terms, and none gets privileged access; the importers reach the data through
-  `services/` inside the API's own package (ADR-0002).
-- **`api/openapi.json` is committed and CI-checked**, and every client generates from it.
-  Regenerate it after any change to the API surface (ADR-0002).
+- **A service's contract is the only path to its data.** Every part answers HTTP with JSON
+  against its contract; every client — the client program, any app, another service — consumes
+  it on equal terms, and no part reads another's database. A broadcast, once a part has one to
+  make, goes through one broker; none is built until a topic needs it. Inside the history-files
+  service in `api/`, the importers reach the data through `services/` (ADR-0006).
+- **Every service's OpenAPI file is committed and CI-checked**, and every client generates from
+  it; `api/openapi.json` is the history-files service's. Regenerate it after any change to a
+  service's surface (ADR-0006).
 - **One ingestion path.** Every source of the log produces the same draft event and exactly one
-  service persists it; a new source is an adapter, never a second write path (ADR-0002).
-- **One language per deployable.** Python for the API package; TypeScript for the website; nothing
-  crosses a language boundary but the contract (ADR-0002).
+  service persists it; a new source is an adapter, never a second write path (ADR-0003, kept by
+  ADR-0006).
+- **One language per deployable.** Kotlin for the core and the topics written in Kotlin; every
+  other part takes its language when it is built; nothing crosses a language boundary but a
+  contract (ADR-0006).
 - **The log holds no catalogue data.** Whatever a catalogue says about an item — its length,
   category, ISRC, per-track artists — is a cache row with a fetch date, refreshable and
   purgeable, never a column of the log (ADR-0003; `docs/02-domain-model.md` §4).

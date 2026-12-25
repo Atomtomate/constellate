@@ -1,8 +1,9 @@
 # Constellate
 
 > On `main` today: importers for Spotify's extended history and YouTube's Takeout, and behind
-> sign-in a timeline, totals and the sources' status; everything exports to one file. The
-> collection itself is next and not built. The [roadmap](docs/07-roadmap.md) says what is done and
+> sign-in a timeline, totals and the sources' status; everything exports to one file. Since
+> 2026-12-25 the system is a core with a service per topic (ADR-0006); its skeleton comes first,
+> then the collection, which is not built. The [roadmap](docs/07-roadmap.md) says what is done and
 > what is not.
 
 A collection of the videos, music, creators and websites its owner chose, with their own reviews

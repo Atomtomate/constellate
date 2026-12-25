@@ -34,7 +34,9 @@ A briefed lane answers to the coordinator, so it sends an owner-only question to
 
 ## File ownership (the implementation specialists)
 
-The map was decided by ADR-0002, and this is its only living copy. The line between database and
+The map was decided by ADR-0002, and this is its only living copy. Since ADR-0006 (2026-12-25) it
+covers the history-files service in `api/` and today's web client; the skeleton adds the rows of
+the core. The line between database and
 backend is SQL: `repos/` is the only module that knows it. `<pkg>` is `api/src/constellate/`.
 
 | Agent | Owns | Never touches |
