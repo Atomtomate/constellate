@@ -26,3 +26,8 @@ Takeout/
 !api/tests/fixtures/**
 # Working files of a session: a review report, a plan. What matters goes into the pull request.
 .work/
+
+# The Kotlin core's build output and Gradle's caches.
+core/.gradle/
+core/.kotlin/
+core/**/build/

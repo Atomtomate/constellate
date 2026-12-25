@@ -1,0 +1,21 @@
+# The front door (ADR-0006): one address, and each request routed to the part that answers it.
+# Prefixes pass through as docs/03-architecture.md says (`handle`, never `handle_path`).
+#
+# Until sign-in exists it passes only the core's health and refuses every other route (ADR-0006,
+# point 8); `check.sh` asks that from outside. It listens on plain HTTP inside the stack; the public
+# name, and with it TLS, arrives with Q-E's answer (docs/08-open-questions.md).
+
+:80 {
+	@health {
+		method GET
+		path /core/health
+	}
+	handle @health {
+		reverse_proxy core:8080
+	}
+
+	handle {
+		header Content-Type application/json
+		respond `{"error":{"code":"not_found","message":"Nothing is at this path."}}` 404
+	}
+}
