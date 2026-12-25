@@ -440,3 +440,7 @@ now trying a real 3D renderer on one corner of the desk, before anything larger 
 
 The design files, scripts and briefs are kept in a private repository of the owner's; this folder
 holds the record alone.
+
+The owner's verdict on the corner: no noticeable difference, and hours without progress. They then
+decided to go on with the desk as a first draft on which the logic can be built, and to come back
+to the look later.

@@ -43,7 +43,11 @@ What the owner said, paraphrased.
 
 ## Holding a place
 
-- The front page is not settled. After going through sixteen front pages one by one (`rounds.md`,
+- **The steampunk desk is the first draft of the front page** (2026-12-25): good enough to build
+  logic on, not a settled look. Its materials and borders need improving later, so the logic is
+  best kept apart from the drawing. One ordered list decides which topics get an instrument; the
+  rest are drawers.
+- The front page is not settled. Before the desk: after going through sixteen front pages one by one (`rounds.md`,
   round 9), the owner is drawn to three things: the folded night map, above all for its dates and
   people; the arcade and the doors; and a mix of the last bench designs. The wall of covers, named
   first earlier, is a weak approach for now, and the star atlas goes on being developed, but not as
