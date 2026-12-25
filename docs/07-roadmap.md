@@ -87,10 +87,12 @@ one pull request per piece, on the development machine until Q-E is answered:
 
 - The skeleton: the Kotlin core, the front door, a container per service, health.
 - Addresses and links in the core.
+- One worker in another language, talking to the core by a direct request.
 
-Whether the broker and the calendar feed leave the slice until a topic needs them is on the owner's
-desk. The first sequencing rule below stands: the collection, M2, comes before anything that reads
-it, and stays next after the slice.
+The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25): the broker
+with the first topic that announces something, the feed with Events. The first sequencing rule
+below stands: the collection, M2, comes before anything that reads it, and stays next after the
+slice.
 
 **Done when:** a link between two addresses is stored and read through the core's contract, behind
 a front door that refuses everything but health from outside.

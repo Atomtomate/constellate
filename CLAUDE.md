@@ -143,8 +143,9 @@ These are decided. Changing one needs an ADR, not a commit.
   an ADR or an answered question in `docs/08` first, code second.
 - **A service's contract is the only path to its data.** Every part answers HTTP with JSON
   against its contract; every client — the client program, any app, another service — consumes
-  it on equal terms, and no part reads another's database. Inside the history-files service in
-  `api/`, the importers reach the data through `services/` (ADR-0006).
+  it on equal terms, and no part reads another's database. A broadcast, once a part has one to
+  make, goes through one broker; none is built until a topic needs it. Inside the history-files
+  service in `api/`, the importers reach the data through `services/` (ADR-0006).
 - **Every service's OpenAPI file is committed and CI-checked**, and every client generates from
   it; `api/openapi.json` is the history-files service's. Regenerate it after any change to a
   service's surface (ADR-0006).

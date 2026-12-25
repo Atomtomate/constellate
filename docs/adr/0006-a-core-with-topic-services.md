@@ -91,8 +91,10 @@ accepted by the owner with the text of #90.
    together on one machine** (proposed). Which machine is Q-E's; until it is answered, the
    development machine.
 8. **Until sign-in exists, the front door refuses every route but health and the public ones**
-   (proposed). How the owner's own devices reach the private parts meanwhile is the owner's to
-   decide, and is on their desk. ADR-0004 stays for the history-files service.
+   (proposed). For how their own devices reach the private parts meanwhile, the owner leans to a
+   private network between those devices and the server (the owner, 2026-12-25), to be settled
+   together with Q-E. ADR-0004 stays for the history-files service; the owner doubts it will hold,
+   and fears it would slow the whole development down (2026-12-25).
 9. **The public parts are what is handed over, the calendar feed and the personal web page** (the
    owner: hand-over 2026-12-23, the feed 2026-10-06, the web page 2026-12-25). The hand-over page
    and the feed are served only under an unguessable token that can be replaced, the mechanism the
@@ -111,10 +113,10 @@ accepted by the owner with the text of #90.
     Compose Multiplatform the leaning (proposed; see Context). `web/` stays as it is, today's
     client of the history-files service, and grows no further until the client program covers its
     screens (proposed).
-14. **No broadcasts yet.** When a part first has to announce something to listeners it does not
-    know, a broker is chosen with that listener, weighed against events kept in Postgres, and a
-    broadcast must not be lost while a listener is down; the CloudEvents envelope is the leaning
-    (proposed).
+14. **Broadcasts go through one broker**, the CloudEvents envelope the leaning (proposed, accepted
+    with #90). The broker, and the choice of its product, come with the first topic that announces
+    something to listeners it does not know (the owner, 2026-12-25: when a topic needs it). A
+    broadcast must not be lost while a listener is down (proposed).
 
 The languages, part by part:
 
@@ -142,9 +144,10 @@ The languages, part by part:
   point 13. `docs/00` and `docs/03` follow; `docs/03` opens with the system once the skeleton
   stands.
 - **The roadmap.** Its first rule stands: the collection comes before anything that reads it. The
-  first slice is the skeleton, then addresses and links (`docs/reviews/system-shape/shape.md`).
-  Whether the broker and the calendar feed leave the slice until a topic needs them is on the
-  owner's desk; the calendar also waits on Q-G. M2, the collection, stays next after the slice: its
+  first slice is the skeleton, then addresses and links, then one worker in another language that
+  talks to the core by a direct request (`docs/reviews/system-shape/shape.md`). The broker and the
+  calendar feed come when a topic needs them (the owner, 2026-12-25); the feed with Events, which
+  also waits on Q-G. M2, the collection, stays next after the slice: its
   first topic is Music, whose tables #74 proposes, to be rewritten as data of Music's own; Q-H and
   Q-I are answered within it (proposed).
 - **What becomes easy.** A topic in any language, an existing project joining, a failing scraper
@@ -175,8 +178,8 @@ The languages, part by part:
   and search across topics hard. Point 12 keeps it reachable.
 - **A website as the main client.** What the record said until today (Context). It stays for what
   others see, as the hand-over page, and `web/` stays for today's screens.
-- **A broker now**, ahead of any listener. Set aside by point 14: a request already proves two
-  languages working together, and a broker chosen without a listener is chosen blind.
+- **A broker now**, ahead of any listener. Set aside by the owner, 2026-12-25: it comes when a
+  topic needs it. A direct request already proves two languages working together.
 - **Java instead of Kotlin.** As sound on the server, with missing values left to an added checker;
   weak for the client, since Android's current toolkit is Kotlin only.
 - **Spring Boot instead of Ktor.** The most established framework, with the strongest tooling;

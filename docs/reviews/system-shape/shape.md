@@ -94,24 +94,23 @@ From the owner's answers of 2026-12-25; "—" where they named nothing yet.
 
 Each piece is one pull request with a plan before its code; each reports its measured lines and
 test time against the figures here. All of it runs on the development machine until Q-E is
-answered.
+answered. The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25).
 
 | Piece | Kind | Lines, code + tests | Test time | Done when |
 |---|---|---|---|---|
 | Skeleton: core, front door, containers, health | program, first step | about 150 + 100 | under 10 s, build included | The front door answers the core's health, and a test from outside finds every other route refused |
 | Addresses and links | program step | about 300 + 250, estimated | under 15 s | A link between two ids is stored and read through the contract; a moved thing keeps its address; a gone target shows as gone |
-| Broker, with one worker in another language | — | — | — | On the owner's desk: leaves the slice until a topic needs it |
-| Calendar feed | — | — | — | On the owner's desk: leaves the slice until a topic needs it; waits on Q-G and the roadmap's first rule |
+| One worker in another language | script | about 60 + 40, estimated | under 5 s | A worker in Python stores a link through the core's contract by a direct request and reads it back |
 
 ## Open questions, the one list
 
 | Question | About | When |
 |---|---|---|
 | The server (Q-E) | Which machine, and whether the stack fits: measured so far, 90 MiB for the core and 13 MiB for the front door | Before anything moves off the development machine |
-| The way in | How the owner's devices reach the private parts until sign-in exists; on the owner's desk | Before the core holds anything private |
-| Pieces three and four | Whether the broker and the calendar feed leave the first slice; on the owner's desk | Now |
+| The way in | How the owner's devices reach the private parts until sign-in exists; the owner leans to a private network (2026-12-25) | With Q-E |
 | First topic | Which topic carries the template end to end; the roadmap points to Music | After the slice |
-| The broker | Which product, against events kept in Postgres | With the first listener |
+| The broker | Which product | With the first topic that announces something |
+| The calendar feed | Its first dates | With Events |
 | A dated entry (Q-G) | What an occasion is | Before any calendar piece |
 | Playing now, Spotify | Against "nothing recorded" and "no Spotify app" | With Music |
 | Offline copies of videos | Against "not a download tool" | With YouTube |
