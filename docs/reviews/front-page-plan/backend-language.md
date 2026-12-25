@@ -2,148 +2,149 @@
 
 *2026-12-25. A comparison for the owner. Nothing in it is decided.*
 
-On 2026-12-25 the owner reopened ADR-0002's choice of Python for the backend. They asked for the
-alternatives to be compared, and said the project may use more than one language: Python for some
-tasks, and other languages where they fit better. So each task is judged on its own. The order of
-judgement is the owner's: concise code that is easy to extend, with established patterns; backend
-and presentation kept apart by the contract, so other programs can use the backend;
-responsiveness; and what it costs to get there and to keep.
+On 2026-12-25 the owner reopened ADR-0002's choice of Python for the backend. The project may use
+more than one language, Python for some tasks and others where they fit better, so each task is
+judged on its own. Asked again the same day, the owner added that the question is not speed: in
+their view Python is a poor language for a project of some size. So for the serving API, where
+the code will grow, the first criterion is how a language holds up as the code grows. Then: the
+backend kept apart from the presentation by the contract; responsiveness; cost to reach and keep.
 
-## What exists
+## What exists, and what is frozen
 
-`api/src` holds 5,622 lines of Python and `api/tests` 5,678; the migrations add 441. By purpose:
+`api/src` holds 5,622 lines of Python, `api/tests` 5,678, the migrations 441.
 
-| Purpose | Code | Tests | Carries over to the collection? |
-|---------|-----:|------:|---------------------------------|
-| Sign-in and plumbing (1) | 1,420 | 1,220 | All of it, in any Python API |
-| Reading history files (2) | 2,520 | 2,640 | Yes: the collection picks from them |
+| Purpose | Code | Tests | Future |
+|---------|-----:|------:|--------|
+| Sign-in and plumbing (1) | 1,420 | 1,220 | Needed by whatever serves the collection |
+| Reading history files (2) | 2,520 | 2,640 | Stays: the collection picks from these files |
 | The record: timeline, totals | 1,120 | 740 | Stays, nothing added (`docs/00`) |
-| YouTube lengths, a cache | 350 | 320 | Only if lengths are shown again |
-| Export | 140 | 280 | No: it writes plays only |
+| YouTube lengths; export of plays | 490 | 600 | Stays as it is |
 
-(1) The error envelope, request id, logging, settings, cursor and body limit. (2) The two readers,
-the matching, and the one ingestion service.
+(1) Error envelope, request id, logging, settings, cursor, body limit. (2) Two readers, matching,
+the one ingestion service. Nothing of the collection is written. #74's proposal gives the
+collection tables of its own with no key into the record: neither side knows the other.
 
-Nothing of the collection is written. Around the code: `api/openapi.json` is exported from the
-code and checked in CI, and the web client generates from it; `scripts/check_layering.py` (590
-lines) reads Python imports to hold the layers; the suite runs on SQLite in the hooks and again on
-Postgres in CI, with an Alembic round trip and drift check; the overlay's ownership map names the
-Python package's directories for `impl-database` and `impl-backend`. The fleet's definitions could
-not be read in this session, so how far they assume Python is not checked here.
+## How large it becomes
 
-## The backend's share of a page, measured
+The design ledger names about fifteen topics, each with its own tables, glance, editing that keeps
+old values, and search; then jobs. As a yardstick, the record's two read surfaces over three tables
+took 1,120 lines, and #74's trial of a shallow collection 184 lines of endpoints. A topic as deep
+as the design asks is estimated at 1,500 to 2,500 lines of code, and as many of tests; the
+collection's common parts (topics, search, kept history, its export) at about 1,000.
 
-The existing API, served by uvicorn from this four-core container, on Postgres 17 seeded with 2,000
-artists, 20,000 tracks and 100,000 plays over three years (a decade of the owner's history is about
-half a million). Each request repeated 200 times over HTTP; the Postgres share is every database
-call timed inside the process, and Python's is the rest. Ranges are two runs. The scripts are in the
-pull request's text.
+- **Five topics**: the collection 8,500 to 13,500 lines; the backend with today's code 14,000 to
+  19,000, about twice that with tests.
+- **Fifteen topics, three jobs**: the collection 24,000 to 39,000; the backend 32,000 to 47,000,
+  about twice that with tests.
 
-| Request | Answer | Median | Of which Postgres | Of which Python |
-|---------|-------:|-------:|------------------:|----------------:|
-| `GET /health`, no database | 15 B | 1.0 ms | none | 1.0 ms |
-| `GET /events`, 50 plays, 5 queries | 21 KB | 11 ms | 4 ms | 7 ms |
-| `GET /totals/periods`, by week | 4 KB | 11–14 ms | not split | not split |
-| `GET /totals/creators`, a sum over every play | 8 KB | 69–120 ms | about 90% | 12 ms |
+Mid-sized: large for one owner whose code agents write in parallel lanes, small beside the systems
+languages are usually argued over. Nearly all the growth is in the collection, not yet written.
 
-Ten requests to `/events` at once, as a front page fetching its glances: the last one answered after
-108 ms with one worker process and 68 ms with four (median of 30; the client ran on the same
-machine). One worker used about 90 MB of memory.
+## How each language holds up as the code grows
 
-What this says. A glance-sized read spends about 7 ms in Python. A faster language could win at
-most those 7 ms per request, and on the burst of ten between about 20 and 70 ms, depending on how
-many workers share it; the slow endpoint is slow in Postgres, which no language changes, and an
-index or a kept sum would. In the front page's plan the glances do not hold up the first paint:
-they fill in their places after it. Seven milliseconds is less than one frame, and the network's
-round trip comes on top whatever the language. So responsiveness is not a reason to choose any
-language here; worker processes, queries and the size of the answers are the levers.
+**Python, as this repository uses it.** Type hints are required by convention and written
+everywhere, but **nothing checks them**: there is no type checker in `api/pyproject.toml`, the
+hooks or CI. Run once now, mypy 2.5 finds 57 errors in 68 files and pyright 1.1 finds 59. The
+few I read were not bugs: 22 are where SQLAlchemy's types and their use disagree, most others
+values the code knows are present and the checker cannot see. They show what tests and care hold,
+not a tool. What the repository adds: ruff (undefined names, some bug patterns, docstrings);
+`scripts/check_layering.py`, 590 lines reading the imports, since Python cannot make a module
+private to its package; tests as long as the code; a second test backend, which answers for the
+database, not the language. A strict checker in CI would catch most of what TypeScript's compiler
+catches. What stays: typing is opt-in and loosens quietly where a library is untyped, renames
+across many files are less sure than in compiled languages, and boundaries stay a script's.
+
+**TypeScript on Node.** Strict checking is the ecosystem's norm, and this repository already runs it
+for the web client. The checker is strong on data shapes (unions, null) and renames across files
+are reliable. Types vanish at run time, so input is checked at the edges (zod, which also writes
+the OpenAPI file). Boundaries are no better held than in Python: a lint rule or a test, as
+`web/src/layering.test.ts` does now. npm's dependency trees churn more than PyPI's.
+
+**Go.** The compiler cannot be switched off; `internal/` packages and the ban on import cycles hold
+part of the layering in the language; one binary; tooling settled for a decade. Against it: more
+lines per endpoint, nil instead of an optional type, no unions; SQL-first with generated typed
+queries (sqlc) rather than an ORM. A third language in the project.
+
+**C# on .NET.** The strongest of these on this criterion: nullable reference types, `internal` per
+assembly, refactoring tools that carry a change across a solution, EF Core migrations with a check
+for model changes like Alembic's, OpenAPI built in. A heavier runtime, and a third language.
+
+Not considered seriously: Kotlin and Java (as C#, plus the JVM's memory and Gradle); Rust (the
+strongest guarantees, the slowest to change for one user's forms and lists).
+
+**What this says.** The owner's view holds for Python *as this repository uses it*: unchecked hints
+and a boundary script are not what a 30,000-line backend should rest on. It holds less against
+Python with a strict checker, which closes most of the gap; what is left is real but moderate.
+
+## Responsiveness, measured
+
+The existing API on Postgres 17 with 100,000 plays, over HTTP, 200 times each: `/health` 1.0 ms;
+`/events`, 50 plays, 11 ms, 4 of them in Postgres; `/totals/creators` 69 to 120 ms, about 90% in
+Postgres; ten requests at once 68 ms on four workers. A faster language could win at most about
+7 ms per read, which decides nothing. The scripts are in the pull request's text.
 
 ## Task by task
 
 **(a) The serving API for the collection**: topics, glances, search, entries and their editing,
-sign-in. The Share button does not add a task of its own: the phone's share lands on a page of the
-website, which calls the API to make an entry.
+sign-in. (The Share button lands on a page of the website, which calls this API.)
 
-- *Python, FastAPI, as it stands.* One Pydantic model is the validation, the schema and the
-  contract at once; SQLAlchemy and Alembic are the established pair. The 1,420 lines of plumbing and
-  their tests carry over, and so does every check. Sync endpoints in a thread pool, several worker
-  processes for parallel glances.
-- *TypeScript on the server* (Node with Hono or Fastify, zod schemas that also write the OpenAPI
-  file, Drizzle or Kysely). About as concise, and the owner reads one language on both sides. But
-  the plumbing, its 1,220 lines of tests, the layering check and the migration checks are written
-  again, and one language on both sides invites the web client to import the server's types
-  instead of generating from the contract, which a check would then have to forbid. If the history
-  readers stay Python, they can no longer call the API's services; they become clients that post
-  to an ingestion endpoint, with a credential carried in a header, which Q-F leaves undecided.
-- *Go* (chi, sqlc, a contract-first generator). The fastest of the three and one binary to host,
-  but more code per endpoint and nothing of today's carries over; its strength is the one the
-  measurement says is not needed.
-- Not worth a line: Rust and the JVM languages (more code and build machinery for one user); C#
-  and Elixir (good tools, but new to the project with no gain over the three above).
+- *Python with a strict checker added.* Nothing redone: 60 to 90 places fixed (mypy's strict mode
+  finds 84), one CI step. Weaker than the rest on the first criterion, as above.
+- *TypeScript, as a service of its own beside the record's Python service.* Under #74's proposal
+  the collection shares no tables with the record, so nothing is rewritten: the record keeps its
+  history lists, the collection starts in the new language. Costs: the plumbing again (about 1,400
+  lines and tests), sign-in shared by the two (Caddy can ask one before passing to the other), two
+  contracts and clients, a CI workflow, a row in the ownership map. No third language. A check
+  keeps the web from importing the server's types. ADR-0002 turned TypeScript down end to end for
+  reasons this split avoids: server code beside components, history parsing out of Python.
+- *Go or C#, as a service of its own.* The same split and costs, stronger on the first criterion,
+  plus a third language and toolchain for the owner and the fleet.
 
-**Leaning: Python.** It is the only option that is not a rewrite, and the measurement removes the
-one reason to pay for one. Honestly, TypeScript would work too: the cost is the rewrite and a second
-way into the data for the readers, not a weakness of the language.
+**Leaning: TypeScript, as its own service.** It buys most of what Go and C# buy, at the cost of a
+rewrite of nothing and no third language. If the owner prefers the cheapest path, Python with a
+strict checker is sound at this size; the evidence does not make it a mistake.
 
-**(b) Storage and migrations.** Postgres stays, by the owner's earlier word. The migrations follow
-the API's language, because they are checked against its table models: Alembic with Python, the
-ORM's own tool with TypeScript. Plain SQL migrations under a neutral tool (dbmate, for one) would
-belong to no language, but lose the check that the models and the database agree. **Leaning:
-whatever (a) is; Alembic if Python.**
+**(b) Storage and migrations.** Postgres stays. Each service owns its tables and migrates them in
+its own language: Alembic for the record, unchanged; the TypeScript ORM's tool for the collection,
+which must show a drift check like Alembic's before it is picked. **Leaning: with (a).**
 
-**(c) Reading history files, and later the patterns in them.** Now and then, a zip of JSON or HTML,
-read, matched and stored. Python as it stands: 2,520 lines and 2,640 lines of tests that work, in
-the language with the established tools for files and for analysis (the standard library's zip
-and JSON, later SQL or a dataframe library for patterns). Rewriting them in another language gains
-nothing a user would see. **Leaning: Python, unchanged.**
+**(c) Reading history files, later their patterns.** 2,520 lines and 2,640 of tests that work, in
+the language with the tools for files and analysis; frozen in scope. **Leaning: Python, as is.**
 
-**(d) Jobs that run by themselves**: studies for Health kept up to date, Software fed from git.
-Each fetches from outside, turns it into entries, and stores them. Python: the literature services
-have established Python clients, and git is a command or an API either way. Any other language
-fits only as a client of the API, which needs the header credential above. A job that is a few
-lines of shell around `git log` would be fine too. **Leaning: Python, as commands inside the
-package like today's importers; another language only where a job needs one, and then as a
-client of the contract.** That is where "more than one language" pays without a rewrite.
+**(d) Jobs that run by themselves**: Health's studies, Software fed from git. They feed the
+collection, so they live with it, as commands of its service in its language, reaching its
+services directly. A job that needs Python's libraries is a client of the collection's API,
+which first needs a credential carried in a header (Q-F leaves it open). **Leaning: with (a); Python
+only where a job needs it.**
 
 **(e) The project's own checks and setup**: Python scripts, staying as they are.
-
-## Hosting on one rented Linux server
-
-Any of the options runs there behind Caddy, beside Postgres: Python as a virtual environment and
-uvicorn under systemd, about 90 MB per worker as measured; Node the same shape; Go one binary.
-None decides the choice. Which server it is remains Q-E's.
 
 ## Summary
 
 | Task | Leaning | Changes in ADR-0002 and the constraints | Redone, risk |
 |------|---------|-----------------------------------------|--------------|
-| (a) API | Python | None; a dated revision records this comparison | None |
-| (a), if TypeScript | TypeScript | Stack superseded (3) | ~3,000 code, ~2,000 test lines (4) |
-| (b) Migrations | with (a) | None, with Python | None |
+| (a) API | TypeScript, own service | Several (3) | ~1,400 lines, tests; the glue (4) |
+| (a), cheapest | Python, strict checker | A dated note; checker in CI | 60–90 fixes |
+| (b) Migrations | per service | Within (3) | None |
 | (c) History files | Python | None | None |
-| (d) Jobs | Python; others as clients | A dated note (5) | None now |
+| (d) Jobs | with (a) | None beyond (3) | None now |
 | (e) Checks | Python | None | None |
 
-(3) "Python for the API package" becomes TypeScript, and importers reach the data as clients of
-the API instead of through `services/`. (4) The plumbing, the record and the migrations, with the
-layering and migration checks and the overlay's map; the contract's conventions are implemented
-again, and lengths and export too if kept. The risk is in that re-implementation: the conventions'
-edge cases are what today's tests pin down. (5) A job in another language is its own deployable and
-a client of the contract, and the header credential is decided before the first one.
+(3) Two deployables: Python for the record's service, TypeScript for the collection's; each the
+only path to its own tables; two committed contracts; `docs/03`'s one `/api` base gains a prefix
+per service; #74's proposal names the new service as its tables' owner. (4) The risk is the glue:
+shared sign-in, two clients in the web, the contract's conventions implemented a second time.
 
 ## The question for the owner
 
-**Which language serves the collection's API, the part every other task depends on?**
+**In which language is the collection's API written, the part where nearly all the growth is?**
 
-1. **Python, as it stands; other languages per task where a task needs one, always through the
-   contract.** Keeps 1,420 lines of plumbing, every check and the ownership map; nothing is
-   rewritten. The measured cost of Python is about 7 ms per read, below a frame.
-2. **TypeScript on the server; Python stays for the history files and the jobs, as clients of the
-   API.** One language for the website and its backend. Costs the rewrite above, a new ingestion
-   endpoint and the header credential before the readers work again, and a check that keeps the
-   two sides apart.
-3. **Go for the API.** The fastest, for a speed the measurement says is not needed, and the most
-   code; the same rewrite and the same client path for the readers.
+1. **TypeScript, as a service of its own; Python keeps the record, history files and checks.**
+   Strict typing from the first line; nothing rewritten; two languages. Costs plumbing and glue.
+2. **Python, with a strict type checker made part of CI.** The cheapest; closes most of the gap
+   the owner sees. Typing stays opt-in and the boundaries a script's.
+3. **Go or C#, as a service of its own.** The most the compiler holds; the same costs as 1, and a
+   third language.
 
-**Leaning: 1.** Unsure only in one place: if the owner expects to write much of the backend
-themselves and would rather think in TypeScript, 2 is a sound choice whose cost is paid once.
+**Leaning: 1.** Where unsure: the size estimate is a range from two yardsticks, not a measurement;
+and between 1 and 2 the difference is real but moderate, so either is defensible.
