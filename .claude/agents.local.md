@@ -202,8 +202,8 @@ here in the same PR.
 Kept by this project's own sessions from their reviews' **Ledger** lines, in the shape of
 `.claude/agents/review/anti-patterns.md`.
 
-None yet: an entry comes in once it is seen in more than one pull request. Two wait on a second
-sighting, both named in #90's text: "Open question cited as settled" and "Changed after the yes".
+None yet. Two wait on a second sighting, both named in #90's text: "Open question cited as settled"
+and "Changed after the yes".
 
 ## The boards
 

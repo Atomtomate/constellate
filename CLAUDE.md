@@ -54,7 +54,8 @@ The owner wants control over what happens.
   owner, 2026-12-25, chose "Adopt all"; it replaces the merge rule they chose on 2026-10-19). The
   coordinator is the session planning for the owner, which briefs the lanes; a briefed lane merges
   nothing. Questions for the owner go to the desk, as the overlay says; a trivial one gets the
-  recommended option after the wait it states (the owner, 2026-10-19).
+  recommended option after the wait it states (the owner, 2026-10-19), never a row of the plan and
+  never a merge.
 - Keep commits logically ordered so `git log -p` reads in sequence.
 
 ### Who this session talks to
@@ -70,9 +71,8 @@ does not route work itself:
   the overlay's to say, and `ops` invoked before there is stops.
 
 Whether the agents work well is judged once a week by the fleet's
-[agent review](.claude/agents/review/agent-review.md), a session the agents' coordinator starts. A
-change to the agents is asked of that coordinator, never made here; the overlay's "Sessions" names
-it.
+[agent review](.claude/agents/review/agent-review.md), a session the agents' coordinator starts.
+How a change to the agents is asked for is the overlay's to say, under "Project docs and record".
 
 Invoke them by name, and write a prompt that stands alone — every agent starts cold. The
 rest are reachable but not a menu this session chooses from: the implementation

@@ -71,8 +71,10 @@ PR it is working on, and the note reaches `main` when that PR merges.
 
 The weekly agent review reads every new note and says what came of it, as
 [`agent-review.md`](../../.claude/agents/review/agent-review.md) sets out; it edits nothing here.
-The PR that next moves the fleet's pointer rewrites the `**Retro:**` line of each note it answered.
-A note it left alone as a single case stays `Unprocessed`. The file stays: marked rather than
+The PR that next moves the fleet's pointer rewrites the `**Retro:**` line of each note it answered:
+`Applied` where a definition, a `CLAUDE.md` or a script changed for it, `Filed` where an issue now
+holds it, `Declined` with the reason, `Resolved` where work since removed the cause. A note it left
+alone as a single case stays `Unprocessed`. The file stays: marked rather than
 deleted. The rest of the note is never edited: it is the agent's testimony, and the `**Retro:**`
 line is the verdict on it.
 
