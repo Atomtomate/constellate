@@ -36,9 +36,9 @@ its size limit is `autoCompactWindow` in `.claude/settings.json`.
 ## File ownership (the implementation specialists)
 
 The map was decided by ADR-0002, and this is its only living copy. Since ADR-0006 (2026-12-25) it
-covers the history-files service in `api/` and today's web client; the skeleton adds the rows of
-the core. The line between database and
-backend is SQL: `repos/` is the only module that knows it. `<pkg>` is `api/src/constellate/`.
+covers the history-files service in `api/` and today's web client; the core's line follows the
+table. The line between database and backend is SQL: `repos/` is the only module that knows it.
+`<pkg>` is `api/src/constellate/`.
 
 | Agent | Owns | Never touches |
 |-------|------|---------------|
@@ -61,8 +61,7 @@ body, in whichever file it lives, the other agent's included — and nothing els
 the assertions around it, and what the test is about, stay with the file's owner.
 
 **`core/` is `impl-backend`'s**, the Kotlin core of ADR-0006, its contract `core/openapi.yaml`
-included, until the core has a database: its migrations are then `impl-database`'s, and this map
-gains a row per service.
+included.
 
 No specialist owns `infra/` — the stack in `infra/stack/`, its front door's Caddyfile, the
 scheduled task's definition and its installer — which is edited from the session, nor the record:
@@ -70,8 +69,11 @@ scheduled task's definition and its installer — which is edited from the sessi
 
 ## The contract, and the order
 
-- The contract is `api/openapi.json`: committed, and checked in CI twice — `api.yml` runs
-  `python scripts/export_openapi.py --check` against the code, and `web.yml` runs
+- The core's contract is `core/openapi.yaml`, which its tests validate the server against
+  (`core.yml`); `core/CLAUDE.md` says how.
+- The history-files service's contract is `api/openapi.json`: committed, and checked in CI
+  twice — `api.yml` runs `python scripts/export_openapi.py --check` against the code, and
+  `web.yml` runs
   `npm run check:api-types` against the client generated from it, one step further down. What
   it guarantees is the root [`CLAUDE.md`](../CLAUDE.md#standing-constraints)'s standing
   constraints; what its conventions mean — the envelope and the closed `ErrorCode`, cursor

@@ -18,5 +18,3 @@ services:
 
   core:
     build: ../../core
-    environment:
-      CONSTELLATE_LOG_LEVEL: INFO

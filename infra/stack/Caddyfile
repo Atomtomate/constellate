@@ -1,6 +1,5 @@
 # The front door (ADR-0006): one address, and each request routed to the part that answers it.
-# A prefix is passed through unstripped (`handle`, never `handle_path`): every service knows its
-# own base path, and its contract names it (docs/03-architecture.md, Conventions).
+# Prefixes pass through as docs/03-architecture.md says (`handle`, never `handle_path`).
 #
 # Until sign-in exists it passes only the core's health and refuses every other route (ADR-0006,
 # point 8); `check.sh` asks that from outside. It listens on plain HTTP inside the stack; the public

@@ -27,15 +27,8 @@ gets a test that runs its answer through that validation.
 
 ## Conventions
 
-Those of `docs/03-architecture.md` (Conventions), as they apply to every service:
-
-- **The base path is `/core`** (`BASE_PATH`), and the contract's `servers` entry names it; the
-  front door passes it through unstripped.
-- **One error envelope**, `{"error": {"code", "message"}}`, with the codes a closed enum in both
-  `Errors.kt` and the contract. A status the codes do not name travels as `invalid_request` with
-  that status; an unexpected exception is a 500 with a fixed message.
-- **`X-Request-ID`** on every response, minted here, never read from the request, and on every log
-  line the request writes.
+The base path, the error envelope and `X-Request-ID` are `docs/03-architecture.md`'s, under "The
+system" and "Conventions"; the core's base path is `/core`.
 
 ## How the code is laid out
 
@@ -44,10 +37,10 @@ module, so a test runs exactly what the process runs. Each concern is a file of 
 installed by that module: `Health.kt`, `Errors.kt`. Parts are wired with plain constructors and
 function arguments; a dependency-injection library comes only when a module needs one.
 
-Inside each part the pattern is ports and adapters: the rules in the middle know nothing of HTTP
-or a database, and the Ktor routes and, later, the database access are adapters around them.
-Topics join as Gradle modules of their own; the build will refuse an import from one topic into
-another, or into the core's insides, once the first topic arrives (ADR-0006, decision 9).
+Inside each part the pattern is `docs/03-architecture.md`'s, "Layers inside the API package"
+(ADR-0006, point 3). Topics join as Gradle modules of their own; the build will refuse an import
+from one topic into another, or into the core's insides, once the first topic arrives (ADR-0006,
+point 12).
 
 ## Style
 

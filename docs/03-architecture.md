@@ -1,8 +1,9 @@
 # 03 — Architecture
 
 > **The standard a change is held to.** What this page states was decided by
-> [ADR-0002](adr/0002-the-stack.md); where a detail waits on another question it names that
-> question rather than guessing.
+> [ADR-0006](adr/0006-a-core-with-topic-services.md), which since 2026-12-25 supersedes
+> [ADR-0002](adr/0002-the-stack.md) and keeps its stack for the history-files service; where a
+> detail waits on another question it names that question rather than guessing.
 
 *Last updated: 2026-12-25*
 

@@ -14,17 +14,14 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import java.util.UUID
 
-/**
- * Where the core's routes live. The front door passes this prefix through unstripped, and the
- * contract's `servers` entry names it, so a path means the same from a browser, a test and the
- * front door (docs/03-architecture.md, Conventions).
- */
+/** Where the core's routes live; the contract's `servers` entry names it (docs/03). */
 const val BASE_PATH = "/core"
 
 /** Starts the core on the port `CONSTELLATE_CORE_PORT` names, 8080 when it names none. */
 fun main() {
     val port = System.getenv("CONSTELLATE_CORE_PORT")?.toInt() ?: 8080
-    embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::core).start(wait = true)
+    embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::core)
+        .start(wait = true)
 }
 
 /**

@@ -8,7 +8,8 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 
 - **The system's shape** is [ADR-0006](adr/0006-a-core-with-topic-services.md), accepted on
   2026-12-25: a core with topic services, Kotlin for the core. Its first slice, the skeleton, is
-  under way ([07](07-roadmap.md)), on the development machine until Q-E is answered.
+  built ([07](07-roadmap.md)): the front door passes the core's health and refuses every other
+  route, on the development machine until Q-E is answered.
 - **The collection** ([07](07-roadmap.md), M2) waits for two things. The owner works out its form in
   a session of its own, and no screen is built before that. How its data is structured is Q-I in
   [08](08-open-questions.md), and no table is built before that; #74 proposes it and is being

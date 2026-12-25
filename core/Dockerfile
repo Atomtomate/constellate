@@ -7,6 +7,5 @@ RUN ./gradlew :server:installDist --no-daemon -q
 FROM eclipse-temurin:21-jre-noble
 WORKDIR /app
 COPY --from=build /src/server/build/install/server /app
-ENV CONSTELLATE_CORE_PORT=8080
 EXPOSE 8080
 CMD ["/app/bin/server"]
