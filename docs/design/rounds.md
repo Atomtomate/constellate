@@ -430,3 +430,13 @@ The owner's verdict on G2: no improvement. The materials are still bad, the bord
 only difference they see is more instruments to the left and right. They also missed a phone
 version, however small. The session's reading: drawings with textures laid on top stay flat. It is
 now trying a real 3D renderer on one corner of the desk, before anything larger is made.
+
+- **The corner in 3D** (70 minutes, of which about six for the final picture). A moulded and mitred
+  frame, leather with a tooled gilt border, a heavy brass ring under glass, a name plate with cut
+  letters and two drawers, built as geometry and rendered with real light; stars and names lie on
+  top as text. The session's view, no verdict of the owner yet: far more convincing than the drawn
+  desks, the ring and the leather above all. The wide drawer fronts and the flat brass are the
+  weaker parts. A whole desk made this way would need fixed widths and one render per instrument.
+
+The design files, scripts and briefs are kept in a private repository of the owner's; this folder
+holds the record alone.

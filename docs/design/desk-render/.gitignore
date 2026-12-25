@@ -1,8 +1,0 @@
-# what the scripts write beside themselves
-.venv/
-__pycache__/
-*.png
-*.exr
-layout.json
-concept.html
-fonts.txt
