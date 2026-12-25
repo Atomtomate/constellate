@@ -83,14 +83,17 @@ in use.
 
 The owner accepted [ADR-0006](adr/0006-a-core-with-topic-services.md) on 2026-12-25 and asked for
 the skeleton first. The slice is [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md)'s,
-one pull request per piece:
+one pull request per piece, on the development machine until Q-E is answered:
 
 - The skeleton: the Kotlin core, the front door, a container per service, health.
 - Addresses and links in the core.
-- The broker and its envelope, with one worker in another language.
-- The calendar feed.
 
-**Done when:** a calendar app shows an event typed into the core, through the front door.
+Whether the broker and the calendar feed leave the slice until a topic needs them is on the owner's
+desk. The first sequencing rule below stands: the collection, M2, comes before anything that reads
+it, and stays next after the slice.
+
+**Done when:** a link between two addresses is stored and read through the core's contract, behind
+a front door that refuses everything but health from outside.
 
 ---
 

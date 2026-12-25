@@ -57,9 +57,10 @@ One collection, and what helps to fill it:
 
 Reachable from a website and from whatever "a system of apps" turns out to mean (Q-F in
 [08](08-open-questions.md)). *Since 2026-12-25* ([ADR-0006](adr/0006-a-core-with-topic-services.md),
-accepted by the owner): a hub program on the PC and on Android is the main client, a read-only page
-is what others are handed, and dates leave as one calendar feed; behind them, a core with a service
-per topic, each topic as deep as it needs.
+accepted by the owner): a core with a service per topic, each topic as deep as it needs, and dates
+leaving as one calendar feed. ADR-0006 proposes a client program on the PC and on Android as the
+main client, in place of the website this document names, and a read-only page as what others are
+handed.
 
 ## What "v1" means
 

@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
-- **Accepted:** 2026-12-25, by the owner, as proposed in #90
+- **Accepted:** 2026-12-25, by the owner, as proposed in #90. Corrected the same day after that
+  pull request's review: what the owner decided is now marked as theirs, the rest as proposed.
 - **Supersedes:** [ADR-0002](0002-the-stack.md) (Consequences)
 
 ## Context
@@ -16,125 +17,173 @@ be their contacts book and calendar, and so must work with existing tools or tak
 music and YouTube will have scraping tools in the background and may hook into existing tools for
 recommendations and visualisations.
 
-A conversation with the owner on the same day gathered every topic of the design ledger, one at a
-time, and what each is for. The shape below is what came up across them. Of the owner's answers,
-these bear on it, paraphrased and all of 2026-12-25 unless dated otherwise:
+A conversation with the owner on the same day went through every topic of the design ledger (on
+the unmerged branch `claude/design-record`), one at a time. Of the owner's answers, these bear on
+the shape, paraphrased and all of 2026-12-25:
 
 - **The yardstick.** Code that stays concise and easy to extend, built on established design
   patterns, is among the most important goals. The presentation must respond at once, and be kept
   apart from the logic well enough that both can be extended easily.
 - **Languages.** Constellate may use several languages, Python for certain tasks. In the owner's
   view Python does not hold up well once a project grows, and speed is not the only reason. They
-  ruled out TypeScript for a backend. Their other projects already bring more: game add-ons in Lua
-  and a game rules parser in Haskell, and there will be many languages.
+  ruled out TypeScript for a backend, and chose Kotlin. Their other projects already bring more:
+  game add-ons in Lua and a game rules parser in Haskell, and there will be many languages.
 - **The shape.** It is too early for a detailed design, since no component has been developed; a
-  shape close to microservices seemed reasonable to them. The owner settled on a central hub
-  program that controls several services or sub-programs, and on Kotlin for it.
+  shape close to microservices seemed reasonable to them. They described a core program with the
+  topic services running inside it or separately, and a central hub program that controls several
+  services or sub-programs.
 - **Existing projects join.** The board game tracker (the sibling project of ADR-0002) is already
-  evolving into one of these specialised services, and the owner's game community site is to
-  become part of Constellate as well; their data is Constellate's.
-- **What faces the public.** Chosen parts handed to people who ask; a calendar feed, which the
-  calendar apps the owner named in October subscribe to
+  evolving into one of these services, and the owner's game community site is to become part of
+  Constellate as well; their data is Constellate's.
+- **A program, not a website.** The owner asked why the central hub had become a website and not a
+  program, since the front page could sit in a program as well. This reverses what three records
+  say: `docs/00` makes v1 "a private website" and defers native apps, the website first; `docs/08`,
+  Q-F, records the owner's view of 2026-12-23 that dressing the collection up as an app is of
+  little use, and designs no app before the website is in use; `docs/07`, M2, repeats it. The split
+  below, a core on the server and a separate client program on the PC and the phone, is this
+  session's proposal. The nearest the owner came to confirming it is that they found the design
+  page that drew it very good. The phone's Share button is no argument either way: Q-F records that
+  a website installed on the phone receives a share too.
+- **What faces the public.** Chosen parts handed to people who ask (2026-12-23); a calendar feed,
+  which the calendar apps the owner named on 2026-10-06 subscribe to
   (`docs/ideas/concert-and-release-calendar.md`); and the owner's personal web page, to be hosted
   on the same server eventually.
 - **Sign-in** was assumed by the sessions that built a website. There will be one sign-in for
   everything eventually; for now Constellate is built for the owner alone, and they do not want to
-  think about login for a long time.
+  think about login for a long time. [ADR-0004](0004-sign-in-stored-sessions.md), one owner
+  password and stored sessions, is accepted and serves today's API.
+- **The server.** It will be hosted on a remote Linux machine. Which one, and whether the stack
+  fits on it, is still open: Q-E in `docs/08` says nothing is set up on either machine until it is
+  answered.
 - **How to proceed.** Start with small pieces that stand whatever changes in the less certain
-  parts; the language mix outside the core will become clearer as the parts are pinned down.
+  parts; the language mix outside the core becomes clearer as the parts are pinned down.
 
-What stands from before: Postgres (2026-12-23); one rented Linux server (`docs/08`, Q-E); nothing
-records what the owner plays (2026-12-23); a backend that other programs can use (Q-J, 2026-12-23);
-data structured per topic, with no general framework holding a topic back (2026-12-23).
+What stands from before: Postgres (the owner, 2026-12-23); nothing records what the owner plays
+(2026-12-23); a backend other programs can use (Q-J, 2026-12-23); data structured per topic, with
+no general framework holding a topic back (2026-12-23).
 
 ## Decision
 
-**Constellate is a core program with topic modules around it. A topic talks to the rest only
-through published, language-neutral contracts, so it can run inside the core or as a service of its
-own. The core, the topics written in Kotlin and the hub program are Kotlin; every other part takes
-its language when it is built.**
+Each point says whose it is: **the owner's**, with the date, or **proposed** by this session and
+accepted by the owner with the text of #90.
 
-In full, the parts that stand whatever the open questions become:
+1. **A core program with topic modules around it; a topic runs inside the core or as a service of
+   its own** (the owner, 2026-12-25). This session reads the owner's central hub program as this
+   core (proposed). A topic runs inside the core when it is small and in Kotlin; on its own when
+   it is in another language, heavy or risky (a scraper, an AI agent), or an existing project; an
+   existing tool is connected rather than rewritten (proposed).
+2. **Kotlin for the core and for topics written in Kotlin** (the owner, 2026-12-25). Every other
+   part takes its language when it is built (the owner, 2026-12-25). One language per deployable
+   stays from ADR-0002: a language boundary is a process boundary, and nothing crosses it but a
+   contract.
+3. **Every part answers HTTP with JSON, described by an OpenAPI file it commits and CI checks**;
+   clients are generated from it (proposed; the rule the owner accepted for the API with ADR-0002,
+   extended to every part).
+4. **Each service owns its data, on the one Postgres server; no part reads another's database**
+   (Postgres: the owner, 2026-12-23; the split: proposed). A topic inside the core keeps its tables
+   in the core's database, and no other topic reads them.
+5. **Everything has a permanent address made of its id alone**, `constellate:<id>`, the id a
+   UUIDv7 as `docs/02-domain-model.md` §8 already mints them. The core knows which part holds an
+   id, so a thing that moves from one topic to another keeps its address (proposed).
+6. **The core keeps the links between addresses, each with the owner's reason**; a link whose
+   target is gone shows it as gone (proposed; the owner named links across many topics).
+7. **One front door routes every request; each service runs in its own container, all started
+   together on one machine** (proposed). Which machine is Q-E's; until it is answered, the
+   development machine.
+8. **Until sign-in exists, the front door refuses every route but health and the public ones**
+   (proposed). How the owner's own devices reach the private parts meanwhile is the owner's to
+   decide, and is on their desk. ADR-0004 stays for the history-files service.
+9. **The public parts are what is handed over, the calendar feed and the personal web page** (the
+   owner: hand-over 2026-12-23, the feed 2026-10-06, the web page 2026-12-25). The hand-over page
+   and the feed are served only under an unguessable token that can be replaced, the mechanism the
+   calendar idea and `docs/02` §5 already describe; each topic is let into the feed by name
+   (proposed).
+10. **Dates leave Constellate as one iCalendar feed** (the owner, 2026-10-06, who chose a feed the
+    calendar apps subscribe to).
+11. **Every service answers `GET <base>/health` with `{"status": "ok"}`**, as the history-files
+    service does; the format for figures is chosen with the first service that has figures to
+    report (proposed).
+12. **Each interface of the core has the form its first caller needs** (proposed). A topic that
+    moves out of the core gets the network form then; its calls to the core change with it. The
+    build refuses an import from one topic into another, or into the core's insides, which keeps
+    such a move possible; one list in the core names every topic.
+13. **A client program on the PC and on Android is the main client**, from one Kotlin code base,
+    Compose Multiplatform the leaning (proposed; see Context). `web/` stays as it is, today's
+    client of the history-files service, and grows no further until the client program covers its
+    screens (proposed).
+14. **No broadcasts yet.** When a part first has to announce something to listeners it does not
+    know, a broker is chosen with that listener, weighed against events kept in Postgres, and a
+    broadcast must not be lost while a listener is down; the CloudEvents envelope is the leaning
+    (proposed).
 
-1. **Every part answers HTTP with JSON, described by an OpenAPI file it commits and CI checks.**
-   Clients are generated from that file, in whatever language the caller is written in.
-2. **Broadcasts go through one event broker, in the CloudEvents envelope.** A part announces what
-   happened ("an artist was added", "a release was found") without knowing who listens.
-3. **Each service owns its database on the one Postgres server.** No service reads another's.
-4. **Everything has a permanent address**, such as `constellate:music/artist/<id>`, so that links,
-   search, suggestions, the calendar and what is handed over can point at it across topics.
-5. **The core keeps the links between addresses, each with the owner's reason.**
-6. **One front door routes every request; each service runs in its own container**, all started
-   together on the Linux server.
-7. **Every service reports its health and its figures in one format**, which the Software projects
-   topic shows. Which format is settled with the first service; OpenTelemetry is the leaning.
-8. **Dates leave Constellate as one iCalendar feed.**
-9. **The core and the Kotlin topics are modules of one build that refuses an import from one topic
-   into another, or into the core's insides.** One list in the core names every topic. A topic
-   runs inside the core when it is small and in Kotlin; on its own when it is in another language,
-   heavy or risky (a scraper, an AI agent), or an existing project; and an existing tool is
-   connected rather than rewritten.
-10. **Only the hand-over page, the calendar feed and the personal web page face the public.** The
-    front door keeps everything else private until sign-in is designed.
-11. **The main client is a hub program on the PC and on Android**, from one Kotlin code base;
-    Compose Multiplatform is the leaning. Constellate has no website of its own beyond the
-    hand-over page.
+The languages, part by part:
 
-One language per deployable stays, from ADR-0002: a language boundary is a process boundary, and
-nothing crosses it but a contract.
+| Part | Language | Whose |
+|---|---|---|
+| The core and the Kotlin topics | Kotlin, served by Ktor | the owner, 2026-12-25 |
+| The client program | Kotlin | proposed, with point 13 |
+| Workers, AI agents, analysis | chosen per worker, often Python | the owner, 2026-12-25 |
+| The history files (today's `api/`) | Python, as it is | ADR-0002, kept |
+| The tracker, the community site and its add-ons, the rules parser | their own | the owner, 2026-12-25 |
 
 ## Consequences
 
-- **ADR-0002 is superseded.** Its Python package, the importers of the history files
-  and the timeline built on them, becomes one service among the others, as it is. Its website and
-  its file-ownership map, drawn along SQL inside one Python package, no longer describe the system:
-  `.claude/agents.local.md` needs a map per service, which the first slice draws.
+- **ADR-0002 is superseded.** Its Python package, the importers of the history files and the
+  timeline built on them, becomes one service among the others, as it is. Its website stops being
+  the main client (point 13). Its file-ownership map, drawn along SQL inside one Python package,
+  covers that service only: `.claude/agents.local.md` gains a row per service as each arrives.
 - **The standing constraints move with it.** "The API is the only path to data" holds per service.
   "`api/openapi.json` is committed and CI-checked" becomes every service's contract. "One ingestion
   path", "the log holds no catalogue data" and "no item is merged across services" stay, as rules of
   the history-files service. "One language per deployable" stays as it is. The root `CLAUDE.md`
   states them so.
 - **Q-J's answer** (the website stays a project of its own, so other programs can use the backend)
-  keeps its reason and loses its subject: every service has a contract, and the hub program is the
-  main client. `docs/08` records that, and Q-F (what "a system of apps" is) is answered in part.
-- **`docs/00`** says "a system of apps and a website"; it becomes a hub program, a hand-over page
-  and a calendar feed, with topics as the frame. **`docs/03`** is rewritten around the core, the
-  topic contract, requests and broadcasts; today's layering stays as the pattern inside each
-  service. **`docs/07`**'s next step becomes the first slice below.
+  keeps its reason and loses its subject: every service has a contract. Q-F is answered in part by
+  point 13. `docs/00` and `docs/03` follow; `docs/03` opens with the system once the skeleton
+  stands.
+- **The roadmap.** Its first rule stands: the collection comes before anything that reads it. The
+  first slice is the skeleton, then addresses and links (`docs/reviews/system-shape/shape.md`).
+  Whether the broker and the calendar feed leave the slice until a topic needs them is on the
+  owner's desk; the calendar also waits on Q-G. M2, the collection, stays next after the slice: its
+  first topic is Music, whose tables #74 proposes, to be rewritten as data of Music's own; Q-H and
+  Q-I are answered within it (proposed).
 - **What becomes easy.** A topic in any language, an existing project joining, a failing scraper
-  that takes nothing else down, a topic moving out of the core without its code changing.
-- **What it costs.** More programs to run and update for one person; a broker to operate; a
-  contract per part to maintain; roughly 100 to 250 MB of memory per JVM service, which is why
-  small Kotlin topics run inside the core; and links and search across topics depend on the core.
-- **The first slice**, each piece a pull request of its own: the skeleton (core, front door,
-  containers, health), then addresses and links in the core, then the broker and its envelope with
-  one worker in another language, then the calendar feed.
-- **Not decided here**: which topics run inside the core; any topic's data; the hub program's
-  toolkit beyond the leaning (Flutter is the strong second); the broker product (NATS is the
-  leaning); the language of any worker; sign-in; suggestions, search across topics and the
-  scheduler, which probably stand and are built later; whether the personal web page is fed by
-  Constellate or hosted beside it.
+  that takes nothing else down.
+- **What it costs.**
+  - More programs to run and update, for one person.
+  - Memory. Measured on the development machine on 2026-12-25: the core's skeleton, idle, 90 MiB;
+    the front door 13 MiB. Another JVM service is estimated at 100 to 250 MB, not measured; small
+    Kotlin topics run inside the core for that reason. Whether the stack fits the server is Q-E's.
+  - Plumbing again in Kotlin: what the Python package has for sign-in, errors, logging, settings
+    and paging took 1,420 lines and 1,220 of tests (counted in #88); the core rebuilds the parts it
+    needs.
+  - The fleet's implementers, `scripts/gates.py` and the layering check know Python and React,
+    ADR-0002's first reason. Each new language brings its own gate area and checks, reviewed like
+    product code.
+  - Links and search across topics depend on the core.
+- **Not decided here**: the list of open questions in `docs/reviews/system-shape/shape.md`.
 
 ## Alternatives considered
 
 - **The backend of #88 and #89**: an index of topics, a summary per topic and a search, behind a
-  website. Rejected by the owner, as above. What survives of them is listed in
-  `docs/reviews/system-shape/shape.md`.
+  website. Rejected by the owner, as above. What survives of them is listed in the shape.
 - **One program, a module per topic, one language.** The simplest to run. Lost because the owner
   expects many languages and existing projects in their own, and because one failing scraper would
   disturb the rest.
 - **A separate program per topic from the start.** The most freedom. Lost because it draws every
   border before any component is known, gives one person fifteen programs to run, and makes links
-  and search across topics hard. The decision keeps it reachable: any topic can move out.
-- **A website as the main client.** It came with ADR-0002 from the sibling project and was never
-  weighed against a program. A program is smoother, can use the whole screen and receives the
-  phone's Share button directly; a website stays for what others see, as the hand-over page.
+  and search across topics hard. Point 12 keeps it reachable.
+- **A website as the main client.** What the record said until today (Context). It stays for what
+  others see, as the hand-over page, and `web/` stays for today's screens.
+- **A broker now**, ahead of any listener. Set aside by point 14: a request already proves two
+  languages working together, and a broker chosen without a listener is chosen blind.
 - **Java instead of Kotlin.** As sound on the server, with missing values left to an added checker;
-  weak for the hub, since Android's current toolkit is Kotlin only.
-- **Flutter (Dart) for the hub.** The most mature single code base for desktop and phone, and the
-  best fit for a drawn desk; one more language that shares nothing with the core. The strong second.
-- **C# with Avalonia.** One language everywhere and a strong desktop, with younger Android support.
-- **Python with a strict type checker for the core** (#88's cheapest path). Closes much of the gap;
-  set aside on the owner's view of Python for a project of this size.
+  weak for the client, since Android's current toolkit is Kotlin only.
+- **Spring Boot instead of Ktor.** The most established framework, with the strongest tooling;
+  heavier per service and driven by annotations. The owner chose Ktor (2026-12-25).
+- **Flutter (Dart) for the client.** The most mature single code base for desktop and phone, and the
+  best fit for a drawn desk; one more language that shares nothing with the core.
+- **Python with a strict type checker for the core** (#88's cheapest path). Set aside on the owner's
+  view of Python for a project of this size.
 - **Go for the core.** Lean and simple to run; more lines per feature and fewer type features than
   the owner asks of the code.
