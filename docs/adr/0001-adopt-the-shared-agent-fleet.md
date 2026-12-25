@@ -89,6 +89,13 @@ decisions, a record that a cold agent can read, and the checks that keep both ho
   This was safe because nothing in the product reads the scripts, the old texts stay, and git holds
   what was removed. What this ADR says elsewhere of those scripts and of the forked `scripts/` is
   history.
+- **The fleet's own process changed, and this repository follows it.** *Revised 2026-12-25.* The
+  fleet no longer has the `manager` and the `retro`: its weekly agent review judges the agents, a
+  coordinator's definition says how work is planned and merged, and one file holds the rules for
+  writing code. The owner chose "Adopt all" for Constellate on 2026-12-25, so the root `CLAUDE.md`
+  and the overlay point to those files. Where this ADR names the two agents, it describes the fleet
+  as it was. This was safe because the decision here, a fleet that is consumed and never forked, is
+  what makes such a change arrive as a pointer.
 - **`scripts/` is a fork and will drift from its source.** Whether the generic half moves
   into the fleet repository is recorded under "Smaller, for later" in
   `docs/08-open-questions.md`; until it is decided, a fix to one copy is carried to the

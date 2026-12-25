@@ -3,10 +3,10 @@
 One file per time the *process* failed an agent: the definition it ran under was wrong or
 had to repeat itself, a tool or command fought back, a document had to be worked around,
 or a "what not to report" exclusion made it drop something it believes is real. The agent
-writes the note itself, at the end of its task, and nobody reads it until the next
-`retro`. Why the channel exists, and how it differs from the follow-ups an agent
+writes the note itself, at the end of its task, and nobody reads it until the fleet's next
+weekly agent review. Why the channel exists, and how it differs from the follow-ups an agent
 recommends in its report, is
-[`.claude/agents/CLAUDE.md`](../../.claude/agents/CLAUDE.md#three-channels-beyond-the-findings)'s
+[`.claude/agents/CLAUDE.md`](../../.claude/agents/CLAUDE.md#two-channels-beyond-the-findings)'s
 to say.
 
 Not a duplicate of the other places an observation can go. A finding goes in the report,
@@ -35,8 +35,8 @@ Above that, three more lines: the title (`# <title>`), then directly under it `*
 (who filed it), `**Summary:**` (what it cost, one sentence) and `**Retro:**` (its outcome,
 starting `Unprocessed`, `Applied`, `Declined`, `Resolved` or `Filed` — see below). All three
 are one line each, plain Markdown, file names in backticks, never a link, for the same
-reason as the body. Since 2026-12-23 no check holds a note to them; the retro finds its
-queue by the third.
+reason as the body. Since 2026-12-23 no check holds a note to them; the review finds its
+queue by the third, which keeps the name of the `retro` that read the notes until 2026-12-25.
 
 ## What is not a friction note
 
@@ -54,7 +54,7 @@ files a grumble every run, and the signal dies.
 - **The task being hard.** Difficulty is not friction; a wrong or missing instruction is.
 - **A finding in disguise.** Do not use a note to report what your scope told you not to,
   in the hope someone acts on it. Say that the exclusion made you drop it, in one line —
-  that is the evidence the retro needs to judge whether the exclusion is right — and stop.
+  that is the evidence the review needs to judge whether the exclusion is right — and stop.
 
 A second note about the same friction is not a duplicate; it is evidence that it recurs.
 File it, and name the earlier one.
@@ -69,20 +69,18 @@ lands in the calling session's
 checkout as an untracked file; that session stages it by name and commits it with whatever
 PR it is working on, and the note reaches `main` when that PR merges.
 
-The `retro` reads every unprocessed note and does one of four things: applies it (an
-agent definition, a `CLAUDE.md`, a script), turns it into an issue (the note implied real
-work, which a session may also do sooner), files it as a research question (the
-note's *what would remove it* is "I do not know", and nobody here knows either — an issue
-labelled `research`), declines it, with the reason, or finds work since already removed it
-(`Resolved`). Whichever it was, the retro rewrites that one note's own `**Retro:**` line to
-say so — never a table, so two edits to different notes cannot collide. The file stays:
-marked rather than deleted. The rest of the note is never edited. It is the agent's
-testimony; the `**Retro:**` line is the retro's verdict — and a later retro may correct one
-that later work proved wrong, rewriting that line only and saying so in its PR's text.
+The weekly agent review reads every new note and says what came of it, as
+[`agent-review.md`](../../.claude/agents/review/agent-review.md) sets out; it edits nothing here.
+The PR that next moves the fleet's pointer rewrites the `**Retro:**` line of each note it answered:
+`Applied` where a definition, a `CLAUDE.md` or a script changed for it, `Filed` where an issue now
+holds it, `Declined` with the reason, `Resolved` where work since removed the cause. A note it left
+alone as a single case stays `Unprocessed`. The file stays: marked rather than
+deleted. The rest of the note is never edited: it is the agent's testimony, and the `**Retro:**`
+line is the verdict on it.
 
 **The owner may direct that a note be acted on in the session that found it**, rather than
-left for the next retro. That session then does one of the same four things and rewrites the
-same one line, saying in it that it was the session and at whose direction. This is the
-exception and not a second route an agent takes on its own judgement: the reason a note
-normally waits is that the retro sees recurrence across runs, where a single session sees
-one incident and will generalise from it too readily.
+left for the review. That session then applies it, files it as an issue or declines it
+with the reason, and rewrites the same one line, saying in it that it was the session and
+at whose direction. This is the exception and not a second route an agent takes on its own
+judgement: the reason a note normally waits is that the review sees recurrence across
+runs, where a single session sees one incident and will generalise from it too readily.

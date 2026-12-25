@@ -22,12 +22,12 @@ The owner wants control over what happens.
   instruction file, a technical fact may follow the code without a question; what changes a rule,
   the project's aim or what a session may do goes to the owner first (their decision, 2026-12-23).
 - **Feature branch per task, PR at the end of it.** Never commit to `main`.
-- **A PR opens as a draft and stays one until it is ready to merge**, and ready is the one signal
-  that it may be. **Its text is the only text of the change**, and becomes the message of the squash
-  commit on `main`, which is the one way a PR is merged: what was done and why, how it was checked,
-  a **Review** section, a **Measured** section with the lines added and each touched suite's wall
-  time beside the plan's budgets, what fought back on the way, the review's **Ledger** lines, and
-  what is left open.
+- **A PR opens as a draft and stays one until it is ready to merge**; who then merges it, and on
+  whose yes, is the coordinator's rule below. **Its text is the only text of the change**, and
+  becomes the message of the squash commit on `main`, which is the one way a PR is merged: what was
+  done and why, how it was checked, a **Review** section, a **Measured** section with the lines
+  added and each touched suite's wall time beside the plan's budgets, what fought back on the way,
+  the review's **Ledger** lines, and what is left open.
 - **Ready means** that CI is green, that the PR goes into `main` and waits on no other, and that its
   text is complete. Its Review section opens "Reviewed at `<commit>`", or "Reviewed at `<commit>`,
   folded at `<commit>`" where findings were fixed, which is all the build reads of it, and says what
@@ -48,37 +48,38 @@ The owner wants control over what happens.
   `docs/handoffs/2026-11-03-m1-record-step.md` quotes the ask): the `record` check is required of
   every merge, administrators included (the owner, 2026-11-04: "Yes, bind administrators"), with no
   force-pushes, no deletions and no required reviews.
-- **The coordinator merges ready PRs, and the owner reviews on `main`, by revert.** The owner's
-  rule, chosen on 2026-10-19 as "Confirm: coordinator merges ready PRs (Recommended)" (the same
-  handoff quotes the ask): "Ready means the gates are met; you review on main by revert. Trivial
-  held questions get the recommended option after a stated wait; real decisions are filed as
-  issues with a leaning and wait for you." Since 2026-12-23 they go to the desk instead, where the
-  overlay says how. The coordinator is the session planning for the owner, which briefs the lanes;
-  a briefed lane merges nothing. The wait is stated in the held question itself.
+- **Work starts from a row the owner approved on the desk's plan, and what the coordinator may merge
+  without asking is small.** Both rules are
+  [`coordinator.md`](.claude/agents/coordinator/coordinator.md)'s, "The plan" and "Merging" (the
+  owner, 2026-12-25, chose "Adopt all"; it replaces the merge rule they chose on 2026-10-19). The
+  coordinator is the session planning for the owner, which briefs the lanes; a briefed lane merges
+  nothing. Questions for the owner go to the desk, as the overlay says; a trivial one gets the
+  recommended option after the wait it states (the owner, 2026-10-19), never a row of the plan and
+  never a merge.
 - Keep commits logically ordered so `git log -p` reads in sequence.
 
 ### Who this session talks to
 
-Four agents are entry points from here. Each owns the choosing below it, so this session
+Two agents are entry points from here. Each owns the choosing below it, so this session
 does not route work itself:
 
 - **`impl-director`** — implementation work by default, including work inside a single
   layer. It plans across the layers, says what each owns and in what order, and hands off;
   it writes no code. It cuts along the file-ownership map in `.claude/agents.local.md`
   (ADR-0002).
-- **`manager`** — every few sessions, and always before a retro: reads the record since its
-  last digest and writes one under `docs/digests/`, judged and ranked. The owner reads it
-  first; the retro takes its list first. It changes nothing.
-- **`retro`** — runs instead of new work, once every few sessions, after the `manager`.
 - **`ops`** — the running stack, not the repository; whether there is one yet to operate is
   the overlay's to say, and `ops` invoked before there is stops.
+
+Whether the agents work well is judged once a week by the fleet's
+[agent review](.claude/agents/review/agent-review.md), a session the agents' coordinator starts.
+How a change to the agents is asked for is the overlay's to say, under "Project docs and record".
 
 Invoke them by name, and write a prompt that stands alone — every agent starts cold. The
 rest are reachable but not a menu this session chooses from: the implementation
 specialists (`impl-database`, `impl-backend`, `impl-frontend`) are briefed by the director,
-or directly **only when the owner asks for that agent by name**; `qa` walks the product
-against a stated goal, after a milestone or when the owner asks and never per PR; `pr-review`
-runs once on every PR. Their scopes, models and how to brief
+or directly **only when the owner asks for that agent by name**, and write by the rules under
+[Style](#style); `qa` walks the product against a stated goal, after a milestone or when the owner
+asks and never per PR; `pr-review` runs once on every PR. Their scopes, models and how to brief
 one are in the fleet's [`.claude/agents/CLAUDE.md`](.claude/agents/CLAUDE.md); this
 project's answers to the generic fleet are in
 [`.claude/agents.local.md`](.claude/agents.local.md), the overlay (ADR-0001).
@@ -99,13 +100,12 @@ reasons** — including findings you disagreed with. Never quietly bury one. The
 a reviewer recommends outside its scope get the same treatment: done, filed, or declined
 with a reason.
 
-### Finishing, and the retro
+### Finishing
 
 A task ends with its PR's text. What it leaves behind that is no change goes on
 [`docs/where-things-stand.md`](docs/where-things-stand.md), one page that is overwritten, or
-becomes an issue on one of the two GitHub boards — product work, and the agent setup. When the
-`manager` and the `retro` run is in [`.claude/agents/CLAUDE.md`](.claude/agents/CLAUDE.md); where
-that manual names handoffs, the overlay says what takes their place.
+becomes an issue on one of the two GitHub boards — product work, and the agent setup. Where the
+fleet's manual names handoffs, the overlay says what takes their place.
 
 ## Where things are
 
@@ -116,9 +116,9 @@ that manual names handoffs, the overlay says what takes their place.
 | `docs/ideas/` | Idea capture: one file per idea, developed later or never. Has its own `CLAUDE.md`; read it before filing one. |
 | `docs/investigations/` | **Parked** research. Nothing here influences a design decision until deliberately unparked. |
 | `docs/where-things-stand.md` | What is true now and is no change: what waits, what is known and left. One page, overwritten. |
-| `docs/digests/` | One file per `manager` run. |
+| `docs/digests/` | Closed on 2026-12-25, with the `manager` that wrote them. Kept to be read, never added to. |
 | `docs/reviews/` | The plans that more than one session builds from. The review reports in it are old. |
-| `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the `retro`. |
+| `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the weekly agent review. |
 | `docs/handoffs/` | Closed on 2026-12-23. Kept to be read, never added to. |
 | `api/` | The history-files service, package `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002, kept as one service by ADR-0006) — the layers, the migrations, the tests, and `api/openapi.json`, its contract. See `api/CLAUDE.md`. |
 | `web/` | Today's web client: React + Vite, TypeScript, a consumer of the client generated from the contract. It grows no further (ADR-0006, point 13). See `web/README.md` and `web/CLAUDE.md`. |
@@ -164,18 +164,17 @@ These are decided. Changing one needs an ADR, not a commit.
 
 ## Style
 
-Applies everywhere. Language-specific rules are in the directory's own `CLAUDE.md`.
+How code is written is the fleet's [`coding.md`](.claude/agents/coding/coding.md), for whoever
+writes it and for the review (the owner, 2026-12-25: "Adopt all"). What stands here is this
+project's own and applies everywhere; language-specific rules are in the directory's own
+`CLAUDE.md`.
 
 - **Every public module, class and function carries a docstring.** In the API it is enforced
   by the linter (ruff's `D1` rules, `api/pyproject.toml`), not left to good intentions; the web
   client has no docstring linter yet, and there the rule binds by review. Tests are exempt, a
   test's name being its documentation, and so are generated migration files.
-- **Docstrings say what and why; the signature says how.** Restating the parameter list in
-  prose is noise. What earns its place: the constraint a caller must respect, the reason a
-  surprising choice was made, what it does *not* do.
-- **Comments explain why, never what.**
 - **Name the concept, not the type.**
-- **No dead code, no speculative parameters.** Deletion is free; something nobody calls is
+- **No dead code.** Deletion is free; something nobody calls is
   a thing the next reader has to understand before they can ignore it.
 - Wrap at 100 columns.
 
@@ -217,9 +216,9 @@ that will eventually contradict itself.
   by hand and start a *fresh* session. A session the app starts in a worktree it has just
   created can scan the roster before the hook has cloned the fleet: the sign is a first
   system reminder listing only the built-in agents while `.claude/agents/` is populated;
-  the fleet manual's fallback says what to do meanwhile. To *edit* a definition, work in
-  the fleet repository and open a PR there; once it has merged, the next PR here moves the
-  submodule pointer with it, before or after its review (ADR-0001, revised 2026-12-23).
+  the fleet manual's fallback says what to do meanwhile. Once a change to the fleet has
+  merged there, the next PR here moves the submodule pointer with it, before or
+  after its review (ADR-0001, revised 2026-12-23).
 - **This clone has `extensions.worktreeConfig` on.** A config value — `core.hooksPath` included —
   can be set per worktree, so what one checkout reports is not necessarily true in another.
 - **A throwaway worktree needs a short, unshared root.** `%TEMP%\claude\` is shared by
