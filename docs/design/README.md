@@ -7,6 +7,8 @@ can be looked up later (asked for on 2026-12-23).
 - [`where-it-stands.md`](where-it-stands.md): what is tied down, what holds a place, what is open
 - [`rounds.md`](rounds.md): what was shown and what the owner said
 - `sections/`: one file per section, written once it has been worked on with the owner
+- [`desk-render/`](desk-render/README.md): the scripts that rendered a corner of the desk as a real
+  object (round 11), kept so the setup can be used again
 
 ## Rules
 
