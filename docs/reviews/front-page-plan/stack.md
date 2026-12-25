@@ -1,6 +1,7 @@
 # The front page: how the desk is built
 
-*2026-12-25. A plan for the owner's choices, then for `impl-director`. Nothing in it is decided.*
+*2026-12-25. A plan for `impl-director`. Of the five decisions in §7 one is still open, and the
+architecture that follows from this plan is in [`../front-page-architecture/`](../front-page-architecture/README.md).*
 
 **What it is about.** The design kit's first draft of the front page is a desk: a cabinet drawn in
 wood, brass and leather. Across its top a row of cards for people, a name plate with the search,
@@ -212,6 +213,11 @@ star's size means (decision 1).
 
 ## 7. Decisions for the owner
 
+*Where they stand on 2026-12-25, as the coordinating session reported them. **The owner answered 3
+and 4**, each asked with options: "Rebuild it in public (Recommended)" and "Its own simple page
+(Recommended)". **The coordinator settled 2 and 5** as following from what was already decided, and
+told the owner, who may still object. **1 is open** and belongs to the second step.*
+
 1. **What a star's size means in Music.** It showed plays, which nothing records. (a) How many
    "near it" lines the artist has: free, a constellation's own measure, though new artists start
    small. (b) A weight the owner sets: exact, one more field to keep up. (c) How much is written:
@@ -221,21 +227,26 @@ star's size means (decision 1).
 2. **Where People may appear.** People is private. (a) The front page is the owner's alone, behind
    the sign-in, and is never what is handed over; a list handed to somebody is a page of its own
    whose endpoints never serve People. (b) One front page with a shared mode that hides People:
-   a second path through every instrument, and one mistake leaks. **Leaning: (a).** People stays a
-   drawer until the topic is designed.
+   a second path through every instrument, and one mistake leaks. **(a), the coordinator's reading,
+   2026-12-25:** `docs/00` keeps everything private until the owner hands a chosen part to somebody.
+   People stays a drawer until the topic is designed.
 3. **Whether the sketch's art and code move into this public repository.** (a) Port, not copy: the
    instruments and the desk are rewritten as React components here, and the texture baker comes
    along, since it makes its textures from noise and holds nothing private; the look becomes public
    and copyable. (b) The skin stays private, as a package the build fetches: the look stays private,
    but CI then needs a credential for the private repository, and a contributor cannot build the
    page. (c) Copy the sketch's files: fastest, but it brings the invented data and the string
-   building the measurement faults. **Leaning: (a).** Prompts, logs and sample data never come.
+   building the measurement faults. **Decided by the owner, 2026-12-25: (a).** Prompts, logs and
+   private or sample data never come.
 4. **The phone version.** (a) A skin of its own over the same logic: search, the instruments that
    have a narrow size, drawers; it starts as search and drawers only. (b) The desk scaled: today 4
-   px text. (c) No front page on the phone, only adding by Share. **Leaning: (a), starting small.**
+   px text. (c) No front page on the phone, only adding by Share. **Decided by the
+   owner, 2026-12-25: (a)**, starting with the search and the list of topics.
 5. **Where the topic order lives.** (a) Behind the API, a constant first and a table the owner edits
    later: every client shows one order. (b) In each client: no table, but the phone and the
-   computer can drift apart. **Leaning: (a).** Its table belongs to the collection's ADR.
+   computer can drift apart. **(a), the coordinator's reading, 2026-12-25:** the order
+   is the owner's data, and the API is the only path to data (ADR-0002). Its table belongs to the
+   collection's ADR.
 
 Set aside: changing ADR-0002, which nothing here needs; what the picture may draw on, the
 coordinator's open question of 2026-12-23, since every glance draws on the collection alone and the
