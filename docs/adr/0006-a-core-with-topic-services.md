@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
-- **Accepted:** 2026-12-25, by the owner, as proposed in #90. Corrected the same day after that
-  pull request's review: what the owner decided is now marked as theirs, the rest as proposed.
+- **Accepted:** 2026-12-25, by the owner: the text at `fb4d2db` in #90
+- **Revised:** 2026-12-25, on review after the acceptance (Consequences, the first note)
 - **Supersedes:** [ADR-0002](0002-the-stack.md) (Consequences)
 
 ## Context
@@ -26,7 +26,8 @@ the shape, paraphrased and all of 2026-12-25:
   apart from the logic well enough that both can be extended easily.
 - **Languages.** Constellate may use several languages, Python for certain tasks. In the owner's
   view Python does not hold up well once a project grows, and speed is not the only reason. They
-  ruled out TypeScript for a backend, and chose Kotlin. Their other projects already bring more:
+  ruled out TypeScript for a backend, chose Kotlin, and then Ktor over Spring Boot. Their other
+  projects already bring more:
   game add-ons in Lua and a game rules parser in Haskell, and there will be many languages.
 - **The shape.** It is too early for a detailed design, since no component has been developed; a
   shape close to microservices seemed reasonable to them. They described a core program with the
@@ -64,72 +65,87 @@ no general framework holding a topic back (2026-12-23).
 
 ## Decision
 
-Each point says whose it is: **the owner's**, with the date, or **proposed** by this session and
-accepted by the owner with the text of #90.
+Each point says whose it is: **the owner's**, with the date; **accepted at `fb4d2db`**, proposed
+by this session in the text the owner accepted; or **changed on review**, after the acceptance and
+not yet confirmed by the owner (Consequences, the first note).
 
 1. **A core program with topic modules around it; a topic runs inside the core or as a service of
    its own** (the owner, 2026-12-25). This session reads the owner's central hub program as this
-   core (proposed). A topic runs inside the core when it is small and in Kotlin; on its own when
-   it is in another language, heavy or risky (a scraper, an AI agent), or an existing project; an
-   existing tool is connected rather than rewritten (proposed).
+   core (accepted at `fb4d2db`). A topic runs inside the core when it is small and in Kotlin; on
+   its own when it is in another language, heavy or risky (a scraper, an AI agent), or an existing
+   project; an existing tool is connected rather than rewritten (accepted at `fb4d2db`).
 2. **Kotlin for the core and for topics written in Kotlin** (the owner, 2026-12-25). Every other
    part takes its language when it is built (the owner, 2026-12-25). One language per deployable
    stays from ADR-0002: a language boundary is a process boundary, and nothing crosses it but a
    contract.
 3. **Every part answers HTTP with JSON, described by an OpenAPI file it commits and CI checks**;
-   clients are generated from it (proposed; the rule the owner accepted for the API with ADR-0002,
-   extended to every part).
+   clients are generated from it (accepted at `fb4d2db`). Today's layering, `docs/03`'s, stays the
+   pattern inside every service (accepted at `fb4d2db`).
 4. **Each service owns its data, on the one Postgres server; no part reads another's database**
-   (Postgres: the owner, 2026-12-23; the split: proposed). A topic inside the core keeps its tables
-   in the core's database, and no other topic reads them.
+   (Postgres: the owner, 2026-12-23; the split: accepted at `fb4d2db`). A topic inside the core
+   keeps its tables in the core's database, and no other topic reads them (changed on review).
 5. **Everything has a permanent address made of its id alone**, `constellate:<id>`, the id a
    UUIDv7 as `docs/02-domain-model.md` §8 already mints them. The core knows which part holds an
-   id, so a thing that moves from one topic to another keeps its address (proposed).
-6. **The core keeps the links between addresses, each with the owner's reason**; a link whose
-   target is gone shows it as gone (proposed; the owner named links across many topics).
+   id, so a thing that moves from one topic to another keeps its address (changed on review; the
+   accepted text put the topic into the address).
+6. **The core keeps the links between addresses, each with the owner's reason** (accepted at
+   `fb4d2db`); a link whose target is gone shows it as gone (changed on review).
 7. **One front door routes every request; each service runs in its own container, all started
-   together on one machine** (proposed). Which machine is Q-E's; until it is answered, the
-   development machine.
+   together** (accepted at `fb4d2db`), on one machine: the development machine until Q-E is
+   answered (changed on review; the accepted text said the Linux server).
 8. **Until sign-in exists, the front door refuses every route but health and the public ones**
-   (proposed). For how their own devices reach the private parts meanwhile, the owner leans to a
-   private network between those devices and the server (the owner, 2026-12-25), to be settled
-   together with Q-E. ADR-0004 stays for the history-files service; the owner doubts it will hold,
-   and fears it would slow the whole development down (2026-12-25).
+   (accepted at `fb4d2db`). For how their own devices reach the private parts meanwhile, the owner
+   leans to a private network between those devices and the server (the owner, 2026-12-25), to be
+   settled together with Q-E. ADR-0004 stays for the history-files service; the owner doubts it
+   will hold, and fears it would slow the whole development down (2026-12-25) (changed on review).
 9. **The public parts are what is handed over, the calendar feed and the personal web page** (the
    owner: hand-over 2026-12-23, the feed 2026-10-06, the web page 2026-12-25). The hand-over page
    and the feed are served only under an unguessable token that can be replaced, the mechanism the
    calendar idea and `docs/02` §5 already describe; each topic is let into the feed by name
-   (proposed).
+   (changed on review).
 10. **Dates leave Constellate as one iCalendar feed** (the owner, 2026-10-06, who chose a feed the
     calendar apps subscribe to).
 11. **Every service answers `GET <base>/health` with `{"status": "ok"}`**, as the history-files
     service does; the format for figures is chosen with the first service that has figures to
-    report (proposed).
-12. **Each interface of the core has the form its first caller needs** (proposed). A topic that
-    moves out of the core gets the network form then; its calls to the core change with it. The
-    build refuses an import from one topic into another, or into the core's insides, which keeps
-    such a move possible; one list in the core names every topic.
-13. **A client program on the PC and on Android is the main client**, from one Kotlin code base,
-    Compose Multiplatform the leaning (proposed; see Context). `web/` stays as it is, today's
-    client of the history-files service, and grows no further until the client program covers its
-    screens (proposed).
-14. **Broadcasts go through one broker**, the CloudEvents envelope the leaning (proposed, accepted
-    with #90). The broker, and the choice of its product, come with the first topic that announces
-    something to listeners it does not know (the owner, 2026-12-25: when a topic needs it). A
-    broadcast must not be lost while a listener is down (proposed).
+    report (changed on review; the accepted text named one format for both, OpenTelemetry the
+    leaning).
+12. **The build refuses an import from one topic into another, or into the core's insides; one list
+    in the core names every topic** (accepted at `fb4d2db`). Each interface of the core has the
+    form its first caller needs, and a topic that moves out of the core gets the network form then
+    (changed on review).
+13. **A program, not a website, is the main client** (the owner, 2026-12-25; accepted at
+    `fb4d2db`): a client program on the PC and on Android, from one Kotlin code base, Compose
+    Multiplatform the leaning. Its first screen is the collection's, as M2's first piece; `web/`
+    stays as it is, today's client of the history-files service, and grows no further (changed on
+    review).
+14. **Broadcasts go through one broker**, the CloudEvents envelope the leaning (accepted at
+    `fb4d2db`). The broker, and the choice of its product, come with the first topic that announces
+    something to listeners it does not know (the owner, 2026-12-25, who chose "later, when a topic
+    needs it" for both the broker and the calendar feed). A broadcast must not be lost while a
+    listener is down (changed on review).
 
 The languages, part by part:
 
 | Part | Language | Whose |
 |---|---|---|
 | The core and the Kotlin topics | Kotlin, served by Ktor | the owner, 2026-12-25 |
-| The client program | Kotlin | proposed, with point 13 |
+| The client program | Kotlin | accepted at `fb4d2db`, with point 13 |
 | Workers, AI agents, analysis | chosen per worker, often Python | the owner, 2026-12-25 |
 | The history files (today's `api/`) | Python, as it is | ADR-0002, kept |
 | The tracker, the community site and its add-ons, the rules parser | their own | the owner, 2026-12-25 |
 
 ## Consequences
 
+- **Revised on review after the acceptance.** *2026-12-25.* The owner accepted the text at
+  `fb4d2db`. Two review passes on #90 then found what it left out, and these points changed: 4 (a
+  topic's tables inside the core), 5 (the address is the id alone, no longer the topic and the id),
+  6 (a gone target shows as gone), 7 (the development machine until Q-E is answered), 8 (ADR-0004
+  stays for the history files), 9 (tokens for the feed and the hand-over page), 11 (health alone;
+  figures later), 12 (one form per interface instead of two), 13 (`web/` grows no further; the
+  collection's first screen is the client program's) and 14 (no broadcast lost). It was safe to
+  change them because nothing is built on any of them yet, and each narrows or defers what was
+  accepted. They are marked "changed on review" until the owner, who reviews on `main`, confirms
+  them.
 - **ADR-0002 is superseded.** Its Python package, the importers of the history files and the
   timeline built on them, becomes one service among the others, as it is. Its website stops being
   the main client (point 13). Its file-ownership map, drawn along SQL inside one Python package,
@@ -144,12 +160,12 @@ The languages, part by part:
   point 13. `docs/00` and `docs/03` follow; `docs/03` opens with the system once the skeleton
   stands.
 - **The roadmap.** Its first rule stands: the collection comes before anything that reads it. The
-  first slice is the skeleton, then addresses and links, then one worker in another language that
-  talks to the core by a direct request (`docs/reviews/system-shape/shape.md`). The broker and the
-  calendar feed come when a topic needs them (the owner, 2026-12-25); the feed with Events, which
-  also waits on Q-G. M2, the collection, stays next after the slice: its
-  first topic is Music, whose tables #74 proposes, to be rewritten as data of Music's own; Q-H and
-  Q-I are answered within it (proposed).
+  first slice is the skeleton; addresses, links and a worker in another language are settled with
+  the first topic (the shape's open list). The broker and the calendar feed come when a topic needs
+  them (the owner, 2026-12-25); the feed with Events, which also waits on Q-G. M2, the collection,
+  comes next after the skeleton, its first screen in the client program: its first topic is Music,
+  whose tables #74 proposes, to be rewritten as data of Music's own; Q-H and Q-I are answered within
+  it (changed on review).
 - **What becomes easy.** A topic in any language, an existing project joining, a failing scraper
   that takes nothing else down.
 - **What it costs.**
@@ -178,12 +194,12 @@ The languages, part by part:
   and search across topics hard. Point 12 keeps it reachable.
 - **A website as the main client.** What the record said until today (Context). It stays for what
   others see, as the hand-over page, and `web/` stays for today's screens.
-- **A broker now**, ahead of any listener. Set aside by the owner, 2026-12-25: it comes when a
-  topic needs it. A direct request already proves two languages working together.
+- **A broker now**, ahead of any listener. Set aside by the owner on 2026-12-25, who chose "later,
+  when a topic needs it".
 - **Java instead of Kotlin.** As sound on the server, with missing values left to an added checker;
   weak for the client, since Android's current toolkit is Kotlin only.
 - **Spring Boot instead of Ktor.** The most established framework, with the strongest tooling;
-  heavier per service and driven by annotations. The owner chose Ktor (2026-12-25).
+  heavier per service and driven by annotations. The owner chose Ktor on 2026-12-25 (Context).
 - **Flutter (Dart) for the client.** The most mature single code base for desktop and phone, and the
   best fit for a drawn desk; one more language that shares nothing with the core.
 - **Python with a strict type checker for the core** (#88's cheapest path). Set aside on the owner's

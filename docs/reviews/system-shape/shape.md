@@ -23,18 +23,13 @@ questions. The owner's answers are paraphrased; what this session derived is mar
           each: requests over a committed OpenAPI contract; its own data on the one Postgres
 ```
 
-Every part on this picture is proposed except the core with its topics inside or apart, Kotlin for
-the core, and the existing projects joining, which are the owner's (ADR-0006, points 1 and 2).
-
 ## What the core offers
-
-Each line came up in the owner's answers; the topics that asked are named.
 
 | Capability | What it does | Asked for by | Built |
 |---|---|---|---|
-| Addresses | `constellate:<id>`, the id alone; the core knows which part holds it | every topic | first slice |
-| Links | Between addresses, with the owner's reason; a gone target shows as gone | Video games, Contacts, Events, Knowledge | first slice |
-| Health | `GET <base>/health` on every service; Software projects shows them | Software projects | first slice |
+| Addresses | `constellate:<id>`, the id alone; the core knows which part holds it | every topic | with the first topic |
+| Links | Between addresses, with the owner's reason; a gone target shows as gone | Video games, Contacts, Events, Knowledge | with the first topic |
+| Health | `GET <base>/health` on every service; Software projects shows them | Software projects | the skeleton |
 | Suggestions | What background work finds waits for the owner to accept or dismiss | Music, Events, Hardware | later |
 | Calendar feed | Dates of the topics let into it by name, as one iCalendar feed under a token | Events, Contacts, Music | later |
 | Background work | A scheduler for watchers, scrapers and AI agents in any language | Music, Hardware, Health | later |
@@ -44,7 +39,7 @@ Each line came up in the owner's answers; the topics that asked are named.
 
 Sign-in joins the core later, as one session for everything (the owner, 2026-12-25).
 
-**Who holds what** (proposed), so no noun has two owners:
+**Who holds what**, so no noun has two owners:
 
 - **A suggestion** is held by the core: the source that found it, the address it is about, what it
   proposes, and whether the owner accepted or dismissed it. On acceptance the core asks the topic
@@ -92,15 +87,26 @@ From the owner's answers of 2026-12-25; "—" where they named nothing yet.
 
 ## The first slice
 
-Each piece is one pull request with a plan before its code; each reports its measured lines and
-test time against the figures here. All of it runs on the development machine until Q-E is
-answered. The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25).
+The skeleton alone, on the development machine until Q-E is answered. Its plan and code come in
+a pull request of their own, which reports its measured lines and test time against these
+figures.
 
 | Piece | Kind | Lines, code + tests | Test time | Done when |
 |---|---|---|---|---|
 | Skeleton: core, front door, containers, health | program, first step | about 150 + 100 | under 10 s, build included | The front door answers the core's health, and a test from outside finds every other route refused |
-| Addresses and links | program step | about 300 + 250, estimated | under 15 s | A link between two ids is stored and read through the contract; a moved thing keeps its address; a gone target shows as gone |
-| One worker in another language | script | about 60 + 40, estimated | under 5 s | A worker in Python stores a link through the core's contract by a direct request and reads it back |
+
+What comes after it is settled with the first topic (the open list below).
+
+## Rules for the pieces to come
+
+Each rule goes into the plan of the piece that first needs it, with its test.
+
+| Rule | Test | Piece |
+|---|---|---|
+| A topic registers an id with the core before it saves the thing, and may repeat the call; an id registered and never saved shows as gone | The core refuses the registration, and the topic has saved nothing | Addresses |
+| The core declares the interfaces it calls (accept a suggestion, give dates) and topics implement them; the build refuses an import from the core into a topic, the list of topics excepted | A core module that imports a topic does not build | The first piece in which the core calls a topic |
+| If a topic let into the feed does not answer, the whole feed answers with an error, so the calendar app keeps its last copy | Stop one topic, fetch the feed, get the error and not a shorter feed | The calendar feed |
+| A link whose target is gone shows it as gone | Delete a target, read the link, see it marked gone | Links |
 
 ## Open questions, the one list
 
@@ -108,7 +114,7 @@ answered. The broker and the calendar feed come when a topic needs them (the own
 |---|---|---|
 | The server (Q-E) | Which machine, and whether the stack fits: measured so far, 90 MiB for the core and 13 MiB for the front door | Before anything moves off the development machine |
 | The way in | How the owner's devices reach the private parts until sign-in exists; the owner leans to a private network (2026-12-25) | With Q-E |
-| First topic | Which topic carries the template end to end; the roadmap points to Music | After the slice |
+| The first topic | Which topic comes first, where its first screen is built, and whether addresses, links and a worker in another language come with it; the coordinator leans to all three coming with it | After the skeleton |
 | The broker | Which product | With the first topic that announces something |
 | The calendar feed | Its first dates | With Events |
 | A dated entry (Q-G) | What an occasion is | Before any calendar piece |

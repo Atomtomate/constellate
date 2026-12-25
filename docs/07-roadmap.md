@@ -8,7 +8,8 @@ Ordered by dependency, not by date. Written on the day the repository was create
 the same day, when the owner named the tracker as the first priority; the calendar was inserted as
 M3 on 2026-10-06, at the owner's direction. On 2026-12-23 the owner wanted what they choose
 collected and nothing recorded ([00](00-vision-and-scope.md)); the same day they ended M1 as it is
-built, and M2 is next. The GitHub milestones mirror the headings here.
+built, and M2 is next after the system's skeleton (added 2026-12-25). The GitHub milestones mirror
+the headings here.
 
 ---
 
@@ -83,25 +84,23 @@ in use.
 
 The owner accepted [ADR-0006](adr/0006-a-core-with-topic-services.md) on 2026-12-25 and asked for
 the skeleton first. The slice is [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md)'s,
-one pull request per piece, on the development machine until Q-E is answered:
-
-- The skeleton: the Kotlin core, the front door, a container per service, health.
-- Addresses and links in the core.
-- One worker in another language, talking to the core by a direct request.
+on the development machine until Q-E is answered: the skeleton now, the Kotlin core, the front
+door, a container per service and health; the rest is decided with the first topic.
 
 The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25): the broker
 with the first topic that announces something, the feed with Events. The first sequencing rule
-below stands: the collection, M2, comes before anything that reads it, and stays next after the
-slice.
+below stands: the collection, M2, comes before anything that reads it.
 
-**Done when:** a link between two addresses is stored and read through the core's contract, behind
-a front door that refuses everything but health from outside.
+**Done when:** the front door answers the core's health and refuses every other route from
+outside.
 
 ---
 
 ## M2 — The collection
 
-**The product, and next.** What the owner chooses, with what they want to say about it.
+**The product, next after the system's skeleton.** What the owner chooses, with what they want to
+say about it. *Since 2026-12-25 its first screen is built in the client program, not on the
+website (ADR-0006, point 13).*
 
 **Artists and channels first**, added with the phone's **Share button**, beginning with those the
 owner already follows (the owner, 2026-12-23). The same day they decided that the collection is
@@ -165,7 +164,9 @@ The two questions the atlas exists for.
 ## M5 — The apps
 
 What "a system of apps" means is Q-F; this milestone is a placeholder for its answer.
-Nothing here is designed until M2 is in use.
+Nothing here is designed until M2 is in use. *Since 2026-12-25 the client program on the PC and on
+Android begins with M2's first screen ([ADR-0006](adr/0006-a-core-with-topic-services.md), point
+13); what else this milestone holds is asked once M2 is in use.*
 
 ---
 

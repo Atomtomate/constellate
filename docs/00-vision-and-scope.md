@@ -58,9 +58,8 @@ One collection, and what helps to fill it:
 Reachable from a website and from whatever "a system of apps" turns out to mean (Q-F in
 [08](08-open-questions.md)). *Since 2026-12-25* ([ADR-0006](adr/0006-a-core-with-topic-services.md),
 accepted by the owner): a core with a service per topic, each topic as deep as it needs, and dates
-leaving as one calendar feed. ADR-0006 proposes a client program on the PC and on Android as the
-main client, in place of the website this document names, and a read-only page as what others are
-handed.
+leaving as one calendar feed. The main client is ADR-0006's point 13, in place of the website this
+document names.
 
 ## What "v1" means
 
@@ -94,7 +93,7 @@ Listed so they can be cut without debate later, and so nobody quietly builds the
 | Playback of anything | The item links out; the source plays it. |
 | Automatic recommendations | The owner is the recommender; the tool remembers. A model can be laid over a well-tagged log later and constrains nothing now. |
 | Multiple users, social features, a public site | Nothing in a private single-user log prevents them later; an owner column from day one is the first cost and a uniqueness migration the rest (02 section 8), and the owner chose to pay the first now *(2026-11-03; [08](08-open-questions.md))*. |
-| Native mobile apps | The website first; what the apps are is Q-F. |
+| Native mobile apps | The website first; what the apps are is Q-F. *Replaced on 2026-12-25 by ADR-0006, point 13.* |
 | Scraping a service's private pages | Imports use each service's export or API, or a file the owner already has. Public pages may be scraped for the calendar's feeds: politely, without a login, and only once each site's terms are read and recorded *(the owner, 2026-10-06)*. |
 
 ## Non-goals, permanently

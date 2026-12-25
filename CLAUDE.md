@@ -121,7 +121,7 @@ that manual names handoffs, the overlay says what takes their place.
 | `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the `retro`. |
 | `docs/handoffs/` | Closed on 2026-12-23. Kept to be read, never added to. |
 | `api/` | The history-files service, package `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002, kept as one service by ADR-0006) — the layers, the migrations, the tests, and `api/openapi.json`, its contract. See `api/CLAUDE.md`. |
-| `web/` | Today's web client: React + Vite, TypeScript, a consumer of the client generated from the contract. ADR-0006 proposes a client program as the main client; this one grows no further. See `web/README.md` and `web/CLAUDE.md`. |
+| `web/` | Today's web client: React + Vite, TypeScript, a consumer of the client generated from the contract. It grows no further (ADR-0006, point 13). See `web/README.md` and `web/CLAUDE.md`. |
 | `compose.yaml` | The development Postgres: one server on `127.0.0.1:5432` shared with the sibling project, this project's database and role on it. The API runs on the host. |
 | `infra/` | What runs the stack, and what makes a machine ready to build on: `python infra/ready.py` for a new worktree or clone, which a cloud session runs by itself. The rig — the stack script, the Caddyfile, the scheduled task — is Q-E's and arrives with its answer. Edited from the session; no specialist owns it. See `infra/README.md`. |
 | `scripts/` | Small checks, for the hooks and the build. See `scripts/README.md`. |

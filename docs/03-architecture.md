@@ -7,8 +7,8 @@
 *Last updated: 2026-12-23*
 
 > **Superseded in part since 2026-12-25** ([ADR-0006](adr/0006-a-core-with-topic-services.md),
-> accepted by the owner). Constellate is a core with topic services and a language per part; a
-> client program is proposed as the main client. This page now describes one of those services,
+> accepted by the owner). Constellate is a core with topic services and a language per part; the
+> main client is its point 13. This page now describes one of those services,
 > the history files in `api/`, and its conventions and layering, which stay as the pattern inside
 > every service. It is rewritten around the core with the skeleton; until then the shape is
 > [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md).

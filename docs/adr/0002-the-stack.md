@@ -218,8 +218,8 @@ The reasons, strongest first:
 - **Superseded by ADR-0006.** *Revised 2026-12-25.* Constellate is a core with topic services and
   a language per part. What this ADR built stays, as one service: the Python package in `api/`,
   its importers, its contract and its layering, which ADR-0006 keeps as the pattern inside each
-  service. ADR-0006 proposes a client program in place of its website as the main client, and its
-  file-ownership map covers that service only. It was safe to supersede because nothing of the
+  service. Its website is no longer the main client (ADR-0006, point 13), and its file-ownership
+  map covers that service only. It was safe to supersede because nothing of the
   core is built yet: no code moves, and every rule of this ADR that the history files rely on is
   kept by ADR-0006.
 - **No poller and no extension.** *Revised 2026-12-23: the owner wants nothing recorded

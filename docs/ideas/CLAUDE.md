@@ -63,10 +63,10 @@ When you do develop one:
 
 Optional, and useful once an idea reaches `shaped`. Rules:
 
-- Match the decided stack ([ADR-0002](../adr/0002-the-stack.md)): Python 3.13, FastAPI,
-  SQLAlchemy 2 and Alembic on Postgres in `api/`, package `constellate`; React + Vite +
-  TypeScript in `web/`. A sketch respects the layers [`03`](../03-architecture.md) states: a
-  source adapter knows HTTP or a file format and never SQL.
+- Match the decided shape ([ADR-0006](../adr/0006-a-core-with-topic-services.md)): Kotlin for the
+  core and its topics, each part's language chosen when it is built; the history files stay
+  Python in `api/`, package `constellate`. A sketch respects the layers
+  [`03`](../03-architecture.md) states: a source adapter knows HTTP or a file format and never SQL.
 - Types, signatures and docstrings. Bodies are `raise NotImplementedError` or a comment. The
   point is to make the shape concrete, not to write the feature.
 - **Always inside a fenced block, in the Markdown file. Never a `.py` file, never wired into
