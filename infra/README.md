@@ -5,8 +5,8 @@ What is here now:
 - `ready.py` — makes a checkout ready to work in, below.
 - `cloud_start.py` — what a cloud session runs first, below.
 - `stack/` — what runs on the server (ADR-0006): `compose.yaml` starts the front door and a
-  container per service, today the core; `Caddyfile` is the front door, routing `/core/*` to the
-  core. `docker compose -f infra/stack/compose.yaml up -d --build` from the repository root starts
+  container per service, today the core; `Caddyfile` is the front door, which until sign-in passes
+  only `GET /core/health` to the core; `check.sh` asks that from outside. `docker compose -f infra/stack/compose.yaml up -d --build` from the repository root starts
   it on 127.0.0.1:8080. Its public name and TLS arrive with Q-E's answer.
 - `postgres/init-constellate.sql` — creates the `constellate` database and the role that owns
   it on the Postgres that `compose.yaml` at the repository root describes. That file says how

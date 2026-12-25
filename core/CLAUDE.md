@@ -11,6 +11,7 @@ Everything runs from `core/` through the wrapper, with a JDK 21 on the machine.
 ./gradlew test                        # the tests, the contract check among them
 ./gradlew :server:run                 # the core on 8080: http://127.0.0.1:8080/core/health
 docker compose -f ../infra/stack/compose.yaml up -d --build   # front door and core
+../infra/stack/check.sh               # through the front door: health answers, nothing else
 ```
 
 Settings are environment variables: `CONSTELLATE_CORE_PORT` (default 8080) and

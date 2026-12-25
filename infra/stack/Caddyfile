@@ -2,11 +2,16 @@
 # A prefix is passed through unstripped (`handle`, never `handle_path`): every service knows its
 # own base path, and its contract names it (docs/03-architecture.md, Conventions).
 #
-# It listens on plain HTTP inside the stack. The public name, and with it TLS, arrives with
-# Q-E's answer (docs/08-open-questions.md); so does the history-files service's route.
+# Until sign-in exists it passes only the core's health and refuses every other route (ADR-0006,
+# point 8); `check.sh` asks that from outside. It listens on plain HTTP inside the stack; the public
+# name, and with it TLS, arrives with Q-E's answer (docs/08-open-questions.md).
 
 :80 {
-	handle /core/* {
+	@health {
+		method GET
+		path /core/health
+	}
+	handle @health {
 		reverse_proxy core:8080
 	}
 

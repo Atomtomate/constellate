@@ -9,8 +9,8 @@ modules. The front door is configuration, and the outside check below a script.
 
 **Done when.** On the development machine, `docker compose -f infra/stack/compose.yaml up` starts
 the front door and the core; through the front door `GET /core/health` answers `{"status":"ok"}`,
-and every other path, `/core/...` included, answers 404 in the error envelope. A script asks those
-from outside the containers, in CI as well.
+and every other request, a `POST` to the health path and other `/core/...` paths included, answers
+404 in the error envelope. A script asks those from outside the containers, in CI as well.
 
 **Modules and files**
 
@@ -23,8 +23,8 @@ from outside the containers, in CI as well.
 | `core/server/.../Errors.kt` | `ErrorCode`, `ErrorDetail`, `ErrorBody`, `Application.installErrorEnvelope()` |
 | `core/server/.../CoreTest.kt` | Four tests, below |
 | `core/Dockerfile` | Built with the wrapper, run on a JRE |
-| `infra/stack/compose.yaml`, `Caddyfile` | The front door and the core; Caddy passes only `/core/health` |
-| `infra/stack/check.sh` | The outside check: health answers, three other paths are refused |
+| `infra/stack/compose.yaml`, `Caddyfile` | The front door and the core; Caddy passes only `GET /core/health` |
+| `infra/stack/check.sh` | The outside check: health answers; four other requests are refused, one of which the core itself would answer 405 |
 | `.github/workflows/core.yml`, `scripts/gates.py` | The `core` area: the tests, the container, the outside check |
 
 **Names and their docstrings**

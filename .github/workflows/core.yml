@@ -1,17 +1,19 @@
 name: Core
 
-# Triggered by changes under core/, the Kotlin core program (ADR-0006). The path list lives once
-# in scripts/gates.py's AREAS, and scripts/tests/test_checks.py fails when this file and that
-# list disagree.
+# Triggered by changes under core/, the Kotlin core program (ADR-0006), and under infra/stack/,
+# the front door it is reached through. The path list lives once in scripts/gates.py's AREAS, and
+# scripts/tests/test_checks.py fails when this file and that list disagree.
 
 on:
   pull_request:
     paths:
       - "core/**"
+      - "infra/stack/**"
   push:
     branches: [main]
     paths:
       - "core/**"
+      - "infra/stack/**"
   workflow_dispatch:
 
 concurrency:
@@ -41,5 +43,8 @@ jobs:
         # client is generated from.
         run: ./gradlew test
 
-      - name: The container builds
-        run: docker build --quiet --tag constellate-core .
+      - name: The front door lets only the core's health through, asked from outside
+        run: |
+          docker compose -f ../infra/stack/compose.yaml up -d --build --quiet-pull
+          ../infra/stack/check.sh
+          docker compose -f ../infra/stack/compose.yaml down
