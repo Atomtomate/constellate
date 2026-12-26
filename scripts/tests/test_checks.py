@@ -272,6 +272,15 @@ class Gates(unittest.TestCase):
                 self.assertEqual(git_cmd.out("config", "told.here", cwd=here), "yes")
                 self.assertEqual(git_cmd.out("config", "core.fsmonitor", cwd=here), "false")
 
+    def test_a_check_that_names_a_file_of_its_folder_finds_it(self):
+        for area, (_, folder, _, checks) in gates.AREAS.items():
+            for _, command in checks:
+                tool = command.split()[0]
+                if tool.startswith("./"):
+                    with self.subTest(command):
+                        found = Path(gates.program(area, tool))
+                        self.assertTrue(found.is_file() and found.parent == ROOT / folder, found)
+
     def test_a_tool_that_is_missing_is_the_builds_and_one_that_fails_is_not(self):
         with mock.patch.dict(gates.AREAS, {"x": ([], ".", None, [])}):
             self.assertTrue(gates.run("x", "no-such-tool-anywhere"))

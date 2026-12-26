@@ -80,7 +80,7 @@ in use.
 
 ---
 
-## The first slice of the system — **next** *(added 2026-12-25)*
+## The first slice of the system — **done** *(2026-12-25, PR #92)*
 
 The owner accepted [ADR-0006](adr/0006-a-core-with-topic-services.md) on 2026-12-25 and asked for
 the skeleton first. The slice is [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md)'s,

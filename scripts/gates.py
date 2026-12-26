@@ -33,6 +33,9 @@ AREAS = {
         (False, "pytest -q"),
         (False, "python scripts/export_openapi.py --check"),
     ]),
+    "core": (["core/**", "infra/stack/**"], "core", None, [
+        (False, "./gradlew test"),
+    ]),
     "web": (["web/**", "api/openapi.json"], "web", "web/node_modules", [
         (False, "npm run check:api-types"),
         (False, "npm test"),
@@ -61,6 +64,17 @@ def due(paths: list[str], staged: bool) -> list[tuple[str, str]]:
     ]
 
 
+def program(area: str, tool: str) -> str:
+    """The file a check's first word starts: the venv's in the API, `./name` in the area's own
+    folder (where Windows finds `name.bat`), and otherwise the one on PATH."""
+    folder = ROOT / AREAS[area][1]
+    if tool.startswith("./"):
+        return shutil.which(tool[2:], path=folder) or tool
+    if area == "api":
+        return shutil.which(tool, path=VENV) or tool
+    return sys.executable if tool == "python" else shutil.which(tool) or tool
+
+
 def run(area: str, command: str) -> bool:
     """Whether a check passed; one whose tools are not installed here is the build's to run."""
     _, folder, needs, _ = AREAS[area]
@@ -68,10 +82,7 @@ def run(area: str, command: str) -> bool:
         print(f"  no {needs} here, so the build runs it; `python infra/ready.py` installs it")
         return True
     tool, *rest = command.split()
-    if area == "api":
-        tool = shutil.which(tool, path=VENV) or tool
-    else:
-        tool = sys.executable if tool == "python" else shutil.which(tool) or tool
+    tool = program(area, tool)
     env = {**os.environ, "PYTHONUTF8": "1"}
     try:
         return not subprocess.run([tool, *rest], cwd=ROOT / folder, env=env).returncode

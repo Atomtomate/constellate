@@ -120,8 +120,8 @@ not yet confirmed by the owner (Consequences, the first note).
     review).
 14. **Broadcasts go through one broker**, the CloudEvents envelope the leaning (accepted at
     `fb4d2db`). The broker, and the choice of its product, come with the first topic that announces
-    something to listeners it does not know (the owner, 2026-12-25, who chose "later, when a topic
-    needs it" for both the broker and the calendar feed). A broadcast must not be lost while a
+    something to listeners it does not know (the owner, 2026-12-25, who chose "Later, when a topic
+    needs them" for the broker and the calendar feed). A broadcast must not be lost while a
     listener is down (changed on review).
 
 The languages, part by part:
@@ -163,9 +163,9 @@ The languages, part by part:
   first slice is the skeleton; addresses, links and a worker in another language are settled with
   the first topic (the shape's open list). The broker and the calendar feed come when a topic needs
   them (the owner, 2026-12-25); the feed with Events, which also waits on Q-G. M2, the collection,
-  comes next after the skeleton, its first screen in the client program: its first topic is Music,
-  whose tables #74 proposes, to be rewritten as data of Music's own; Q-H and Q-I are answered within
-  it (changed on review).
+  comes next after the skeleton, its first screen in the client program. Which topic comes first is
+  open, Music the leaning; for Music, #74's tables would be rewritten as data of Music's own, and
+  Q-H and Q-I answered within it (changed on review).
 - **What becomes easy.** A topic in any language, an existing project joining, a failing scraper
   that takes nothing else down.
 - **What it costs.**
@@ -194,8 +194,8 @@ The languages, part by part:
   and search across topics hard. Point 12 keeps it reachable.
 - **A website as the main client.** What the record said until today (Context). It stays for what
   others see, as the hand-over page, and `web/` stays for today's screens.
-- **A broker now**, ahead of any listener. Set aside by the owner on 2026-12-25, who chose "later,
-  when a topic needs it".
+- **A broker now**, ahead of any listener. Set aside by the owner on 2026-12-25, who chose "Later,
+  when a topic needs them".
 - **Java instead of Kotlin.** As sound on the server, with missing values left to an added checker;
   weak for the client, since Android's current toolkit is Kotlin only.
 - **Spring Boot instead of Ktor.** The most established framework, with the strongest tooling;

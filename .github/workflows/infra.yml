@@ -5,9 +5,9 @@ name: Infra
 # once in scripts/gates.py's AREAS, and scripts/tests/test_checks.py fails when this file
 # and that list disagree.
 #
-# ADR-0002's appendix gives this area the stack script's tests and a Caddyfile that validates
-# as well; both files carry Q-E's answer (the host, the public name) and arrive with it, and
-# so do their steps here.
+# The server's stack is parsed and its front door's Caddyfile validated here; the stack script's
+# tests, which ADR-0002's appendix gave this area too, arrive with Q-E's answer (the host, the
+# public name).
 
 on:
   pull_request:
@@ -41,6 +41,11 @@ jobs:
         # init script it mounts is checked by the database the day it is first run, not
         # here.
         run: docker compose config --quiet
+
+      - name: The server's stack parses, and its front door's Caddyfile validates
+        run: |
+          docker compose -f infra/stack/compose.yaml config --quiet
+          docker run --rm -v "$PWD/infra/stack/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
       - uses: actions/setup-python@v5
         with:
