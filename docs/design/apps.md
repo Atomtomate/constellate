@@ -28,7 +28,7 @@ that have no repository yet. Up: [the general design](general.md).
 
 | Project | Role | Notes for its design |
 |---|---|---|
-| Collector and knowledge base | The way in for whatever the owner finds, and where it is kept | Two paths, collecting and displaying, which may end up as one interface. Bookmarks become part of it. Display likely with a notes tool and a custom frontend (the owner, 2026-12-26) |
+| Collector and knowledge base | The way in for whatever the owner finds, and where it is kept. It also gives out the ids of things and keeps their list (the owner, 2026-12-27) | Two paths, collecting and displaying, which may end up as one interface. Bookmarks become part of it. Display likely with a notes tool and a custom frontend (the owner, 2026-12-26) |
 | Sports | Parked | May be folded into Health. An idea: it lets a chosen group of contacts know about a planned session (the owner, 2026-12-26) |
 
 ## Open questions

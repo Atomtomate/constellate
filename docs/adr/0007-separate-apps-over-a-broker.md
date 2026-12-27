@@ -45,7 +45,7 @@ What that does to ADR-0006:
 | 2. Kotlin for the core and the Kotlin topics; other parts choose | Stays. New interfaces of the apps are Kotlin too (the owner, 2026-12-26) |
 | 3. Every part answers HTTP against an OpenAPI file; `docs/03`'s layering inside every service | Replaced: no part has to answer HTTP, and an app's inside is its own. The parts that answer HTTP today keep their committed, checked files; the layering stays the history-files service's; `docs/03`'s conventions stay where a project names them, as Events and Music do |
 | 4. Each service owns its data, on the one Postgres server; no part reads another's database | The rule stays; the one server goes. On the owner's server, each app that uses Postgres runs one of its own, so that it can be started, updated and restored alone (the owner agreed on 2026-12-27). It costs about 35 MB of memory per app, as the events session reported on 2026-12-27. That a development machine may go on sharing one is the design session's reading. Tables of a topic inside the core no longer arise |
-| 5. An address made of the id alone | Open again: without a core that knows every id, a message has to find its way |
+| 5. An address made of the id alone; the core knows which part holds it | The id alone stays. It comes from the knowledge base, and nobody keeps which app holds the thing: a question about an id goes to all connected apps (the owner, 2026-12-27) |
 | 6. The core keeps the links | Open, with the core |
 | 7. One front door; a container per service, all started together | The front door and the containers stay for what is reached over HTTP on the server. "All started together" goes: each project starts its own. That the broker is not reached through it is the design session's reading |
 | 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Events serves the calendar feed, not the core (the owner agreed on 2026-12-27) |
@@ -56,6 +56,9 @@ What that does to ADR-0006:
 
 ## Consequences
 
+- **Revised on point 5.** *2026-12-27, change 3.* The accepted text left the form of an address
+  open. The owner then decided where ids come from and how a thing is found. Safe to change: no
+  app points to another's thing yet.
 - **Revised before the acceptance.** *2026-12-27.* The text merged in #93 kept ADR-0006's one
   Postgres server for the apps on the owner's server. The events project pointed out that it ties
   the apps' upgrades and restores together, which running alone is meant to avoid. Safe to change:

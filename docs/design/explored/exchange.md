@@ -5,8 +5,9 @@ nothing in it binds. Up: [the exchange](../exchange.md).
 
 > The parts about revisions, epochs, tombstones and the outbox are the complicated answer to the
 > traps listed in the note above. The owner's leaning is to settle order and races with the log's
-> sequence numbers instead, which may replace much of this. The form of an address and the role
-> of "the core", both used below, are open in the general design.
+> sequence numbers instead, which may replace much of this. An address here
+> carries the kind of thing and is answered by one app; since change 3 ids come from the knowledge
+> base, and a question about one goes to all apps. The role of "the core" is open.
 
 Numbers marked * are guesses.
 
