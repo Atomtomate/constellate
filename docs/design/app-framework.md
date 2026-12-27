@@ -13,7 +13,9 @@ Two things in one place (the owner, 2026-12-27):
 | **A common app structure** | An app built on it gets its structure ready-made: four places, running under one of three thread models (levels of separation) |
 | **Shared code** | What every app would otherwise write again, the broker code first |
 
-It is a framework for apps, not only a collection of functions.
+It is a framework for apps, not only a collection of functions. Since 2026-12-27 it has a repository
+of its own, [`constellate-framework`](https://github.com/Atomtomate/constellate-framework), whose
+session also works out [the exchange](exchange.md).
 
 ## The app structure
 
@@ -76,7 +78,7 @@ It is a framework for apps, not only a collection of functions.
 
 | Question | Note |
 |---|---|
-| Where it lives, and how each app gets it | The design session recommends a repository of its own, created with its first code, and taken in as a pinned submodule, as the agents are. The message specs stay in this repository, since apps in other languages need them too |
+| How each app gets it, and follows a new version | The design session recommends a pinned submodule, as the agents are. The message specs stay in this repository, since apps in other languages need them too |
 | How the hub gets one version of the parts the docked apps share | Each app pins its own |
 | How closely storage is described | |
 | What the framework guarantees under each thread model, and what stays the app's care | To be worked out with the first app |

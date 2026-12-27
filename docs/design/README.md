@@ -23,6 +23,9 @@ Each once, at the highest place it affects.
 | Every project | [`general.md`](general.md), with a row in [`changes.md`](changes.md) |
 | Something personal of the owner's | No public repository |
 
+What a project needs on the owner's server or PC, it asks of one session for all of them,
+"Operations: server and PC" (the owner, 2026-12-27).
+
 ## What a project's `ROLE.md` says
 
 | Section | Answers |

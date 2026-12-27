@@ -8,10 +8,12 @@ that have no repository yet. Up: [the general design](general.md).
 
 | Project | State | Its role |
 |---|---|---|
-| Events: events, the calendar, to-dos | First service being built | [`constellate-events`](https://github.com/Atomtomate/constellate-events) |
+| Events: events, the calendar, to-dos | First service built | [`constellate-events`](https://github.com/Atomtomate/constellate-events) |
 | Music | Set up | [`constellate-music`](https://github.com/Atomtomate/constellate-music) |
 | Contacts | Set up | Its own repository |
-| Health | Repository empty | None yet |
+| Health | Being set up. Its data is kept by the program, never in the repository (the owner, 2026-12-27) | [`constellate-health`](https://github.com/Atomtomate/constellate-health), none yet |
+| App framework, and the exchange | Being set up | [`constellate-framework`](https://github.com/Atomtomate/constellate-framework), none yet |
+| Observatory: the owner's projects and their health | Nothing built | [`observatory`](https://github.com/Atomtomate/observatory) |
 | Board game tracker | Running; joins with its own frontends | None yet |
 | Community site | Running; joins with its own pages, if the owner decides so there | None yet |
 

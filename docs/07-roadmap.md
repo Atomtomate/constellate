@@ -93,8 +93,8 @@ below stands: the collection, M2, comes before anything that reads it.
 
 *Since 2026-12-27* ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)) the broker comes now, with
 the app framework and the first scaffolding for observability beside it. Events was put first on
-2026-12-26, in a repository of its own, and is being built. In which order the exchange, the
-framework, Music and M2 follow is not decided; the owner is asked.
+2026-12-26, in a repository of its own, and its first service is built. The app framework, and
+with it the exchange, was started on 2026-12-27. When Music and M2 follow is not decided.
 
 **Done when:** the front door answers the core's health and refuses every other route from
 outside.

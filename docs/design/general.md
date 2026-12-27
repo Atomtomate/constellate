@@ -78,7 +78,7 @@ An idea moves up to this page only when a part's design shows that every app mus
 | Which app holds [the collection](../07-roadmap.md#m2--the-collection): Music its artists, the knowledge base the rest, or an app of its own | The apps | Before the collection's first table or screen |
 | Whether a core remains, as one more app, and what it holds | The exchange; the hub | The first link between two apps |
 | How an interface reaches its service from another machine, and how the owner's devices reach private parts | The hub | The first interface on another machine than its service |
-| Where the app framework lives, now that each app has its own repository. The design session recommends a repository of its own | The app framework | The first shared code |
+| How an app takes the framework in, and how it follows a new version | The app framework | The first app that uses it |
 | What the framework guarantees at each level of separation | The app framework | The first app |
 | Which project builds the observability application | Observability | Before its first screen |
 | How the tracker and the community site join | The apps | Each joins |
