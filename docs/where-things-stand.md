@@ -22,6 +22,8 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 
 ## To do, not urgent
 
+- The projects' repositories carry the same check scripts as copies, about 650 lines each. One home
+  for them is worth it the first time a fix has to go into all of them.
 - ADR-0003 needs a dated revision for #60, which nobody has written: an offline play starts at the
   device's stamp, and a record whose identifier changed is known by its start and length.
 - `api/src/constellate/main.py` sets `root_path`, which FastAPI calls deprecated.
