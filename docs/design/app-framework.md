@@ -11,7 +11,7 @@ Two things in one place (the owner, 2026-12-27):
 | It provides | Meaning |
 |---|---|
 | **A common app structure** | An app built on it gets its structure ready-made: four places, running under one of three thread models (levels of separation) |
-| **Shared code** | What every app would otherwise write again, the broker code first |
+| **Shared code** | What every app would otherwise write again |
 
 It is a framework for apps, not only a collection of functions. Since 2026-12-27 it has a repository
 of its own, [`constellate-framework`](https://github.com/Atomtomate/constellate-framework), whose
@@ -46,11 +46,13 @@ session also works out [the exchange](exchange.md).
 | It fixes the places and the thread models, not how an app writes its logic inside them | The design session's reading of "little imposed structure" |
 | An app may be built differently; it then still follows the exchange's written specs | The owner, 2026-12-27 |
 | The framework changes when designing an app brings a better idea | The owner, 2026-12-27 |
+| An app takes the framework in as a submodule pinned to a commit, and moves to a newer version when it chooses. The steps are in the framework's [`ROLE.md`](https://github.com/Atomtomate/constellate-framework/blob/main/ROLE.md#offers) | The owner, 2026-12-27 |
 
 ## Shared code, ideas so far
 
 | Idea | Standing |
 |---|---|
+| [The contract for importers](https://github.com/Atomtomate/constellate-framework/blob/main/importer/src/main/kotlin/constellate/framework/Importer.kt): what brings things in from a source, and what it promises the app | Built, and still in work: the owner approved it on 2026-12-27 and expects the first real importers to change it |
 | A broker client that connects in the background; a stand-in for running alone; a stand-in for tests without a broker | Likely |
 | Storage helpers, described more closely than the rest since every app has a store | To be designed; an existing solution is preferred to an invented one |
 | HTTP helpers, for the apps that use HTTP | Idea |
@@ -78,7 +80,6 @@ session also works out [the exchange](exchange.md).
 
 | Question | Note |
 |---|---|
-| How each app gets it, and follows a new version | The design session recommends a pinned submodule, as the agents are. The message specs stay in this repository, since apps in other languages need them too |
-| How the hub gets one version of the parts the docked apps share | Each app pins its own |
+| Whether an app on another Kotlin version than the framework's can take it in | Tried with a small app on the same version only |
 | How closely storage is described | |
 | What the framework guarantees under each thread model, and what stays the app's care | To be worked out with the first app |
