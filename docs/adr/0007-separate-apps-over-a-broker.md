@@ -45,7 +45,7 @@ What that does to ADR-0006:
 | 5. An address made of the id alone | Open again: without a core that knows every id, a message has to find its way |
 | 6. The core keeps the links | Open, with the core |
 | 7. One front door; a container per service | Stays for what is reached over HTTP. That the broker is not reached through it is the design session's reading |
-| 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Which project serves the feed is open: Events' role file claims it |
+| 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Events serves the calendar feed, not the core (the owner agreed on 2026-12-27) |
 | 11. `GET <base>/health` on every service | Stays for parts that answer HTTP. How an app without HTTP says how it is: the observability page |
 | 12. No import from one topic into another; one list of topics | The first half stays, wherever two apps share a build. The list goes with the core |
 | 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. Which app holds the collection, and with it M2's first screen, is open |
