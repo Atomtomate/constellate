@@ -1,8 +1,8 @@
 # The desk as the hub: a plan
 
 First draft, 2026-12-27, by the design session. **Proposals, not decisions**, unless a row says it
-is the owner's. Each point is settled with the owner in turn, in the order below. It is meant for the
-hub's page in the shared design on `main`, which leaves the choice of the stage to these sessions.
+is the owner's. Each point is settled with the owner in turn, in the order below. It is meant for
+the hub's page in the shared design on `main`, which leaves the choice of the stage to these sessions.
 
 ## What is given
 
@@ -29,7 +29,7 @@ the back is empty wood and nothing else changes.
 
 | # | Point | Proposal | Settled |
 |---|---|---|---|
-| 1 | What opening an instrument does | The app opens on the leather, large; the back stays; the other instruments wait at the edge. On an ultrawide screen a second app fits beside it | no |
+| 1 | Where a program runs and opens | Both: started from the desk, a program runs inside the hub and uses the hub's frontend; it can also be started alone. How it is laid out inside the hub is still a proposal: large on the leather, the back stays, the other instruments wait at the edge, and an ultrawide screen fits a second one beside it | the owner, 2026-12-27; the layout is open |
 | 2 | What decides what is on the desk | One ordered list the owner arranges by dragging. From the top, whatever fits is an instrument. One that is pinned never leaves | no |
 | 3 | How a new app arrives | It appears in a drawer by itself, and gets an instrument once it offers one and the owner pulls it out | no |
 | 4 | What an app must offer | A name and a way to open it. An instrument, search and a large form are extras. An app with its own pages, such as the board game tracker, opens in its own window | no |
