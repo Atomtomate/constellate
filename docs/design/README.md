@@ -6,6 +6,7 @@ can be looked up later (asked for on 2026-12-23).
 - [`ledger.md`](ledger.md): the kinds of media and interests
 - [`where-it-stands.md`](where-it-stands.md): what is tied down, what holds a place, what is open
 - [`rounds.md`](rounds.md): what was shown and what the owner said
+- [`desk-as-hub.md`](desk-as-hub.md): the plan for the desk as Constellate's hub, point by point
 - `sections/`: one file per section, written once it has been worked on with the owner
 
 ## Rules
