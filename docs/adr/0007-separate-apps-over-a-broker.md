@@ -1,8 +1,11 @@
 # ADR-0007 — Separate apps that cooperate over a broker
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
-- **Changes:** [ADR-0006](0006-a-core-with-topic-services.md), point by point (Decision)
+- **Accepted:** 2026-12-27, by the owner, with the point on Postgres changed the same day
+  (Consequences, the first note)
+- **Supersedes:** [ADR-0006](0006-a-core-with-topic-services.md); the table under Decision says
+  which of its points still hold
 
 ## Context
 
@@ -41,7 +44,7 @@ What that does to ADR-0006:
 | 1. A core with topic modules around it | Replaced: a topic is an app that can run alone. Whether a core remains, as one more app, is open |
 | 2. Kotlin for the core and the Kotlin topics; other parts choose | Stays. New interfaces of the apps are Kotlin too (the owner, 2026-12-26) |
 | 3. Every part answers HTTP against an OpenAPI file; `docs/03`'s layering inside every service | Replaced: no part has to answer HTTP, and an app's inside is its own. The parts that answer HTTP today keep their committed, checked files; the layering stays the history-files service's; `docs/03`'s conventions stay where a project names them, as Events and Music do |
-| 4. Each service owns its data, on the one Postgres server; no part reads another's database | Stays. The one server is where the apps on the owner's server keep their databases; an app that runs elsewhere brings its own store (the design session's reading). Tables of a topic inside the core no longer arise |
+| 4. Each service owns its data, on the one Postgres server; no part reads another's database | The rule stays; the one server goes. On the owner's server, each app that uses Postgres runs one of its own, so that it can be started, updated and restored alone (the owner agreed on 2026-12-27). It costs about 35 MB of memory per app, as the events session reported on 2026-12-27. That a development machine may go on sharing one is the design session's reading. Tables of a topic inside the core no longer arise |
 | 5. An address made of the id alone | Open again: without a core that knows every id, a message has to find its way |
 | 6. The core keeps the links | Open, with the core |
 | 7. One front door; a container per service, all started together | The front door and the containers stay for what is reached over HTTP on the server. "All started together" goes: each project starts its own. That the broker is not reached through it is the design session's reading |
@@ -53,6 +56,10 @@ What that does to ADR-0006:
 
 ## Consequences
 
+- **Revised before the acceptance.** *2026-12-27.* The text merged in #93 kept ADR-0006's one
+  Postgres server for the apps on the owner's server. The events project pointed out that it ties
+  the apps' upgrades and restores together, which running alone is meant to avoid. Safe to change:
+  the first setup on that server, Events', was already planned this way.
 - **The projects set up against ADR-0006 have to follow.** Events, Music and Contacts name its HTTP
   rule as binding. This is change 1 in [`changes.md`](../design/changes.md#the-changes), and the
   first use of that process. What Events has built over HTTP stays valid as its own interface.

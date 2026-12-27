@@ -1,9 +1,10 @@
 # ADR-0006 — A core with topic services, and a language per part
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0007](0007-separate-apps-over-a-broker.md), 2026-12-27. Its table
+  says which points still hold
 - **Date:** 2026-12-25
 - **Accepted:** 2026-12-25, by the owner: the text at `fb4d2db` in #90
-- **Revised:** 2026-12-25, on review after the acceptance (Consequences, the first note)
+- **Revised:** 2026-12-25, on review after the acceptance (Consequences, "Revised on review")
 - **Supersedes:** [ADR-0002](0002-the-stack.md) (Consequences)
 
 ## Context
@@ -67,7 +68,7 @@ no general framework holding a topic back (2026-12-23).
 
 Each point says whose it is: **the owner's**, with the date; **accepted at `fb4d2db`**, proposed
 by this session in the text the owner accepted; or **changed on review**, after the acceptance and
-not yet confirmed by the owner (Consequences, the first note).
+not yet confirmed by the owner (Consequences, "Revised on review").
 
 1. **A core program with topic modules around it; a topic runs inside the core or as a service of
    its own** (the owner, 2026-12-25). This session reads the owner's central hub program as this
@@ -136,11 +137,12 @@ The languages, part by part:
 
 ## Consequences
 
-- **Changed by [ADR-0007](0007-separate-apps-over-a-broker.md).** *2026-12-27.* Topics become apps
-  that can run alone (point 1), no part has to answer HTTP (3), one client program becomes a hub
-  and an interface per app (13), the broker comes now (14), and the form of an address and the
-  core's place are open again (5, 6). Its table says what holds of each point. Safe to change: only
-  the skeleton is built here, and what Events has built over HTTP stays valid as its own interface.
+- **Superseded by [ADR-0007](0007-separate-apps-over-a-broker.md).** *2026-12-27.* Topics become
+  apps that can run alone (point 1), no part has to answer HTTP (3), each app has a Postgres of
+  its own (4), one client program becomes a hub and an interface per app (13), the broker comes
+  now (14), and the form of an address and the core's place are open again (5, 6). Its table says
+  what holds of each point. Safe to change: only the skeleton is built here, and what Events has
+  built over HTTP stays valid as its own interface.
 - **Revised on review after the acceptance.** *2026-12-25.* The owner accepted the text at
   `fb4d2db`. Two review passes on #90 then found what it left out, and these points changed: 4 (a
   topic's tables inside the core), 5 (the address is the id alone, no longer the topic and the id),

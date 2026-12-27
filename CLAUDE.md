@@ -146,18 +146,18 @@ These are decided. Changing one needs an ADR, not a commit.
 - **A written contract is the only path to a part's data.** No part reads another's database.
   Projects cooperate over one broker, each message with a written spec; how a project's own
   interface reaches its data is its own choice, HTTP or not. Inside the history-files service in
-  `api/`, the importers reach the data through `services/` (ADR-0007, ADR-0006).
+  `api/`, the importers reach the data through `services/` (ADR-0007).
 - **A part that answers HTTP here commits its OpenAPI file, and CI checks it**; every client
   generates from it; `api/openapi.json` is the history-files service's. Regenerate it after any
-  change to a service's surface (ADR-0006).
+  change to a service's surface (ADR-0006, point 3, kept for the parts here by ADR-0007).
 - **What all projects share changes only by [`docs/design/changes.md`](docs/design/changes.md)**, so
   that a change found in one project reaches the others (ADR-0007).
 - **One ingestion path.** Every source of the log produces the same draft event and exactly one
-  service persists it; a new source is an adapter, never a second write path (ADR-0003, kept by
-  ADR-0006).
+  service persists it; a new source is an adapter, never a second write path (ADR-0003, a rule
+  of the history-files service).
 - **One language per deployable.** Kotlin for the core and the topics written in Kotlin; every
   other part takes its language when it is built; nothing crosses a language boundary but a
-  contract (ADR-0006).
+  contract (ADR-0006, point 2, kept by ADR-0007).
 - **The log holds no catalogue data.** Whatever a catalogue says about an item — its length,
   category, ISRC, per-track artists — is a cache row with a fetch date, refreshable and
   purgeable, never a column of the log (ADR-0003; `docs/02-domain-model.md` §4).

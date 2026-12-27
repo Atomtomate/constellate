@@ -38,8 +38,9 @@ installed by that module: `Health.kt`, `Errors.kt`. Parts are wired with plain c
 function arguments; a dependency-injection library comes only when a module needs one.
 
 Inside, the core keeps the pattern of `docs/03-architecture.md`, "Layers inside the API package",
-by its own choice: no rule asks it of a part any more (ADR-0007). Topics no longer join here as modules: each is an app in a repository of
-its own, and whether a core remains beside them is open (ADR-0007).
+by its own choice: no rule asks it of a part any more (ADR-0007). Topics no longer join here as
+modules: each is an app in a repository of its own, and whether a core remains beside them is open
+(ADR-0007).
 
 ## Style
 

@@ -7,11 +7,10 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 ## Now
 
 - **The system's shape** is [the general design](design/general.md): separate apps that cooperate
-  over a broker ([ADR-0007](adr/0007-separate-apps-over-a-broker.md), changing
-  [ADR-0006](adr/0006-a-core-with-topic-services.md)). How the exchange works is not designed yet,
-  and nothing of the broker is built. ADR-0006's first slice, the skeleton of the core, is
-  built ([07](07-roadmap.md)): the front door passes the core's health and refuses every other
-  route, on the development machine until Q-E is answered.
+  over a broker ([ADR-0007](adr/0007-separate-apps-over-a-broker.md), accepted on 2026-12-27). How
+  the exchange works is not designed yet, and nothing of the broker is built. ADR-0006's first
+  slice, the skeleton of the core, is built ([07](07-roadmap.md)): the front door passes the
+  core's health and refuses every other route, on the development machine until Q-E is answered.
 - **The collection** ([07](07-roadmap.md), M2) waits for two things. The owner works out its form in
   a session of its own, and no screen is built before that. How its data is structured is Q-I in
   [08](08-open-questions.md), and no table is built before that; #74 proposes it and is being
