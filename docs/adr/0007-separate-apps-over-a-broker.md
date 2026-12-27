@@ -39,17 +39,17 @@ What that does to ADR-0006:
 | Point of ADR-0006 | Now |
 |---|---|
 | 1. A core with topic modules around it | Replaced: a topic is an app that can run alone. Whether a core remains, as one more app, is open |
-| 2. Kotlin for the core and the Kotlin topics; other parts choose | Stays. New interfaces are Kotlin |
+| 2. Kotlin for the core and the Kotlin topics; other parts choose | Stays. New interfaces of the apps are Kotlin too (the owner, 2026-12-26) |
 | 3. Every part answers HTTP against an OpenAPI file; `docs/03`'s layering inside every service | Replaced: no part has to answer HTTP, and an app's inside is its own. The parts that answer HTTP today keep their committed, checked files; the layering stays the history-files service's; `docs/03`'s conventions stay where a project names them, as Events and Music do |
-| 4. Each service owns its data; no part reads another's database | Stays |
+| 4. Each service owns its data, on the one Postgres server; no part reads another's database | Stays. The one server is where the apps on the owner's server keep their databases; an app that runs elsewhere brings its own store (the design session's reading). Tables of a topic inside the core no longer arise |
 | 5. An address made of the id alone | Open again: without a core that knows every id, a message has to find its way |
 | 6. The core keeps the links | Open, with the core |
-| 7. One front door; a container per service | Stays for what is reached over HTTP. That the broker is not reached through it is the design session's reading |
+| 7. One front door; a container per service, all started together | The front door and the containers stay for what is reached over HTTP on the server. "All started together" goes: each project starts its own. That the broker is not reached through it is the design session's reading |
 | 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Events serves the calendar feed, not the core (the owner agreed on 2026-12-27) |
 | 11. `GET <base>/health` on every service | Stays for parts that answer HTTP. How an app without HTTP says how it is: the observability page |
 | 12. No import from one topic into another; one list of topics | The first half stays, wherever two apps share a build. The list goes with the core |
-| 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. Which app holds the collection, and with it M2's first screen, is open |
-| 14. A broker later, when a topic needs it | Replaced: now, with NATS and JetStream |
+| 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. Which app holds the collection, and with it M2's first screen, is open. `web/` stays as it is and grows no further |
+| 14. One broker, later, when a topic needs it; no broadcast lost while a listener is down; the CloudEvents envelope as the leaning | One broker stays and now carries all cooperation, not broadcasts alone. It comes now: NATS. That nothing is lost while a listener is down stays, by JetStream's replay. The envelope is open, with the form of a message |
 
 ## Consequences
 
