@@ -1,6 +1,6 @@
 # Constellate: the general design
 
-Layer 1, 2026-12-27, at [change 1](changes.md#the-changes). It gives direction, not a specification.
+Layer 1, 2026-12-27, at [change 2](changes.md#the-changes). It gives direction, not a specification.
 It holds only what shapes everything else. Details live one layer down, as ideas, and stay open
 until the part they belong to is designed. How it is kept: [README](README.md).
 
