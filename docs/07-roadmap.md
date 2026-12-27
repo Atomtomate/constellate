@@ -88,7 +88,8 @@ on the development machine until Q-E is answered: the skeleton now, the Kotlin c
 door, a container per service and health; the rest is decided with the first topic.
 
 The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25): the broker
-with the first topic that announces something, the feed with Events. The first sequencing rule
+with the first topic that announces something, the feed with Events. *Since 2026-12-27 the broker
+comes now* ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)). The first sequencing rule
 below stands: the collection, M2, comes before anything that reads it.
 
 **Done when:** the front door answers the core's health and refuses every other route from

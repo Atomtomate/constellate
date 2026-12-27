@@ -136,6 +136,10 @@ The languages, part by part:
 
 ## Consequences
 
+- **Changed by [ADR-0007](0007-separate-apps-over-a-broker.md).** *2026-12-27.* Topics become apps
+  that can run alone (point 1), no part has to answer HTTP (3), the broker comes now (14), and the
+  form of an address and the core's place are open again (5, 6). Its table says what holds of each
+  point. Safe to change because only the skeleton is built on them.
 - **Revised on review after the acceptance.** *2026-12-25.* The owner accepted the text at
   `fb4d2db`. Two review passes on #90 then found what it left out, and these points changed: 4 (a
   topic's tables inside the core), 5 (the address is the id alone, no longer the topic and the id),

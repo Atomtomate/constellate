@@ -17,7 +17,9 @@ Decisions actually made.
 
 Leanings to argue with; they are not settled.
 
-*(none)*
+| # | Decision |
+|---|----------|
+| [0007](0007-separate-apps-over-a-broker.md) | Separate apps that cooperate over a broker; changes 0006 point by point |
 
 ## Superseded
 

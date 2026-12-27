@@ -112,6 +112,7 @@ fleet's manual names handoffs, the overlay says what takes their place.
 | Path | What |
 |------|------|
 | `docs/adr/` | Decisions. Check status: Accepted, Proposed, Superseded or Parked. |
+| `docs/design/` | What every project of Constellate shares: the general design, a page per part, the list of projects, and how a change reaches them. Start with its `README.md`. |
 | `docs/00`, `02`, `03`, `07`, `08` | Scope, domain model, architecture, roadmap, open questions. |
 | `docs/ideas/` | Idea capture: one file per idea, developed later or never. Has its own `CLAUDE.md`; read it before filing one. |
 | `docs/investigations/` | **Parked** research. Nothing here influences a design decision until deliberately unparked. |
@@ -121,7 +122,7 @@ fleet's manual names handoffs, the overlay says what takes their place.
 | `docs/friction/` | One note per time an agent's process failed it. Written by the agent, read by the weekly agent review. |
 | `docs/handoffs/` | Closed on 2026-12-23. Kept to be read, never added to. |
 | `api/` | The history-files service, package `constellate`: FastAPI, SQLAlchemy and Alembic on Postgres (ADR-0002, kept as one service by ADR-0006) — the layers, the migrations, the tests, and `api/openapi.json`, its contract. See `api/CLAUDE.md`. |
-| `core/` | The core program: Kotlin, Ktor and Gradle (ADR-0006), served under `/core`, with `core/openapi.yaml`, its contract, checked against it by its tests. See `core/CLAUDE.md`. |
+| `core/` | The core program's skeleton: Kotlin, Ktor and Gradle (ADR-0006; whether a core remains is open, ADR-0007), served under `/core`, with `core/openapi.yaml`, its contract, checked against it by its tests. See `core/CLAUDE.md`. |
 | `web/` | Today's web client: React + Vite, TypeScript, a consumer of the client generated from the contract. It grows no further (ADR-0006, point 13). See `web/README.md` and `web/CLAUDE.md`. |
 | `compose.yaml` | The development Postgres: one server on `127.0.0.1:5432` shared with the sibling project, this project's database and role on it. The API runs on the host. |
 | `infra/` | What runs the stack, and what makes a machine ready to build on: `python infra/ready.py` for a new worktree or clone, which a cloud session runs by itself. `infra/stack/` is what runs on the server: the front door and a container per service (ADR-0006); its public name is Q-E's and arrives with its answer. Edited from the session; no specialist owns it. See `infra/README.md`. |
@@ -142,14 +143,15 @@ These are decided. Changing one needs an ADR, not a commit.
   fleet anything (ADR-0001).
 - **A decision is written down before it is built on.** A stack, a schema, an import seam:
   an ADR or an answered question in `docs/08` first, code second.
-- **A service's contract is the only path to its data.** Every part answers HTTP with JSON
-  against its contract; every client — the client program, any app, another service — consumes
-  it on equal terms, and no part reads another's database. A broadcast, once a part has one to
-  make, goes through one broker; none is built until a topic needs it. Inside the history-files
-  service in `api/`, the importers reach the data through `services/` (ADR-0006).
-- **Every service's OpenAPI file is committed and CI-checked**, and every client generates from
-  it; `api/openapi.json` is the history-files service's. Regenerate it after any change to a
-  service's surface (ADR-0006).
+- **A written contract is the only path to a part's data.** No part reads another's database.
+  Projects cooperate over one broker, each message with a written spec; how a project's own
+  interface reaches its data is its own choice, HTTP or not. Inside the history-files service in
+  `api/`, the importers reach the data through `services/` (ADR-0007, ADR-0006).
+- **A part that answers HTTP here commits its OpenAPI file, and CI checks it**; every client
+  generates from it; `api/openapi.json` is the history-files service's. Regenerate it after any
+  change to a service's surface (ADR-0006).
+- **What all projects share changes only by [`docs/design/changes.md`](docs/design/changes.md)**, so
+  that a change found in one project reaches the others (ADR-0007).
 - **One ingestion path.** Every source of the log produces the same draft event and exactly one
   service persists it; a new source is an adapter, never a second write path (ADR-0003, kept by
   ADR-0006).

@@ -9,6 +9,10 @@
 
 ## The system
 
+> *Since 2026-12-27* the whole is described by [the general design](design/general.md)
+> ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)): separate apps that cooperate over a broker,
+> none of which has to answer HTTP. What this section says holds for the parts in this repository.
+
 Since 2026-12-25 ([ADR-0006](adr/0006-a-core-with-topic-services.md), accepted by the owner),
 Constellate is a core program with a service per topic and a language per part; the main client is
 its point 13. The plan the sessions build from is

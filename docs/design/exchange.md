@@ -1,0 +1,62 @@
+# The exchange (the message broker app): ideas
+
+Layer 2, 2026-12-27. Ideas and open questions. Nothing here binds until the exchange is designed,
+except rows marked as the owner's. Up: [the general design](general.md). Explored detail: [layer
+3](explored/exchange.md).
+
+## What the general design asks of it
+
+| Asked | From |
+|---|---|
+| Apps opt in; an app that is not connected still runs | Decisions 1, 3 |
+| It carries queries, commands and events, each with a written spec | Decision 4 |
+| An app that reconnects replays what it missed | Decision 3 |
+
+Decided: NATS with JetStream (the owner, 2026-12-27).
+
+## Ideas so far
+
+| Idea | From | Standing |
+|---|---|---|
+| **Every message gets a sequence number and is stored.** Order and races are settled by that number, the standard log approach. JetStream's streams already number what they store | The owner, 2026-12-27 | The leaning. To be designed here; the sequence number may later move up into the contract apps see |
+| A project keeps its own changes as a numbered list that others read from the last number they had. The events project has built one ([its pull request #2](https://github.com/Atomtomate/constellate-events/pull/2)); a relay could pass such a list on to the broker | The events project | Fits the leaning above; to be tried first |
+| Three kinds of message: a query reads, a command changes, an event says something changed | The design session | Likely |
+| A message goes to a named kind of thing with one owning app, never to "whoever answers" | Review | Likely |
+| "Not connected" is told apart from "nobody answered" | Review | Likely |
+| Specs in one catalogue that every participant is tested against | The design session | Format open |
+| Pictures and files travel beside the exchange, by reference | Review | Idea |
+| Each app has its own broker user, limited to what it may ask | Review | Idea; matters for the projects other people use |
+| Per-thing versions, a restore counter, "deleted" markers, an outbox | Reviews | Set aside as overcomplicated for now (the owner). Written down in [layer 3](explored/exchange.md) as one worked-out variant |
+
+## Traps found in review
+
+Cases any design of the exchange should be tried against. They are tests, not requirements.
+
+| Trap | What goes wrong |
+|---|---|
+| Asking "whoever has dates" | One source is down, the others answer, and the result is silently shorter |
+| A change is saved but the app stops before announcing it | Nobody ever hears of it |
+| A reader was down, or is new | It has missed changes, or all of them |
+| A store is restored from a backup, on either side | Old data can look newer than what readers hold |
+| Two changes to one thing at once; a rule that spans two things | Both are applied |
+| A reader is stuck on one message | It reports nothing waiting |
+| An app that other people use shares the broker | Its users' text reaches the owner's private apps |
+
+## Open questions
+
+| Question | Note |
+|---|---|
+| Does the log's sequence number cover every trap above, and which are left to an app? | The first thing to work out |
+| What an address looks like: with or without the kind of thing in it | A bare id needs a lookup; one with the kind can be routed |
+| The spec format and its checks | |
+| Whether a command may wait for an app that is away, or fails at once | |
+| What "an event" carries: a pointer, or the data | A pointer keeps private data out of the log |
+| Who creates streams and permissions | One set-up step is the idea |
+| Whether a core remains as one more app, holding what belongs to no single app (the links between things) | Open in the general design |
+| How projects with a stack of their own reach the broker | |
+| Whether an interface that needs an answer at once may also call another project directly over HTTP | The events project proposed it (2026-12-26); decision 3 puts cooperation on the broker |
+
+## What may move up to the general design
+
+The sequence number as part of the contract; the form of an address; the three kinds of message,
+if they hold.

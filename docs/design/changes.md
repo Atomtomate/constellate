@@ -1,0 +1,48 @@
+# How the shared design changes
+
+The design is worked out while the apps are built, so an app will regularly find that something
+shared has to be different. This page is how that reaches the others (the owner, 2026-12-27).
+
+## The way of a change
+
+```
+ a project finds: something shared must be different
+    │ 1  it proposes the change here: a pull request or an issue
+    │    saying what was found, what should change, whom it touches
+    ▼
+ this repository's coordinator sizes it
+    │ 2  the owner decides, if other projects must act
+    ▼
+ the design page is changed, and a row is added below
+    │ 3  who is affected comes from the ROLE.md files
+    ▼
+ each affected project adapts, then raises its "Follows" line
+    │ 4  the row closes when all of them have
+    ▼
+ done
+```
+
+| Size | Example | Who decides | The others |
+|---|---|---|---|
+| Local | A project stores something differently | The project | Nothing; no row |
+| Addition | A new optional field in a message | This repository's coordinator | Nothing now; they see the row |
+| Change | The broker orders messages differently | The owner, with a recommendation | Each affected project follows |
+
+## Rules
+
+| Rule | Why |
+|---|---|
+| The project that found it may try the change in its own code first, marked as a trial | Finding out does not wait for approval, and a tried idea is a better proposal |
+| No other project builds on a trial | One experiment does not spread by accident |
+| A session compares its project's "Follows" line with the list when it starts | It catches up even when a message was missed |
+| Once projects are running, the old behaviour stays until the row closes | They can follow one at a time |
+| Several small changes may share one row | The owner is not asked every day |
+
+The comparison is made by hand for now. A check at the start of a session can come once the list is
+in use.
+
+## The changes
+
+| # | Date | What changed, and why | Affects | What they do | Followed by |
+|---|---|---|---|---|---|
+| 1 | 2026-12-27 | The general design replaces parts of ADR-0006: every project can run alone, they cooperate over a broker, and no part has to answer HTTP ([ADR-0007](../adr/0007-separate-apps-over-a-broker.md)) | Events, Music, Contacts | Point to the general design where they name ADR-0006 as binding; add the missing sections to `ROLE.md`. A service already built over HTTP stays as it is | None yet |

@@ -2,9 +2,9 @@
 
 > On `main` today: importers for Spotify's extended history and YouTube's Takeout, and behind
 > sign-in a timeline, totals and the sources' status; everything exports to one file. Since
-> 2026-12-25 the system is a core with a service per topic (ADR-0006); its skeleton comes first,
-> then the collection, which is not built. The [roadmap](docs/07-roadmap.md) says what is done and
-> what is not.
+> 2026-12-27 the system is a set of separate apps that cooperate over a broker, each in a
+> repository of its own ([the design](docs/design/README.md)). The collection is not built. The
+> [roadmap](docs/07-roadmap.md) says what is done and what is not.
 
 A collection of the videos, music, creators and websites its owner chose, with their own reviews
 and notes, and of the thematic constellations between them. The history files of Spotify and
