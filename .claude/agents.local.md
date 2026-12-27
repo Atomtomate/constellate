@@ -154,9 +154,10 @@ names another file or script, it means here:
 
 Names only: ids, links and anything private stay out of this public repository.
 
-- Coordinator: "Constellate coordinator", a cloud session. The agents' coordinator, for changes to
-  the agents: "Coordinator Agents" (2026-12-25)
-- Desk: "Julians Desk"; its page: "Julian's Desk" (2026-12-25)
+- Coordinator: "Project overview: coordinator", a cloud session, in place of "Constellate
+  coordinator" (the owner, 2026-12-27)
+- The agents' coordinator, for changes to the agents: "Coordinator Agents" (2026-12-25)
+- Desk: "Constellate: desk"; its page: "Constellate desk" (2026-12-27)
 - Standing reviewer: none (2026-12-25)
 - Boards: "Constellate" and "Constellate agents", as "The boards" below says (2026-12-25)
 - Scheduled tasks: none (2026-12-25)
