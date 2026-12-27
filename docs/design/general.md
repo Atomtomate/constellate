@@ -1,6 +1,6 @@
 # Constellate: the general design
 
-Layer 1, 2026-12-27, at [change 3](changes.md#the-changes). It gives direction, not a specification.
+Layer 1, 2026-12-27, at [change 4](changes.md#the-changes). It gives direction, not a specification.
 It holds only what shapes everything else. Details live one layer down, as ideas, and stay open
 until the part they belong to is designed. How it is kept: [README](README.md).
 
@@ -33,7 +33,7 @@ until the part they belong to is designed. How it is kept: [README](README.md).
 | 6 | New interfaces are Kotlin. Where service and interface are disentangled, an interface can be offered standalone, in the hub, and later on the phone. PC first |
 | 7 | The existing board game tracker and community site are part of this and must fit, with their own frontends |
 | 8 | The phone's Share button belongs to the knowledge base, which is the collector, not to the hub |
-| 9 | An app framework with a shared library inside: it provides a default app structure and the code every app repeats, the broker code first |
+| 9 | An app framework with a shared library inside: it provides a default app structure and the code every app repeats (the contract for importers first, then the broker code) |
 | 10 | Beyond that structure the framework imposes little. Storage may be described more closely, since every app has it; where an existing solution fits, it is chosen over an invented one. Apps may be built differently, and the framework is changed when a better idea comes |
 | 11 | Observability scaffolding is built alongside. The observability application is a tool for all the owner's applications, in which Constellate is one entry |
 | 12 | Every project has a `ROLE.md` that says what it holds and what it leaves to the others |
@@ -62,7 +62,7 @@ The design session's reading of those decisions, for the owner to confirm or cor
 |---|---|
 | A default structure: four places (message, database, core logic, UI) | How its logic is written inside them |
 | Three levels of separation for those places: modules, coroutines, threads | Which level it runs at |
-| The code every app repeats, the broker code first | Whether to use the structure at all |
+| The code every app repeats: the contract for importers first, then the broker code | Whether to use the structure at all |
 
 ## The layers
 
@@ -79,7 +79,6 @@ An idea moves up to this page only when a part's design shows that every app mus
 | The format of a message spec, and how it is checked | The exchange | The first message |
 | Whether a core remains, as one more app, and what it holds, now that the knowledge base keeps the ids | The exchange; the hub | The first link between two apps |
 | How an interface reaches its service from another machine, and how the owner's devices reach private parts | The hub | The first interface on another machine than its service |
-| How an app takes the framework in, and how it follows a new version | The app framework | The first app that uses it |
 | What the framework guarantees at each level of separation | The app framework | The first app |
 | Which project builds the observability application | Observability | Before its first screen |
 | How the tracker and the community site join | The apps | Each joins |
