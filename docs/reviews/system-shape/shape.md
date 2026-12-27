@@ -1,5 +1,10 @@
 # The system's shape
 
+> **Before [ADR-0007](../../adr/0007-separate-apps-over-a-broker.md)** (2026-12-27). What leads
+> now is [the general design](../../design/general.md). The picture, what the core offers, who
+> holds what and the rules below no longer do. The topics' roles and the open questions are still
+> read, where the general design does not answer them.
+
 *2026-12-25. The plan that [ADR-0006](../../adr/0006-a-core-with-topic-services.md) decides, for
 the sessions that build from it. The ADR holds the decisions, who made each one, and the reasons;
 this file holds what the core offers, the topics, the first slice and the one list of open

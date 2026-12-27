@@ -8,6 +8,8 @@
 
 The system's own open questions, the way in and the first topic among them, are one list in
 [`reviews/system-shape/shape.md`](reviews/system-shape/shape.md); the ones below stay here.
+Since 2026-12-27 what is open about how the projects fit together is
+[the general design's list](design/general.md#open-on-purpose), which goes first where both name it.
 
 ### Q-E — Where does it run?
 

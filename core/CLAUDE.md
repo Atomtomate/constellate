@@ -37,10 +37,9 @@ module, so a test runs exactly what the process runs. Each concern is a file of 
 installed by that module: `Health.kt`, `Errors.kt`. Parts are wired with plain constructors and
 function arguments; a dependency-injection library comes only when a module needs one.
 
-Inside each part the pattern is `docs/03-architecture.md`'s, "Layers inside the API package"
-(ADR-0006, point 3). Topics join as Gradle modules of their own; the build will refuse an import
-from one topic into another, or into the core's insides, once the first topic arrives (ADR-0006,
-point 12).
+Inside, the core keeps the pattern of `docs/03-architecture.md`, "Layers inside the API package",
+by its own choice: no rule asks it of a part any more (ADR-0007). Topics no longer join here as modules: each is an app in a repository of
+its own, and whether a core remains beside them is open (ADR-0007).
 
 ## Style
 

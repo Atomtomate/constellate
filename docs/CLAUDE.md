@@ -9,6 +9,7 @@ That only stays true if the record is maintained. Read the root `CLAUDE.md` firs
 |------|-------|--------------|
 | `00`, `02`, `03`, `07`, `08` | Scope, domain model, architecture, roadmap, open questions | The plan changes |
 | `adr/` | Decisions, with the reasoning that produced them | A decision is made |
+| `design/` | What every project of Constellate shares, in layers, and how a change to it reaches them; [`design/README.md`](design/README.md) says what binds | The shared design changes, by [`design/changes.md`](design/changes.md) |
 | `investigations/` | External constraints, researched then **parked** | Reality is discovered |
 | `ideas/` | Things we might want: one file per idea, captured fast and developed later or never; [`ideas/CLAUDE.md`](ideas/CLAUDE.md) says how | Someone has a thought |
 | `where-things-stand.md` | What is true now and is no change: what waits, what is known and left. One page, overwritten; a line that no longer holds is deleted | Something of that kind changes |

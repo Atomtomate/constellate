@@ -9,19 +9,20 @@
 
 ## The system
 
-Since 2026-12-25 ([ADR-0006](adr/0006-a-core-with-topic-services.md), accepted by the owner),
-Constellate is a core program with a service per topic and a language per part; the main client is
-its point 13. The plan the sessions build from is
-[`reviews/system-shape/shape.md`](reviews/system-shape/shape.md).
+Since 2026-12-27 ([ADR-0007](adr/0007-separate-apps-over-a-broker.md), changing
+[ADR-0006](adr/0006-a-core-with-topic-services.md)), Constellate is a set of separate apps that
+cooperate over a broker, each in a repository of its own, and none of which has to answer HTTP. The
+whole is described by [the general design](design/general.md). This page is about the parts in this
+repository.
 
 ```
   clients --HTTP--> front door (infra/stack/) --/core/health--> core (core/, Kotlin, Ktor)
-                                              --later: /<service>/...--> a service per topic
+                                              --later: /<service>/...--> a service that answers HTTP
 ```
 
 What is built: the front door (Caddy, `infra/stack/Caddyfile`), which until sign-in passes only the
 core's health and refuses every other route, and the core's skeleton, which answers
-`GET /core/health`; `infra/stack/compose.yaml` starts both. What holds for every part:
+`GET /core/health`; `infra/stack/compose.yaml` starts both. What holds for every part here:
 
 - **Each part answers HTTP with JSON against an OpenAPI file it commits**, which CI checks against
   it and from which clients are generated: `core/openapi.yaml` for the core, `api/openapi.json`
@@ -30,11 +31,11 @@ core's health and refuses every other route, and the core's skeleton, which answ
   which its contract names and the front door passes through unstripped.
 - **The conventions below** (the error envelope, `X-Request-ID`, times in UTC, cursor pagination)
   hold for every part, as they are written for the history-files service.
-- **No part reads another's database**; a broadcast, once a topic has one to make, goes through
-  one broker (ADR-0006, point 14).
+- **No part reads another's database**; between projects, messages go over the broker
+  (ADR-0007). None is built yet.
 
 The rest of this page is the history-files service in `api/`: ADR-0002's stack, kept by ADR-0006
-as one service. Its layering is the pattern inside every service.
+as one service. Its layering binds this service; another project's inside is its own (ADR-0007).
 
 > **Set aside since 2026-12-23** (ADR-0002's revision of that day): the poller, its scheduled task
 > and the extension, wherever this page draws or names them. What is built and planned is the API,
