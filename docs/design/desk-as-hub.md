@@ -5,6 +5,23 @@ is the owner's. Each point is settled with the owner in turn, in the order below
 the hub's page in the shared design on `main`, which leaves the choice of the stage to these
 sessions.
 
+## Overtaken in part, 2026-12-27
+
+The owner has three working designs from other sessions, which this plan was written without:
+
+| Design | What decides what is seen | Opening a program |
+|---|---|---|
+| A, the desk | The owner orders a queue; what does not fit is a drawer | On a workbench: two side by side, three on an ultrawide |
+| B, workspaces | The owner groups programs, such as those for one evening | In movable windows |
+| C, relay | One pinned entry; what connects to it follows by itself | One at a time, the pin stays |
+
+What the owner said about them (2026-12-26, paraphrased): A is unique and fits many themes, C fits
+most topics and is playful, but neither catches the idea of a hub well. B does, and looks a bit
+generic. The next design should join what worked: keep the application-like desk of B, with more
+character. They also want practical form kept apart from aesthetics; for the look they lean to
+science fiction or fantasy mixed with steampunk. A later knowledge base with a collector becomes
+central. Nothing is chosen. The points below stay as questions; their proposals assumed A alone.
+
 ## What is given
 
 | Given | From |
