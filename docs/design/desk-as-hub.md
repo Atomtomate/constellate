@@ -22,6 +22,9 @@ character. They also want practical form kept apart from aesthetics; for the loo
 science fiction or fantasy mixed with steampunk. A later knowledge base with a collector becomes
 central. Nothing is chosen. The points below stay as questions; their proposals assumed A alone.
 
+The owner's word the same day: plan how the hub works, starting from B, with an open mind, since it
+may change. That plan is being written and will take this one's place.
+
 ## What is given
 
 | Given | From |
