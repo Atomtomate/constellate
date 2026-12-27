@@ -37,5 +37,4 @@ still to be designed. Up: [the general design](general.md).
 | Question | Note |
 |---|---|
 | The knowledge base and the notes tool would both hold the items | One of them has to own them |
-| Where Music gets its data on artists, albums and songs | It collects them on its own, with importers built on the framework's contract (the owner, 2026-12-27). From which sources is worked out there |
 | What the running projects expose, and to whom | Decided in each project |

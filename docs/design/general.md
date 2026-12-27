@@ -62,7 +62,7 @@ The design session's reading of those decisions, for the owner to confirm or cor
 |---|---|
 | A default structure: four places (message, database, core logic, UI) | How its logic is written inside them |
 | Three levels of separation for those places: modules, coroutines, threads | Which level it runs at |
-| The code every app repeats: the contract for importers first, then the broker code | Whether to use the structure at all |
+| The code every app repeats | Whether to use the structure at all |
 
 ## The layers
 

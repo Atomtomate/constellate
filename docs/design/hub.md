@@ -48,6 +48,7 @@ rows marked as the owner's. Up: [the general design](general.md).
 
 | Question | Note |
 |---|---|
+| How the hub gets one version of the parts its docked apps share | Each app pins its own version of [the app framework](app-framework.md) |
 | How an interface on the PC reaches a service on the server | HTTP through the front door is the obvious candidate |
 | How the owner's devices reach private parts at all | Open in ADR-0006, point 8; the owner leans to a private network |
 | Which stage design, or a mix | The owner's design sessions |

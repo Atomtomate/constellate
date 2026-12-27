@@ -11,7 +11,7 @@ Two things in one place (the owner, 2026-12-27):
 | It provides | Meaning |
 |---|---|
 | **A common app structure** | An app built on it gets its structure ready-made: four places, running under one of three thread models (levels of separation) |
-| **Shared code** | What every app would otherwise write again: the contract for importers first, then the broker code |
+| **Shared code** | What every app would otherwise write again |
 
 It is a framework for apps, not only a collection of functions. Since 2026-12-27 it has a repository
 of its own, [`constellate-framework`](https://github.com/Atomtomate/constellate-framework), whose
@@ -46,12 +46,7 @@ session also works out [the exchange](exchange.md).
 | It fixes the places and the thread models, not how an app writes its logic inside them | The design session's reading of "little imposed structure" |
 | An app may be built differently; it then still follows the exchange's written specs | The owner, 2026-12-27 |
 | The framework changes when designing an app brings a better idea | The owner, 2026-12-27 |
-
-## How an app takes it in
-
-As a submodule pinned to a commit, built along with the app by Gradle's `includeBuild`. Each app
-moves to a newer version when it chooses (the owner, 2026-12-27). The steps are in the framework's
-[`ROLE.md`](https://github.com/Atomtomate/constellate-framework/blob/main/ROLE.md#offers).
+| An app takes the framework in as a submodule pinned to a commit, and moves to a newer version when it chooses. The steps are in the framework's [`ROLE.md`](https://github.com/Atomtomate/constellate-framework/blob/main/ROLE.md#offers) | The owner, 2026-12-27 |
 
 ## Shared code, ideas so far
 
@@ -86,7 +81,5 @@ moves to a newer version when it chooses (the owner, 2026-12-27). The steps are 
 | Question | Note |
 |---|---|
 | Whether an app on another Kotlin version than the framework's can take it in | Tried with a small app on the same version only |
-| Where the message specs are kept | The design session recommends this repository, not the framework, since apps in other languages need them too |
-| How the hub gets one version of the parts the docked apps share | Each app pins its own |
 | How closely storage is described | |
 | What the framework guarantees under each thread model, and what stays the app's care | To be worked out with the first app |
