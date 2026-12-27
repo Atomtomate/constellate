@@ -40,7 +40,7 @@ until the part they belong to is designed. How it is kept: [README](README.md).
 | 13 | The design changes while the apps are built. A change found in one app reaches the others by a [light, numbered process](changes.md) |
 | 14 | The design is layered. This layer stays general; specifics belong to the part they concern; open questions stay open where they do not decide the broad shape |
 | 15 | What gets an id gets it from the knowledge base, which keeps the list of things, loosely described, and their ids. Which app holds a thing is not kept there: an app asks all connected apps about an id, and those that know something answer |
-| 16 | An app that gets no id from the knowledge base goes on with a personal one and keeps a list of those. At its start, or when asked to sync, it tries again and gets the permanent id |
+| 16 | An app's own id for a thing, its personal id, never changes. The permanent id from the knowledge base is kept beside it. An app that gets none goes on with the personal id and keeps a list of those things. At its start, or when asked to sync, it tries again and fills the permanent id in |
 | 17 | The knowledge base, the collector and the owner's collection are one application |
 
 ## The principles that follow

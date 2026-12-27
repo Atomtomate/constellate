@@ -22,8 +22,9 @@ Decided: NATS with JetStream (the owner, 2026-12-27).
 | A project keeps its own changes as a numbered list that others read from the last number they had. The events project has built one ([its pull request #2](https://github.com/Atomtomate/constellate-events/pull/2)); a relay could pass such a list on to the broker | The events project | Fits the leaning above; to be tried first |
 | Three kinds of message: a query reads, a command changes, an event says something changed | The design session | Likely |
 | Ids come from the knowledge base. An app asks all connected apps about an id, and those that know something answer | The owner, 2026-12-27 | Decided (general design, decision 15) |
-| Without an answer an app goes on with a personal id, lists it, and gets the permanent one at its start or on a request to sync | The owner, 2026-12-27 | Decided (general design, decision 16) |
-| A personal id stays inside its app until it is replaced, since nobody else can know what it means | The design session, 2026-12-27 | Likely. It makes every link between two apps wait for the knowledge base; the other way is to send a personal id marked as its app's own |
+| Without an answer an app goes on with its personal id, lists it, and gets the permanent one at its start or on a request to sync. It keeps both: the personal id never changes | The owner, 2026-12-27, on the events project's proposal | Decided (general design, decision 16) |
+| An app asks for a permanent id only when something outside it first needs to point to the thing | The events project | Likely; a thing nobody points to then never needs one |
+| Between apps only the permanent id is used, since nobody else can know what a personal one means | The design session, 2026-12-27 | Likely. It makes every link between two apps wait for the knowledge base; the other way is to send a personal id marked as its app's own |
 | A change, and a question that needs a complete answer, go to apps by name, not to "whoever answers" | Review | Likely; beside the row above |
 | An alive signal, to tell an app that is switched off from one that knows nothing | The owner, 2026-12-27 | When it is needed, not before |
 | "Not connected" is told apart from "nobody answered" | Review | Likely |
