@@ -9,7 +9,7 @@ still to be designed. Up: [the general design](general.md).
 | Project | State | Its role |
 |---|---|---|
 | Events: events, the calendar, to-dos | First service built | [`constellate-events`](https://github.com/Atomtomate/constellate-events) |
-| Music | Set up | [`constellate-music`](https://github.com/Atomtomate/constellate-music) |
+| Music | First importer built, for artists | [`constellate-music`](https://github.com/Atomtomate/constellate-music) |
 | Contacts | Set up | Its own repository |
 | Health | Being set up. Its data is kept by the program, never in the repository (the owner, 2026-12-27) | [`constellate-health`](https://github.com/Atomtomate/constellate-health), none yet |
 | App framework, and the exchange | Set up; the contract for importers is built | [`constellate-framework`](https://github.com/Atomtomate/constellate-framework) |
