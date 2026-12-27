@@ -32,7 +32,7 @@ until the part they belong to is designed. How it is kept: [README](README.md).
 | 5 | How an app's interface reaches its own data is the app's choice. An app may be one program with a headless start, or have no interface at all |
 | 6 | New interfaces are Kotlin. Where service and interface are disentangled, an interface can be offered standalone, in the hub, and later on the phone. PC first |
 | 7 | The existing board game tracker and community site are part of this and must fit, with their own frontends |
-| 8 | The phone's Share button belongs to the collector, not to the hub |
+| 8 | The phone's Share button belongs to the knowledge base, which is the collector, not to the hub |
 | 9 | An app framework with a shared library inside: it provides a default app structure and the code every app repeats, the broker code first |
 | 10 | Beyond that structure the framework imposes little. Storage may be described more closely, since every app has it; where an existing solution fits, it is chosen over an invented one. Apps may be built differently, and the framework is changed when a better idea comes |
 | 11 | Observability scaffolding is built alongside. The observability application is a tool for all the owner's applications, in which Constellate is one entry |
@@ -40,6 +40,8 @@ until the part they belong to is designed. How it is kept: [README](README.md).
 | 13 | The design changes while the apps are built. A change found in one app reaches the others by a [light, numbered process](changes.md) |
 | 14 | The design is layered. This layer stays general; specifics belong to the part they concern; open questions stay open where they do not decide the broad shape |
 | 15 | What gets an id gets it from the knowledge base, which keeps the list of things, loosely described, and their ids. Which app holds a thing is not kept there: an app asks all connected apps about an id, and those that know something answer |
+| 16 | An app that gets no id from the knowledge base goes on with a personal one and keeps a list of those. At its start, or when asked to sync, it tries again and gets the permanent id |
+| 17 | The knowledge base, the collector and the owner's collection are one application |
 
 ## The principles that follow
 
@@ -74,16 +76,14 @@ An idea moves up to this page only when a part's design shows that every app mus
 |---|---|---|
 | How messages are ordered and races are settled. Leaning (the owner, 2026-12-27): the standard log approach, every message stored with a sequence number | The exchange | The first two apps exchange changes |
 | Which kinds of message there are | The exchange | The first message |
-| What an app does with a new thing while the knowledge base is not running, since each app must run alone. The owner is asked | The exchange | The first id that two apps share |
 | The format of a message spec, and how it is checked | The exchange | The first message |
-| Which app holds [the collection](../07-roadmap.md#m2--the-collection): Music its artists, the knowledge base the rest, or an app of its own | The apps | Before the collection's first table or screen |
 | Whether a core remains, as one more app, and what it holds, now that the knowledge base keeps the ids | The exchange; the hub | The first link between two apps |
 | How an interface reaches its service from another machine, and how the owner's devices reach private parts | The hub | The first interface on another machine than its service |
 | How an app takes the framework in, and how it follows a new version | The app framework | The first app that uses it |
 | What the framework guarantees at each level of separation | The app framework | The first app |
 | Which project builds the observability application | Observability | Before its first screen |
 | How the tracker and the community site join | The apps | Each joins |
-| The knowledge base and the notes tool holding the same items | The apps | The collector is designed |
+| The knowledge base and the notes tool holding the same items | The apps | The knowledge base is designed |
 
 ## Where this departs from ADR-0006
 

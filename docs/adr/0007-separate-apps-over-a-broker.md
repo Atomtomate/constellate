@@ -51,14 +51,15 @@ What that does to ADR-0006:
 | 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Events serves the calendar feed, not the core (the owner agreed on 2026-12-27) |
 | 11. `GET <base>/health` on every service | Stays for parts that answer HTTP. How an app without HTTP says how it is: the observability page |
 | 12. No import from one topic into another; one list of topics | The first half stays, wherever two apps share a build. The list goes with the core |
-| 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. Which app holds the collection, and with it M2's first screen, is open. `web/` stays as it is and grows no further |
+| 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. The knowledge base holds the collection, and with it M2's first screen (the owner, 2026-12-27). `web/` stays as it is and grows no further |
 | 14. One broker, later, when a topic needs it; no broadcast lost while a listener is down; the CloudEvents envelope as the leaning | One broker stays and now carries all cooperation, not broadcasts alone. It comes now: NATS. That nothing is lost while a listener is down stays, by JetStream's replay. The envelope is open, with the form of a message |
 
 ## Consequences
 
-- **Revised on point 5.** *2026-12-27, change 3.* The accepted text left the form of an address
-  open. The owner then decided where ids come from and how a thing is found. Safe to change: no
-  app points to another's thing yet.
+- **Revised on points 5 and 13.** *2026-12-27, change 3.* The accepted text left open what an
+  address looks like and which app holds the collection. The owner then decided where ids come
+  from, how a thing is found, and that the knowledge base holds the collection. Safe to change: no
+  app points to another's thing yet, and nothing of the collection is built.
 - **Revised before the acceptance.** *2026-12-27.* The text merged in #93 kept ADR-0006's one
   Postgres server for the apps on the owner's server. The events project pointed out that it ties
   the apps' upgrades and restores together, which running alone is meant to avoid. Safe to change:

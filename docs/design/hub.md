@@ -9,7 +9,7 @@ rows marked as the owner's. Up: [the general design](general.md).
 |---|---|
 | An interface can be offered standalone, in the hub, and later on the phone | Decision 6 |
 | How an interface reaches its own data is the app's choice | Decision 5 |
-| The Share button belongs to the collector | Decision 8 |
+| The Share button belongs to the knowledge base, which is the collector | Decision 8 |
 | The hub keeps running on the owner's PC | The owner, 2026-12-26 |
 | The service on the server holds the one true copy; a program on the PC keeps a copy up to date and can only read while offline | The owner, 2026-12-26, for events and music |
 | PC first | Decision 6 |
@@ -19,8 +19,8 @@ rows marked as the owner's. Up: [the general design](general.md).
 ```
  ┌ hub ─────────────────────────────────────────────┐
  │ stage: surface, windows, pins                    │
- │ ┌ calendar's ─┐ ┌ collector's ┐ ┌ a card for a ┐ │
- │ │ interface   │ │ interface   │ │ thing whose  │ │
+ │ ┌ calendar's ─┐ ┌ knowledge ──┐ ┌ a card for a ┐ │
+ │ │ interface   │ │ base        │ │ thing whose  │ │
  │ └─────────────┘ └─────────────┘ │ app is not   │ │
  │   apps never import the hub     │ docked       │ │
  └─────────────────────────────────┴──────────────┴─┘
@@ -33,7 +33,7 @@ rows marked as the owner's. Up: [the general design](general.md).
 | A thing whose app is not docked is shown as a generic card and opened in its own frontend | The design session | Likely |
 | The three explored designs (desk, workspaces, relay) differ only in the stage | The design session | Likely |
 | An interface split into logic and drawing, talking by state, intents and effects | The design session | Offered as a pattern, not required |
-| Only the collector's own Android app declares "receives shares" | Review | Likely |
+| Only the knowledge base's own Android app declares "receives shares" | Review | Likely |
 
 ## Traps found in review
 

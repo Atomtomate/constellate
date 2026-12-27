@@ -22,8 +22,10 @@ Decided: NATS with JetStream (the owner, 2026-12-27).
 | A project keeps its own changes as a numbered list that others read from the last number they had. The events project has built one ([its pull request #2](https://github.com/Atomtomate/constellate-events/pull/2)); a relay could pass such a list on to the broker | The events project | Fits the leaning above; to be tried first |
 | Three kinds of message: a query reads, a command changes, an event says something changed | The design session | Likely |
 | Ids come from the knowledge base. An app asks all connected apps about an id, and those that know something answer | The owner, 2026-12-27 | Decided (general design, decision 15) |
+| Without an answer an app goes on with a personal id, lists it, and gets the permanent one at its start or on a request to sync | The owner, 2026-12-27 | Decided (general design, decision 16) |
+| A personal id stays inside its app until it is replaced, since nobody else can know what it means | The design session, 2026-12-27 | Follows from the row above |
 | A change, and a question that needs a complete answer, go to apps by name, not to "whoever answers" | Review | Likely; beside the row above |
-| Making a unique id needs nobody; knowing that two apps mean the same thing does. So the knowledge base may have to note that two ids are one thing | The design session, 2026-12-27 | Idea |
+| An alive signal, to tell an app that is switched off from one that knows nothing | The owner, 2026-12-27 | When it is needed, not before |
 | "Not connected" is told apart from "nobody answered" | Review | Likely |
 | Specs in one catalogue that every participant is tested against | The design session | Format open |
 | Pictures and files travel beside the exchange, by reference | Review | Idea |
@@ -49,9 +51,8 @@ Cases any design of the exchange should be tried against. They are tests, not re
 | Question | Note |
 |---|---|
 | Does the log's sequence number cover every trap above, and which are left to an app? | The first thing to work out |
-| What an app does with a new thing while the knowledge base is not running | The owner is asked. The design session recommends: make an id oneself and report it later |
-| How long an app waits for answers to a question to all, and how it shows who did not answer | |
-| When two apps mean the same thing: who says so, and what happens to the second id | |
+| How long an app waits for answers to a question to all | |
+| How the knowledge base finds that a new thing is one it already knows, and what happens if it finds out later | "Loosely described" leaves room for both mistakes |
 | The spec format and its checks | |
 | Whether a command may wait for an app that is away, or fails at once | |
 | What "an event" carries: a pointer, or the data | A pointer keeps private data out of the log |
@@ -62,5 +63,5 @@ Cases any design of the exchange should be tried against. They are tests, not re
 
 ## What may move up to the general design
 
-The sequence number as part of the contract; how a question to all apps is answered; the three kinds of message,
-if they hold.
+The sequence number as part of the contract; how a question to all apps is answered; the three
+kinds of message, if they hold.

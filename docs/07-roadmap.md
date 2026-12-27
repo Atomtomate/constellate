@@ -105,8 +105,8 @@ outside.
 
 **The product, next after the system's skeleton.** What the owner chooses, with what they want to
 say about it. *Since 2026-12-25 its first screen is built in the client program, not on the
-website (ADR-0006, point 13). Since 2026-12-27 there is an interface per app, and which app holds
-the collection is open ([the general design](design/general.md#open-on-purpose)).*
+website (ADR-0006, point 13). Since 2026-12-27 the knowledge base holds it, an app of its own that
+is also the collector ([the general design](design/general.md)).*
 
 **Artists and channels first**, added with the phone's **Share button**, beginning with those the
 owner already follows (the owner, 2026-12-23). The same day they decided that the collection is
