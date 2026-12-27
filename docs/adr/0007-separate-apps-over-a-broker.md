@@ -1,8 +1,10 @@
 # ADR-0007 — Separate apps that cooperate over a broker
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
-- **Changes:** [ADR-0006](0006-a-core-with-topic-services.md), point by point (Decision)
+- **Accepted:** 2026-12-27, by the owner: the text merged in #93
+- **Supersedes:** [ADR-0006](0006-a-core-with-topic-services.md); the table under Decision says
+  which of its points still hold
 
 ## Context
 
