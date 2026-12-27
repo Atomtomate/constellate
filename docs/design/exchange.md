@@ -21,7 +21,12 @@ Decided: NATS with JetStream (the owner, 2026-12-27).
 | **Every message gets a sequence number and is stored.** Order and races are settled by that number, the standard log approach. JetStream's streams already number what they store | The owner, 2026-12-27 | The leaning. To be designed here; the sequence number may later move up into the contract apps see |
 | A project keeps its own changes as a numbered list that others read from the last number they had. The events project has built one ([its pull request #2](https://github.com/Atomtomate/constellate-events/pull/2)); a relay could pass such a list on to the broker | The events project | Fits the leaning above; to be tried first |
 | Three kinds of message: a query reads, a command changes, an event says something changed | The design session | Likely |
-| A message goes to a named kind of thing with one owning app, never to "whoever answers" | Review | Likely |
+| Ids come from the knowledge base. An app asks all connected apps about an id, and those that know something answer | The owner, 2026-12-27 | Decided (general design, decision 15) |
+| Without an answer an app goes on with its personal id, lists it, and gets the permanent one at its start or on a request to sync. It keeps both: the personal id never changes | The owner, 2026-12-27, on the events project's proposal | Decided (general design, decision 16) |
+| An app asks for a permanent id only when something outside it first needs to point to the thing | The events project | Likely; a thing nobody points to then never needs one |
+| Between apps only the permanent id is used, since nobody else can know what a personal one means | The design session, 2026-12-27 | Likely. It makes every link between two apps wait for the knowledge base; the other way is to send a personal id marked as its app's own |
+| A change, and a question that needs a complete answer, go to apps by name, not to "whoever answers" | Review | Likely; beside the row above |
+| An alive signal, to tell an app that is switched off from one that knows nothing | The owner, 2026-12-27 | When it is needed, not before |
 | "Not connected" is told apart from "nobody answered" | Review | Likely |
 | Specs in one catalogue that every participant is tested against | The design session | Format open |
 | Pictures and files travel beside the exchange, by reference | Review | Idea |
@@ -34,7 +39,7 @@ Cases any design of the exchange should be tried against. They are tests, not re
 
 | Trap | What goes wrong |
 |---|---|
-| Asking "whoever has dates" | One source is down, the others answer, and the result is silently shorter |
+| Asking all apps | One that is switched off looks like one that knows nothing, and the result is silently shorter. Harmless for "what is known about this artist", wrong for "all dates" |
 | A change is saved but the app stops before announcing it | Nobody ever hears of it |
 | A reader was down, or is new | It has missed changes, or all of them |
 | A store is restored from a backup, on either side | Old data can look newer than what readers hold. A sequence number alone does not catch it once new writes have caught up with the old numbers, as the events project found with its change list |
@@ -47,7 +52,8 @@ Cases any design of the exchange should be tried against. They are tests, not re
 | Question | Note |
 |---|---|
 | Does the log's sequence number cover every trap above, and which are left to an app? | The first thing to work out |
-| What an address looks like: with or without the kind of thing in it | A bare id needs a lookup; one with the kind can be routed |
+| How long an app waits for answers to a question to all | |
+| How the knowledge base finds that a new thing is one it already knows, such as an artist of the collection and a band in Music, and what happens if it finds out later | For the collection the owner decided on 2026-12-23 that a program never guesses that two things are the same ([Q-I](../08-open-questions.md)). Whether that also holds for the list of ids is open; the design session leans to yes: the program may suggest, the owner joins |
 | The spec format and its checks | |
 | Whether a command may wait for an app that is away, or fails at once | |
 | What "an event" carries: a pointer, or the data | A pointer keeps private data out of the log |
@@ -58,5 +64,5 @@ Cases any design of the exchange should be tried against. They are tests, not re
 
 ## What may move up to the general design
 
-The sequence number as part of the contract; the form of an address; the three kinds of message,
-if they hold.
+The sequence number as part of the contract; how a question to all apps is answered; the three
+kinds of message, if they hold.

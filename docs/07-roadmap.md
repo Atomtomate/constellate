@@ -93,8 +93,10 @@ below stands: the collection, M2, comes before anything that reads it.
 
 *Since 2026-12-27* ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)) the broker comes now, with
 the app framework and the first scaffolding for observability beside it. Events was put first on
-2026-12-26, in a repository of its own, and its first service is built. The app framework, and
-with it the exchange, was started on 2026-12-27. When Music and M2 follow is not decided.
+2026-12-26, in a repository of its own, and its first service is built. The app framework, and with
+it the exchange, was started on 2026-12-27. When Music and M2 follow is not decided. M2 is part of
+the knowledge base since the same day, and so is the list of ids that a link between two apps needs;
+whether that list comes before the rest of it is open.
 
 **Done when:** the front door answers the core's health and refuses every other route from
 outside.
@@ -105,8 +107,8 @@ outside.
 
 **The product, next after the system's skeleton.** What the owner chooses, with what they want to
 say about it. *Since 2026-12-25 its first screen is built in the client program, not on the
-website (ADR-0006, point 13). Since 2026-12-27 there is an interface per app, and which app holds
-the collection is open ([the general design](design/general.md#open-on-purpose)).*
+website (ADR-0006, point 13). Since 2026-12-27 the knowledge base holds it, an app of its own that
+is also the collector ([the general design](design/general.md)).*
 
 **Artists and channels first**, added with the phone's **Share button**, beginning with those the
 owner already follows (the owner, 2026-12-23). The same day they decided that the collection is
