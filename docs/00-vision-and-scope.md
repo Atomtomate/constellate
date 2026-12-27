@@ -57,9 +57,10 @@ One collection, and what helps to fill it:
 
 Reachable from a website and from whatever "a system of apps" turns out to mean (Q-F in
 [08](08-open-questions.md)). *Since 2026-12-25* ([ADR-0006](adr/0006-a-core-with-topic-services.md),
-accepted by the owner): a core with a service per topic, each topic as deep as it needs, and dates
-leaving as one calendar feed. The main client is ADR-0006's point 13, in place of the website this
-document names.
+accepted by the owner): each topic as deep as it needs, dates leaving as one calendar feed, and
+programs in place of the website this document names. *Since 2026-12-27*
+([ADR-0007](adr/0007-separate-apps-over-a-broker.md)): each topic is an app of its own that can run
+alone, and they cooperate over a broker.
 
 ## What "v1" means
 

@@ -34,5 +34,5 @@ that have no repository yet. Up: [the general design](general.md).
 | Question | Note |
 |---|---|
 | The knowledge base and the notes tool would both hold the items | One of them has to own them |
-| Whether an artist of the collection ([M2](../07-roadmap.md#m2--the-collection)) is the same thing as a band in Music | Asked in the music project |
+| Whether an artist of the collection ([M2](../07-roadmap.md#m2--the-collection)) is the same thing as a band in Music | Asked in the music project; part of where the collection lives |
 | What the running projects expose, and to whom | Decided in each project |

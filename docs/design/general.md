@@ -40,14 +40,6 @@ until the part they belong to is designed. How it is kept: [README](README.md).
 | 13 | The design changes while the apps are built. A change found in one app reaches the others by a [light, numbered process](changes.md) |
 | 14 | The design is layered. This layer stays general; specifics belong to the part they concern; open questions stay open where they do not decide the broad shape |
 
-**The app framework at a glance** (decisions 9 and 10)
-
-| Provides | Leaves to the app |
-|---|---|
-| A default structure: four places (message, database, core logic, UI) | How its logic is written inside them |
-| Three levels of separation for those places: modules, coroutines, threads | Which level it runs at |
-| The code every app repeats, the broker code first | Whether to use the structure at all |
-
 ## The principles that follow
 
 The design session's reading of those decisions, for the owner to confirm or correct.
@@ -61,15 +53,18 @@ The design session's reading of those decisions, for the owner to confirm or cor
 | One framework for apps | It provides a ready structure as the default, not as a condition. The written specs are the contract, so an app in another language, or one built differently, still fits | [The app framework](app-framework.md) |
 | One health answer | Each app can say how it is; Constellate rolls that up into one answer | [Observability](observability.md) |
 
+**The app framework at a glance**
+
+| Provides | Leaves to the app |
+|---|---|
+| A default structure: four places (message, database, core logic, UI) | How its logic is written inside them |
+| Three levels of separation for those places: modules, coroutines, threads | Which level it runs at |
+| The code every app repeats, the broker code first | Whether to use the structure at all |
+
 ## The layers
 
-| Layer | Document | Holds | Binds |
-|---|---|---|---|
-| 1 | This page | The owner's decisions, and the principles read from them | The decisions |
-| 2 | [The exchange](exchange.md), [the app framework](app-framework.md), [the hub](hub.md), [observability](observability.md), [the apps](apps.md) | Ideas, traps found in review, open questions, per part | Only rows marked as the owner's |
-| 2 | Each project's own repository: its `ROLE.md` and its own decisions | What the project holds, offers, uses and must read | That project |
-| 3 | Explored detail for [the exchange](explored/exchange.md), [the app framework](explored/app-framework.md) and [observability](explored/observability.md) | One worked-out variant per part | No |
-
+This page is the first layer. A page per part and each project's `ROLE.md` are the second, and one
+worked-out variant per part is the third. Which of them binds is [the README](README.md)'s to say.
 An idea moves up to this page only when a part's design shows that every app must share it.
 
 ## Open on purpose
@@ -80,6 +75,7 @@ An idea moves up to this page only when a part's design shows that every app mus
 | Which kinds of message there are | The exchange | The first message |
 | What an address of a thing looks like across apps | The exchange | The first link between two apps |
 | The format of a message spec, and how it is checked | The exchange | The first message |
+| Which app holds [the collection](../07-roadmap.md#m2--the-collection): Music its artists, the knowledge base the rest, or an app of its own | The apps | Before the collection's first table or screen |
 | Whether a core remains, as one more app, and what it holds | The exchange; the hub | The first link between two apps |
 | How an interface reaches its service from another machine, and how the owner's devices reach private parts | The hub | The first interface on another machine than its service |
 | Where the app framework lives, now that each app has its own repository. The design session recommends a repository of its own | The app framework | The first shared code |

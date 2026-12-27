@@ -9,7 +9,7 @@ except rows marked as the owner's. Up: [the general design](general.md). Explore
 | Asked | From |
 |---|---|
 | Apps opt in; an app that is not connected still runs | Decisions 1, 3 |
-| It carries queries, commands and events, each with a written spec | Decision 4 |
+| Every message has a written spec | Decision 4 |
 | An app that reconnects replays what it missed | Decision 3 |
 
 Decided: NATS with JetStream (the owner, 2026-12-27).
@@ -37,7 +37,7 @@ Cases any design of the exchange should be tried against. They are tests, not re
 | Asking "whoever has dates" | One source is down, the others answer, and the result is silently shorter |
 | A change is saved but the app stops before announcing it | Nobody ever hears of it |
 | A reader was down, or is new | It has missed changes, or all of them |
-| A store is restored from a backup, on either side | Old data can look newer than what readers hold |
+| A store is restored from a backup, on either side | Old data can look newer than what readers hold. A sequence number alone does not catch it once new writes have caught up with the old numbers, as the events project found with its change list |
 | Two changes to one thing at once; a rule that spans two things | Both are applied |
 | A reader is stuck on one message | It reports nothing waiting |
 | An app that other people use shares the broker | Its users' text reaches the owner's private apps |

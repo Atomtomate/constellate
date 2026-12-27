@@ -1,5 +1,5 @@
-// The core program (ADR-0006): one build, with one module today. Topics join as modules of their
-// own, and the check between them comes with the first (ADR-0006, point 12).
+// The core program (ADR-0006): one build with one module. Topics do not join it: each is an app in
+// a repository of its own (ADR-0007).
 rootProject.name = "constellate-core"
 
 dependencyResolutionManagement {

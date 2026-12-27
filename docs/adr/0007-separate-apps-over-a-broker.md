@@ -17,8 +17,9 @@ they want. Paraphrased:
   Contacts have repositories of their own since 2026-12-26.
 - **That still need each other.** The calendar will use what the contacts know, and so on. They
   proposed a message broker, or another way of exchanging messages, that an app can opt into.
-- **With replay from the start.** First the plain broker was enough for them; then they wanted its
-  stored streams at once, so that an app which reconnects gets what it missed.
+- **With replay from the start.** They changed their mind on the broker twice: "Later, when a topic
+  needs them" on 2026-12-25 (ADR-0006), the plain broker now on 2026-12-26, and its stored streams
+  at once on 2026-12-27, so that an app which reconnects gets what it missed.
 - **No fixed inside.** How an interface reaches its own data depends on the app. An app may be one
   program that can start without its interface, or have none.
 - **A shared structure, not a cage.** An app framework gives apps a common structure and the code
@@ -39,15 +40,15 @@ What that does to ADR-0006:
 |---|---|
 | 1. A core with topic modules around it | Replaced: a topic is an app that can run alone. Whether a core remains, as one more app, is open |
 | 2. Kotlin for the core and the Kotlin topics; other parts choose | Stays. New interfaces are Kotlin |
-| 3. Every part answers HTTP against an OpenAPI file | Replaced: no part has to. The parts that do so today keep their committed, checked files |
+| 3. Every part answers HTTP against an OpenAPI file; `docs/03`'s layering inside every service | Replaced: no part has to answer HTTP, and an app's inside is its own. The parts that answer HTTP today keep their committed, checked files; the layering stays the history-files service's; `docs/03`'s conventions stay where a project names them, as Events and Music do |
 | 4. Each service owns its data; no part reads another's database | Stays |
 | 5. An address made of the id alone | Open again: without a core that knows every id, a message has to find its way |
 | 6. The core keeps the links | Open, with the core |
-| 7. One front door; a container per service | Stays for what is reached over HTTP. The broker is not reached through it |
+| 7. One front door; a container per service | Stays for what is reached over HTTP. That the broker is not reached through it is the design session's reading |
 | 8, 9, 10. Sign-in, the public parts, the calendar feed | Stay. Which project serves the feed is open: Events' role file claims it |
 | 11. `GET <base>/health` on every service | Stays for parts that answer HTTP. How an app without HTTP says how it is: the observability page |
 | 12. No import from one topic into another; one list of topics | The first half stays, wherever two apps share a build. The list goes with the core |
-| 13. A program is the main client | Stays: the hub. An app's interface can also run by itself |
+| 13. One client program, on the PC and on Android, whose first screen is the collection's | Changed: a hub on the PC, and an interface per app that can also run by itself. It stays a program in Kotlin and not a website; the phone comes later. Which app holds the collection, and with it M2's first screen, is open |
 | 14. A broker later, when a topic needs it | Replaced: now, with NATS and JetStream |
 
 ## Consequences

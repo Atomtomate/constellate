@@ -10,7 +10,7 @@ rows marked as the owner's. Up: [the general design](general.md).
 | An interface can be offered standalone, in the hub, and later on the phone | Decision 6 |
 | How an interface reaches its own data is the app's choice | Decision 5 |
 | The Share button belongs to the collector | Decision 8 |
-| The hub is the one program on the owner's PC and keeps running | The owner, 2026-12-26 |
+| The hub keeps running on the owner's PC | The owner, 2026-12-26 |
 | The service on the server holds the one true copy; a program on the PC keeps a copy up to date and can only read while offline | The owner, 2026-12-26, for events and music |
 | PC first | Decision 6 |
 

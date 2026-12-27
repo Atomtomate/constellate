@@ -17,7 +17,8 @@ shared has to be different. This page is how that reaches the others (the owner,
     │ 3  who is affected comes from the ROLE.md files
     ▼
  each affected project adapts, then raises its "Follows" line
-    │ 4  the row closes when all of them have
+    │ 4  its pull request tells this repository's coordinator,
+    │    who fills in "Followed by" and closes the row at the last one
     ▼
  done
 ```
@@ -37,6 +38,7 @@ shared has to be different. This page is how that reaches the others (the owner,
 | A session compares its project's "Follows" line with the list when it starts | It catches up even when a message was missed |
 | Once projects are running, the old behaviour stays until the row closes | They can follow one at a time |
 | Several small changes may share one row | The owner is not asked every day |
+| A change that contradicts an ADR revises that ADR in the same pull request | The reasons stay true |
 
 The comparison is made by hand for now. A check at the start of a session can come once the list is
 in use.
@@ -45,4 +47,4 @@ in use.
 
 | # | Date | What changed, and why | Affects | What they do | Followed by |
 |---|---|---|---|---|---|
-| 1 | 2026-12-27 | The general design replaces parts of ADR-0006: every project can run alone, they cooperate over a broker, and no part has to answer HTTP ([ADR-0007](../adr/0007-separate-apps-over-a-broker.md)) | Events, Music, Contacts | Point to the general design where they name ADR-0006 as binding; add the missing sections to `ROLE.md`. A service already built over HTTP stays as it is | None yet |
+| 1 | 2026-12-27 | The general design replaces parts of ADR-0006: every project can run alone, they cooperate over a broker, and no part has to answer HTTP ([ADR-0007](../adr/0007-separate-apps-over-a-broker.md)) | Events, Music, Contacts | Where they name ADR-0006 as binding, point to the general design and to ADR-0007's table: what the table marks as staying still binds, such as one language per deployable and the calendar feed only under an unguessable token. Add the missing sections to `ROLE.md`. A service already built over HTTP stays as it is | None yet |

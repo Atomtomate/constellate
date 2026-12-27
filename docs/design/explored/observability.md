@@ -35,7 +35,7 @@ running alone is observed by that application directly.
 
 The core asks all apps at once and reads each consumer's state from the broker.
 
-| Signal | Source | Built now |
+| Signal | Source | In the first version |
 |---|---|---|
 | A part's health | `h.<app>.v1`; the broker's health and JetStream endpoints, read by the core | Yes |
 | Logs | One JSON object per line: `time`, `level`, `service`, `request_id`, `msg` | Yes |

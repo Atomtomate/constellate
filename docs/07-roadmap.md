@@ -88,9 +88,13 @@ on the development machine until Q-E is answered: the skeleton now, the Kotlin c
 door, a container per service and health; the rest is decided with the first topic.
 
 The broker and the calendar feed come when a topic needs them (the owner, 2026-12-25): the broker
-with the first topic that announces something, the feed with Events. *Since 2026-12-27 the broker
-comes now* ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)). The first sequencing rule
+with the first topic that announces something, the feed with Events. The first sequencing rule
 below stands: the collection, M2, comes before anything that reads it.
+
+*Since 2026-12-27* ([ADR-0007](adr/0007-separate-apps-over-a-broker.md)) the broker comes now, with
+the app framework and the first scaffolding for observability beside it. Events was put first on
+2026-12-26, in a repository of its own, and is being built. In which order the exchange, the
+framework, Music and M2 follow is not decided; the owner is asked.
 
 **Done when:** the front door answers the core's health and refuses every other route from
 outside.
@@ -101,7 +105,8 @@ outside.
 
 **The product, next after the system's skeleton.** What the owner chooses, with what they want to
 say about it. *Since 2026-12-25 its first screen is built in the client program, not on the
-website (ADR-0006, point 13).*
+website (ADR-0006, point 13). Since 2026-12-27 there is an interface per app, and which app holds
+the collection is open ([the general design](design/general.md#open-on-purpose)).*
 
 **Artists and channels first**, added with the phone's **Share button**, beginning with those the
 owner already follows (the owner, 2026-12-23). The same day they decided that the collection is
@@ -167,7 +172,8 @@ The two questions the atlas exists for.
 What "a system of apps" means is Q-F; this milestone is a placeholder for its answer.
 Nothing here is designed until M2 is in use. *Since 2026-12-25 the client program on the PC and on
 Android begins with M2's first screen ([ADR-0006](adr/0006-a-core-with-topic-services.md), point
-13); what else this milestone holds is asked once M2 is in use.*
+13), and since 2026-12-27 it is a hub and an interface per app, the phone later (ADR-0007); what
+else this milestone holds is asked once M2 is in use.*
 
 ---
 

@@ -7,7 +7,8 @@ What every project of Constellate shares, in layers. Start with [the general des
 | [`general.md`](general.md) | The owner's decisions for the whole, and the principles read from them | The decisions |
 | [`changes.md`](changes.md) | How a change to the shared design reaches every project, and the numbered list | Yes |
 | [`exchange.md`](exchange.md), [`app-framework.md`](app-framework.md), [`hub.md`](hub.md), [`observability.md`](observability.md) | Ideas, traps and open questions of one part | Rows marked as the owner's |
-| [`apps.md`](apps.md) | Which projects there are | No |
+| [`apps.md`](apps.md) | Which projects there are, and notes for those without a repository | Rows marked as the owner's |
+| Each project's own `ROLE.md` and decisions | What it holds, offers, uses and must read | That project |
 | [`explored/`](explored/exchange.md) | One worked-out variant per part, kept as a source of ideas | No |
 
 ## Where a decision is written
