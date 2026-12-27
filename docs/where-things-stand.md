@@ -11,10 +11,11 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
   the exchange works is not designed yet, and nothing of the broker is built. ADR-0006's first
   slice, the skeleton of the core, is built ([07](07-roadmap.md)): the front door passes the
   core's health and refuses every other route, on the development machine until Q-E is answered.
-- **The collection** ([07](07-roadmap.md), M2) waits for two things. The owner works out its form in
-  a session of its own, and no screen is built before that. How its data is structured is Q-I in
-  [08](08-open-questions.md), and no table is built before that; #74 proposes it and is being
-  reworked.
+- **The collection** ([07](07-roadmap.md), M2) becomes part of the knowledge base, an app of its own
+  that has no repository yet (the owner, 2026-12-27). It waits for two things. The owner works out
+  its form in a session of its own, and no screen is built before that. How its data is structured
+  is Q-I in [08](08-open-questions.md), and no table is built before that; #74 proposes it and is
+  being reworked.
 - **The log rests** ([07](07-roadmap.md), M1): no real file is imported into it.
 - **Recording is closed**: #59, #62 and #64 were not merged, and their branches stay. The issues #11
   to #14 and #45 belong to it, and nobody works on them.
@@ -24,9 +25,8 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
 - ADR-0003 needs a dated revision for #60, which nobody has written: an offline play starts at the
   device's stamp, and a record whose identifier changed is known by its start and length.
 - `api/src/constellate/main.py` sets `root_path`, which FastAPI calls deprecated.
-- The collection's routes will take more than the 4 KiB a request may have today (`MAX_BODY_BYTES`).
-- The first version of the collection needs an export and a backup: today's export writes plays
-  only.
+- The first version of the collection needs an export and a backup of its own, in the knowledge
+  base: the export in `api/` writes plays only.
 - When Spotify's file arrives, around 2027-01-22, it is checked in a database that is thrown away
   (#15). What to look at is in `docs/handoffs/2026-12-23-m1-export-hardening.md`, "The first real
   import", and `docs/handoffs/2026-12-16-m1-lane-4a.md`, "What the real export must confirm".

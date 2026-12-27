@@ -23,7 +23,7 @@ Decided: NATS with JetStream (the owner, 2026-12-27).
 | Three kinds of message: a query reads, a command changes, an event says something changed | The design session | Likely |
 | Ids come from the knowledge base. An app asks all connected apps about an id, and those that know something answer | The owner, 2026-12-27 | Decided (general design, decision 15) |
 | Without an answer an app goes on with a personal id, lists it, and gets the permanent one at its start or on a request to sync | The owner, 2026-12-27 | Decided (general design, decision 16) |
-| A personal id stays inside its app until it is replaced, since nobody else can know what it means | The design session, 2026-12-27 | Follows from the row above |
+| A personal id stays inside its app until it is replaced, since nobody else can know what it means | The design session, 2026-12-27 | Likely. It makes every link between two apps wait for the knowledge base; the other way is to send a personal id marked as its app's own |
 | A change, and a question that needs a complete answer, go to apps by name, not to "whoever answers" | Review | Likely; beside the row above |
 | An alive signal, to tell an app that is switched off from one that knows nothing | The owner, 2026-12-27 | When it is needed, not before |
 | "Not connected" is told apart from "nobody answered" | Review | Likely |
@@ -52,7 +52,7 @@ Cases any design of the exchange should be tried against. They are tests, not re
 |---|---|
 | Does the log's sequence number cover every trap above, and which are left to an app? | The first thing to work out |
 | How long an app waits for answers to a question to all | |
-| How the knowledge base finds that a new thing is one it already knows, and what happens if it finds out later | "Loosely described" leaves room for both mistakes |
+| How the knowledge base finds that a new thing is one it already knows, such as an artist of the collection and a band in Music, and what happens if it finds out later | For the collection the owner decided on 2026-12-23 that a program never guesses that two things are the same ([Q-I](../08-open-questions.md)). Whether that also holds for the list of ids is open; the design session leans to yes: the program may suggest, the owner joins |
 | The spec format and its checks | |
 | Whether a command may wait for an app that is away, or fails at once | |
 | What "an event" carries: a pointer, or the data | A pointer keeps private data out of the log |

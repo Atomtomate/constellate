@@ -28,7 +28,7 @@ that have no repository yet. Up: [the general design](general.md).
 
 | Project | Role | Notes for its design |
 |---|---|---|
-| Knowledge base: collector, collection and the list of ids | One application (the owner, 2026-12-27). The way in for whatever they find; the place of their collection, with what they say about each thing; and the list of all things and their ids | Two paths, collecting and displaying, which may end up as one interface. Bookmarks become part of it. Display likely with a notes tool and a custom frontend (the owner, 2026-12-26). The list of ids is the part other projects need first |
+| Knowledge base: collector, collection and the list of ids | One application (the owner, 2026-12-27). The way in for whatever they find; the place of their collection, with what they say about its entries; and the list of all things and their ids | Two paths, collecting and displaying, which may end up as one interface. Bookmarks become part of it. Display likely with a notes tool and a custom frontend (the owner, 2026-12-26). The list of ids is the part other projects need first |
 | Sports | Parked | May be folded into Health. An idea: it lets a chosen group of contacts know about a planned session (the owner, 2026-12-26) |
 
 ## Open questions
@@ -36,5 +36,5 @@ that have no repository yet. Up: [the general design](general.md).
 | Question | Note |
 |---|---|
 | The knowledge base and the notes tool would both hold the items | One of them has to own them |
-| How Music gets its data on artists, albums and songs | It collects them on its own, not from the knowledge base; how is not known yet (the owner, 2026-12-27) |
+| How Music gets its data on artists, albums and songs | It must be able to collect them on its own; how is not known yet (the owner, 2026-12-27) |
 | What the running projects expose, and to whom | Decided in each project |

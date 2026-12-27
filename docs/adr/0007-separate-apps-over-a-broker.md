@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-12-27
 - **Accepted:** 2026-12-27, by the owner, with the point on Postgres changed the same day
-  (Consequences, the first note)
+  (Consequences, "Revised before the acceptance")
+- **Revised:** 2026-12-27, after the acceptance, on points 5 and 13 (Consequences, "Revised on
+  points 5 and 13")
 - **Supersedes:** [ADR-0006](0006-a-core-with-topic-services.md); the table under Decision says
   which of its points still hold
 
