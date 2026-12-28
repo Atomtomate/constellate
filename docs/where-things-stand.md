@@ -12,10 +12,10 @@ requests (`git log`), what is planned in [07](07-roadmap.md), what is undecided 
   slice, the skeleton of the core, is built ([07](07-roadmap.md)): the front door passes the
   core's health and refuses every other route, on the development machine until Q-E is answered.
 - **The collection** ([07](07-roadmap.md), M2) becomes part of the knowledge base, an app of its own
-  whose repository was made on 2026-12-27. It waits for two things. The owner works out its form in
-  a session of its own, and no screen is built before that. How its data is structured is Q-I in
-  [08](08-open-questions.md), and no table is built before that; #74 proposes it and is being
-  reworked.
+  whose repository was made on 2026-12-27. It starts after the knowledge base's trial of an existing
+  tool as the way in (the owner, 2026-12-27). Its form is the owner's to work out in a session of
+  its own, and no screen is built before that. How its data is structured is Q-I in
+  [08](08-open-questions.md), and is designed there; #74, an earlier proposal, is closed.
 - **The log rests** ([07](07-roadmap.md), M1): no real file is imported into it.
 - **Recording is closed**: #59, #62 and #64 were not merged, and their branches stay. The issues #11
   to #14 and #45 belong to it, and nobody works on them.

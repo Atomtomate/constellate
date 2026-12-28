@@ -78,8 +78,8 @@ table.
 They may put a band's Spotify page and its YouTube channel into one entry themselves; a program
 still never guesses that two things are the same. Still open is the inside: what matters most is
 data that is kept in fields and kept up, each type of media has fields of its own, and no core
-common to all types is seen yet. The reviewer reworks the proposal for artists and channels first.
-What led here:
+common to all types is seen yet. It is designed in the knowledge base's repository, which holds the
+collection since 2026-12-27; an earlier proposal, #74, was closed on 2026-12-28. What led here:
 
 `02-domain-model.md` §5 has every atlas table reference the log's items and creators. That was
 settled for an atlas over a full log. Against it now: an entry needs no play, an import can delete
