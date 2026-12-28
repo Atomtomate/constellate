@@ -64,7 +64,7 @@ is not in view right of it. The workspace, Campaign and the states are invented.
 
 | # | Point | Proposal | Taken from | Settled |
 |---|---|---|---|---|
-| 1 | Looking something up during something else | Two actions. *Looking* opens it in one loose place, which the next look reuses, and leaves the workspace as it was. *Adding* puts it into the workspace. A program with unsaved text is never sent to another entry or replaced by a look | new | no |
+| 1 | Looking something up during something else | Two actions. *Looking* opens it in one loose place, which the next look reuses, and leaves the workspace as it was. *Adding* puts it into the workspace. A program with unsaved text is never sent to another entry or replaced by a look | new | the owner, 2026-12-28: what was looked up goes away again unless it is added; the details: no |
 | 2 | Saving a workspace | Not needed: it stays as it was left. Only how it is now, and one step before, is kept, never what was done or when | B, without its Save, which lost layouts | no |
 | 3 | Arranging | Side by side in the owner's order, as many as fit, the rest as one line each. When there is no room, a newly opened program takes the place of the one farthest from the one in use, which becomes a line and keeps running. Free windows, as in B, are the alternative. To be tried before it is chosen | A's workbench; B | no |
 | 4 | What a program looks like inside | Itself, in the hub's frame, with the hub's colours. A topic may bring a front page of its own, which is then a program like any other | the owner's word on running inside, as this session reads it | no |
