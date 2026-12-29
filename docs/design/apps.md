@@ -30,6 +30,7 @@ still to be designed. Up: [the general design](general.md).
 | Project | Role | Notes for its design |
 |---|---|---|
 | Knowledge base | In its own `ROLE.md` | Display likely with a notes tool and a custom frontend (the owner, 2026-12-26). The list of ids is the part other projects need first |
+| Pathfinder League (games, pen and paper) | A web page over the internet for the owner's pen and paper groups (the owner, 2026-12-29) | In discovery. It departs from decision 6, since other people use it from anywhere. From it and the two running sites comes a proposal for how a semi-public web app is built, so that the next one does not start from nothing |
 | Sports | Parked | May be folded into Health. An idea: it lets a chosen group of contacts know about a planned session (the owner, 2026-12-26) |
 
 ## Open questions
