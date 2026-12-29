@@ -30,7 +30,7 @@ still to be designed. Up: [the general design](general.md).
 | Project | Role | Notes for its design |
 |---|---|---|
 | Knowledge base | In its own `ROLE.md` | Display likely with a notes tool and a custom frontend (the owner, 2026-12-26). The list of ids is the part other projects need first |
-| Pathfinder League (games, pen and paper) | A web page over the internet for the owner's pen and paper groups (the owner, 2026-12-29) | It has a repository of its own, and its first version is chosen (the owner, 2026-12-29). It departs from decision 6 in being a web page, since other people use it from anywhere. Once it runs, it proposes a written pattern for sites other people use |
+| Pathfinder League (games, pen and paper) | Stopped (the owner, 2026-12-29), before a first version | It was to be a web page for other people too. Its repository stays as it is |
 | Sports | Parked | May be folded into Health. An idea: it lets a chosen group of contacts know about a planned session (the owner, 2026-12-26) |
 
 ## Open questions
@@ -39,3 +39,4 @@ still to be designed. Up: [the general design](general.md).
 |---|---|
 | The knowledge base and the notes tool would both hold the items | One of them has to own them |
 | What the running projects expose, and to whom | Decided in each project |
+| Whether sites that other people use share one login, or take an existing one | Each has written its own so far. To be settled before another one is planned: decision 10 prefers an existing solution (found on 2026-12-29) |
