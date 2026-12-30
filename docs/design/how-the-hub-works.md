@@ -123,11 +123,11 @@ invented answers looks richer than the first real one will.
 | 4 | A second program inside, workspaces with names, and the search | Whether the hub is worth having: it cannot be told sooner |
 
 Step 0 is made (2026-12-28): one page with the same programs in both arrangements, and a look that
-lies on top without moving anything. The owner opened it on the phone, where its layout was broken, and found no design in it at all
-(2026-12-30): grey boxes do not help them judge. The choice of the arrangement is still open.
-Testing it showed two things a
-real hub needs as well: what is in view has to be remembered, not worked out anew at each click, and
-one step back must leave alone what was chosen inside a program since.
+lies on top without moving anything. The owner opened it on the phone, where its layout was broken,
+and found no design in it at all (2026-12-30): grey boxes do not help them judge. The choice of the
+arrangement is still open. Testing it showed two things a real hub needs as well: what is in view
+has to be remembered, not worked out anew at each click, and one step back must leave alone what
+was chosen inside a program since.
 
 Step 1 waits for the Events program for the PC, which is still being built on a branch. It cannot
 yet start without a window of its own, so the hub needs a small connecting piece for it.
