@@ -480,3 +480,24 @@ with no idea of the session's own in them. The session agrees: layout, behaviour
 B's, the look is the paintings', and what was added is craft. The two designs rest. Next: ideas of
 the session's own about what the hub is and does, in words first, each checked against everything
 already shown so that a remix is thrown out before the owner sees it.
+
+## 13. Ideas for what the hub is, in words, 2026-12-30
+
+After the verdict above, no drawing. Six independent thinkers, each from another starting point
+(the owner's time, a machine that does something, other trades, what only a hub can know, the wide
+screen, doubt that a home screen is needed), gave three ideas each; the session added five of its
+own. Three judges went through all 23: one only for whether an idea is something already shown in
+other clothes, one for whether this owner would want it, one for whether it can be built on what
+is decided. The pool held about eight distinct ideas. All five of the session's own were thrown
+out as remixes or parts. What survived:
+
+| Idea | In one sentence | Weakest point |
+|---|---|---|
+| Its own rhythm | The hub counts, from dates the programs already hold, how often each thing usually comes round, and places it by how far it is from its own habit: late on one side, much more than usual on the other | Only things that repeat; needs months of dates; a row of late things can nag |
+| Phases | The hub notices when the evenings gather round one thing across several programs for a while, and makes these stretches, with a state and an open end, the things that are opened and come back to | The hub has to note what is opened; a wrong grouping is worse than none |
+| Found through | When something is kept, the hub notes what was in front at that moment; over time, a family tree of what led to what | Thin for months; only finds made at the PC |
+| Crossings | The hub shows where facts of two or three programs meet: a clash, a chance, a shortfall, each with the day it closes | Good ones are rare; a part, never the whole |
+
+Five thinkers arrived at the first one independently, and it is the only idea in all three judges'
+top lists. None is the whole hub by itself; sections and search stay. Put to the owner in words.
+
