@@ -501,3 +501,19 @@ out as remixes or parts. What survived:
 Five thinkers arrived at the first one independently, and it is the only idea in all three judges'
 top lists. None is the whole hub by itself; sections and search stay. Put to the owner in words.
 
+The owner asked for a picture of the idea. The first one, its own rhythm, was drawn as two concept
+pictures of one invented evening, each by its own design agent at extra effort, in the look of the
+owner's paintings. In the ribbon, the star-chart ribbon runs along the bottom with one brass mark
+for a thing's usual time: fresh on one side, late on the other, what is done more than usual lately
+stacked above it, and a cord tying two late things that share a person. In the sky, the horizon of
+the observatory window is the usual time, height is how late, the four bays of the window are how
+long a rhythm is, and a surge is a comet. Each has a second moment in which the friend is picked
+and three programs stand side by side.
+
+A reader who had never seen the project looked at each picture before reading anything, and took
+both to mean what they are meant to, after a moment and mostly through the words beside the marks.
+What they did not get: in the sky, whether a comet high up is late or the opposite; in the ribbon,
+the faint marks of things on their beat, and why two things are tied. Both readers note that the
+first second still says the paintings' room, and that the picked moment is three framed programs
+side by side again. No verdict of the owner yet.
+
