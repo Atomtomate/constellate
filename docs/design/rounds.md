@@ -459,5 +459,10 @@ rendered as images, since plain gradients were what failed in the desks.
 The session's own view before the owner has spoken: the night one is the stronger and the first
 here whose parts are things with a role; its wall is empty on a very wide screen, and the program
 icons are still the most app-like things on it. The morning one is lighter but busier, and its sky
-repeats on a wide screen. Both live in the private design repository. No verdict yet.
+repeats on a wide screen. Both live in the private design repository.
 
+The owner's answer: continue with both. Before the second pass, each design was looked at by an
+art director and a screen tester with fresh eyes. What they agree holds both back: there is no
+room behind the parts, the drawn and the painted pieces do not share one light, and the star glass
+itself is too small in its own room. Above about 3840 pixels of width neither grows with the
+screen. A second pass by a design agent per design, followed by a checker, is running.
