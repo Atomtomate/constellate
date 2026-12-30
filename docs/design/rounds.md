@@ -444,3 +444,20 @@ holds the record alone.
 The owner's verdict on the corner: no noticeable difference, and hours without progress. They then
 decided to go on with the desk as a first draft on which the logic can be built, and to come back
 to the look later.
+
+## 12. The hub in the look of the owner's concept paintings, 2026-12-30
+
+The owner called the grey sketch of the hub no design at all and asked for an actual one. Two were
+drawn, each by its own design agent at extra effort and without sight of the other: the workspaces
+design (B) with its behaviour and its programs unchanged, and a new shell in the look of the
+owner's own concept paintings, which they had named as the direction. One is the desk at night:
+the star glass as the mark, the topics on the star-chart ribbon, the dates and people in the open
+atlas under the lamp, windows in brass carriers. The other is the same room at first light, in the
+lighter mood the owner asked for after the first paintings. Surfaces are cut from the paintings or
+rendered as images, since plain gradients were what failed in the desks.
+
+The session's own view before the owner has spoken: the night one is the stronger and the first
+here whose parts are things with a role; its wall is empty on a very wide screen, and the program
+icons are still the most app-like things on it. The morning one is lighter but busier, and its sky
+repeats on a wide screen. Both live in the private design repository. No verdict yet.
+
