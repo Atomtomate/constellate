@@ -465,4 +465,12 @@ The owner's answer: continue with both. Before the second pass, each design was 
 art director and a screen tester with fresh eyes. What they agree holds both back: there is no
 room behind the parts, the drawn and the painted pieces do not share one light, and the star glass
 itself is too small in its own room. Above about 3840 pixels of width neither grows with the
-screen. A second pass by a design agent per design, followed by a checker, is running.
+screen. A second pass by a design agent per design followed, and a checker for each.
+
+After the second pass both checkers call their design clearly better at first glance. The night
+design now stands in the painting's room, shares one cold and one warm light, shows the star glass
+whole with the ribbon leaving it, and scales with the screen up to 5120 pixels of width. Lost on
+the way: the topic icons gave up their colours and are harder to tell apart, captions are cut more
+often, and the name is small. The morning design has the instrument on a sunlit desk and a vault
+seen at an angle, but became darker and heavier, against the lighter mood asked for, and its lower
+edge is unfinished on a very wide screen. No verdict of the owner yet.
