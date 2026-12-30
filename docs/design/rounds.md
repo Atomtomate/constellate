@@ -473,4 +473,10 @@ whole with the ribbon leaving it, and scales with the screen up to 5120 pixels o
 the way: the topic icons gave up their colours and are harder to tell apart, captions are cut more
 often, and the name is small. The morning design has the instrument on a sunlit desk and a vault
 seen at an angle, but became darker and heavier, against the lighter mood asked for, and its lower
-edge is unfinished on a very wide screen. No verdict of the owner yet.
+edge is unfinished on a very wide screen.
+
+The owner's verdict (2026-12-30): both look like a remix of what the other assistant presented,
+with no idea of the session's own in them. The session agrees: layout, behaviour and programs are
+B's, the look is the paintings', and what was added is craft. The two designs rest. Next: ideas of
+the session's own about what the hub is and does, in words first, each checked against everything
+already shown so that a remix is thrown out before the owner sees it.
