@@ -515,5 +515,11 @@ both to mean what they are meant to, after a moment and mostly through the words
 What they did not get: in the sky, whether a comet high up is late or the opposite; in the ribbon,
 the faint marks of things on their beat, and why two things are tied. Both readers note that the
 first second still says the paintings' room, and that the picked moment is three framed programs
-side by side again. No verdict of the owner yet.
+side by side again.
 
+The owner's verdict (2026-12-31): the same picture is behind them once more, and with that they
+ended the work in this session. The session had told its designers to reuse the materials of the
+night design, both readers had named exactly this, and the pictures were sent anyway. So the idea
+was not judged on its own: it was seen as the paintings' room a third time. Whoever takes it up
+again should show an idea of their own in a form of its own, or in plain drawing, before any look
+is put on it.
